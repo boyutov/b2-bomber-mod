@@ -1,0 +1,378 @@
+package io.github.boyutov.b2.client.hud;
+
+import io.github.boyutov.b2.B2Mod;
+import io.github.boyutov.b2.B2Registry;
+import io.github.boyutov.b2.client.Keys;
+import io.github.boyutov.b2.client.PilotController;
+import io.github.boyutov.b2.client.Sight;
+import io.github.boyutov.b2.client.Threats;
+import io.github.boyutov.b2.client.audio.Voice;
+import io.github.boyutov.b2.entity.B2Entity;
+import io.github.boyutov.b2.entity.RocketEntity;
+import io.github.boyutov.b2.flight.FlightModel;
+import io.github.boyutov.b2.net.RadarPayload;
+import io.github.boyutov.b2.world.Runway;
+import java.util.List;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
+
+/** The head-up display of the pilot. */
+public final class Hud {
+	private static final Identifier VIGNETTE = B2Mod.id("textures/gui/sight.png");
+	private static int help = 20 * 40;
+
+	private Hud() {
+	}
+
+	/** The aircraft whose instruments are on the screen, or null. */
+	public static B2Entity aircraft() {
+		Minecraft game = Minecraft.getInstance();
+		return game.player != null && game.player.getVehicle() instanceof B2Entity a ? a : null;
+	}
+
+	public static void setFov(float degrees) {
+		Draw.fov = degrees;
+	}
+
+	public static void tick() {
+		B2Entity a = aircraft();
+		if (a == null) {
+			RadarScope.reset();
+			return;
+		}
+		RadarScope.tick(a);
+		while (Keys.HELP.consumeClick()) help = help > 0 ? 0 : 20 * 60 * 60;
+		if (help > 0) help--;
+	}
+
+	public static void render(GuiGraphics g, DeltaTracker delta) {
+		B2Entity a = aircraft();
+		Minecraft game = Minecraft.getInstance();
+		if (a == null || game.options.hideGui) return;
+		float partial = delta.getGameTimeDeltaPartialTick(false);
+		int w = g.guiWidth(), h = g.guiHeight();
+		boolean pilot = a.isLocalPilot(), sight = Sight.active(), ground = a.has(B2Entity.GROUND);
+		Vec3 v = a.velocity();
+		double speed = v.length();
+
+		if (sight) {
+			g.blit(RenderPipelines.GUI_TEXTURED, VIGNETTE, 0, 0, 0, 0, w, h, 256, 256, 256, 256, 0xFFFFFFFF);
+			sight(g, a, w, h, partial);
+		} else {
+			ladder(g, a, speed, v, ground, partial);
+		}
+		marks(g, a, partial, w, h);
+		tapes(g, a, v, speed, w, h);
+		float radius = Math.min(46, h * 0.19F);
+		RadarScope.draw(g, a, 9 + radius, h - 9 - radius, radius, partial);
+		status(g, a, w, h, pilot);
+		if (pilot) landing(g, a, w, h, v, ground);
+		if (help > 0 && !sight) help(g, w);
+		messages(g, a, w, h, ground);
+	}
+
+	// ---- attitude --------------------------------------------------------------------------------------------------------
+
+	private static void ladder(GuiGraphics g, B2Entity a, double speed, Vec3 v, boolean ground, float partial) {
+		boolean first = Minecraft.getInstance().options.getCameraType().isFirstPerson();
+		Vec3 nose = a.toWorld(0, 0, -10, partial).subtract(a.toWorld(0, 0, 0, partial)).normalize();
+		float yaw = (float) (Mth.atan2(-nose.x, nose.z) * Mth.RAD_TO_DEG);
+		if (first) {
+			for (int p = -40; p <= 40; p += 10) {
+				float in = p == 0 ? 3 : 5, out = p == 0 ? 17 : 10;
+				int colour = p == 0 ? 0xC07CFFB2 : 0x707CFFB2;
+				for (int s = -1; s <= 1; s += 2) {
+					float[] m = Draw.direction(g, Vec3.directionFromRotation(-p, yaw + s * in)), n = Draw.direction(g, Vec3.directionFromRotation(-p, yaw + s * out));
+					if (m == null || n == null) continue;
+					Draw.line(g, m[0], m[1], n[0], n[1], colour);
+					if (p != 0) Draw.text(g, String.valueOf(Math.abs(p)), n[0], n[1] - 3, 0.6F, s < 0 ? 2 : 0, colour);
+				}
+			}
+		}
+		float[] n = Draw.direction(g, nose);
+		if (n != null) Draw.symbol(g, Draw.NOSE, n[0], n[1], 22, 0, Draw.GREEN);
+		if (speed > 8 && !ground) {
+			float[] path = Draw.direction(g, v);
+			if (path != null) Draw.symbol(g, Draw.PATH, path[0], path[1], 20, 0, Draw.GREEN);
+		}
+		if (a.isLocalPilot()) {
+			float[] aim = Draw.direction(g, PilotController.aim());
+			if (aim != null) Draw.symbol(g, Draw.AIM, aim[0], aim[1], 19, 0, 0xD0FFFFFF);
+		}
+	}
+
+	/** Target, impact point of the bombs. */
+	private static void marks(GuiGraphics g, B2Entity a, float partial, int w, int h) {
+		boolean first = Minecraft.getInstance().options.getCameraType().isFirstPerson() && !Sight.active();
+		if (Sight.impact != null && a.bay > 0.5F && !first) {
+			float[] p = Draw.project(g, Sight.impact);
+			if (p != null) {
+				Draw.symbol(g, Draw.PIP, p[0], p[1], 24, 0, Draw.AMBER);
+				Draw.text(g, Component.translatable("b2.hud.seconds", String.format("%.1f", Sight.fallTime)), p[0] + 14, p[1] - 3, 0.7F, 0, Draw.AMBER);
+			}
+		}
+		if (Sight.active()) {
+			// everything the radar sees, so that there is something to put the cross on
+			for (RadarPayload.Contact c : Sight.contacts) {
+				if (c.kind() == RadarPayload.NEUTRAL || c.id() == Sight.lockedId()) continue;
+				float[] p = Draw.project(g, Sight.middle(c, partial));
+				if (p == null) continue;
+				boolean aircraft = c.kind() == RadarPayload.AIRCRAFT;
+				Draw.symbol(g, aircraft ? Draw.PLANE : c.kind() == RadarPayload.PLAYER ? Draw.SQUARE : Draw.TRIANGLE, p[0], p[1], aircraft ? 11 : 7, 0, aircraft ? Draw.AMBER : c.kind() == RadarPayload.PLAYER ? 0xFF6FD6FF : Draw.RED);
+			}
+		}
+		if (!Sight.active()) {
+			// other aircraft are small in the sky: mark them in the normal view too
+			for (RadarPayload.Contact c : Sight.contacts) {
+				if (c.kind() != RadarPayload.AIRCRAFT || c.id() == Sight.lockedId()) continue;
+				Vec3 at = Sight.middle(c, partial);
+				float[] p = Draw.project(g, at);
+				if (p == null) continue;
+				Draw.symbol(g, Draw.BOX, p[0], p[1], 17, 0, Draw.alpha(Draw.WHITE, 0.75F));
+				Draw.text(g, Component.translatable("b2.hud.metres", (int) at.distanceTo(a.position())), p[0], p[1] + 10, 0.6F, 1, Draw.alpha(Draw.WHITE, 0.75F));
+			}
+		}
+		threats(g, a, partial, w, h);
+		Vec3 target = Sight.target(partial);
+		if (target == null) return;
+		boolean plane = Sight.lockedAircraft(), ready = plane ? Sight.rocketReady : Sight.inRange;
+		int distance = (int) target.distanceTo(a.position()), colour = ready ? Draw.RED : Draw.AMBER;
+		float[] p = Draw.project(g, target);
+		boolean onScreen = p != null && p[0] > 12 && p[0] < w - 12 && p[1] > 12 && p[1] < h - 12;
+		if (onScreen) {
+			boolean blink = ready && System.currentTimeMillis() % 300 < 150;
+			Draw.symbol(g, Draw.BOX, p[0], p[1], blink ? 29 : 25, 0, colour);
+			if (ready) Draw.symbol(g, Draw.DIAMOND, p[0], p[1], 19, 0, colour);
+			Draw.text(g, Component.translatable("b2.hud.metres", distance), p[0], p[1] + 14, 0.75F, 1, colour);
+			if (plane && a.isLocalPilot() && ready) Draw.text(g, Component.translatable("b2.hud.fire", Keys.ROCKET.getTranslatedKeyMessage()), p[0], p[1] + 22, 0.85F, 1, blink ? Draw.WHITE : Draw.RED);
+		} else {
+			arrow(g, target, p == null, w, h, 1, 20, distance, colour);
+		}
+	}
+
+	/** An arrow near the edge of the screen that shows where to look. */
+	private static void arrow(GuiGraphics g, Vec3 target, boolean behind, int w, int h, float reach, float size, int distance, int colour) {
+		Vec3 to = target.subtract(Minecraft.getInstance().gameRenderer.getMainCamera().position()).normalize();
+		float[] q = Draw.direction(g, to.scale(behind ? -1 : 1));
+		float dx = q == null ? 0 : (q[0] - w / 2F) * (behind ? -1 : 1), dy = q == null ? 1 : (q[1] - h / 2F) * (behind ? -1 : 1), k = Math.min(w * 0.36F * reach / Math.max(1, Math.abs(dx)), h * 0.33F * reach / Math.max(1, Math.abs(dy)));
+		float x = w / 2F + dx * k, y = h / 2F + dy * k;
+		Draw.symbol(g, Draw.ARROW, x, y, size, (float) (Mth.atan2(dy, dx) * Mth.RAD_TO_DEG) + 90, colour);
+		Draw.text(g, Component.translatable("b2.hud.metres", distance), x, y + 9, 0.7F, 1, colour);
+	}
+
+	/** Rockets that are after us: where they are, how far away, and a red glow at the edges of the screen. */
+	private static void threats(GuiGraphics g, B2Entity a, float partial, int w, int h) {
+		if (Threats.rockets.isEmpty()) return;
+		boolean blink = System.currentTimeMillis() % 260 < 130;
+		int glow = blink ? 0x70FF2A1A : 0x38FF2A1A, clear = 0x00FF2A1A;
+		g.fillGradient(0, 0, w, h / 7, glow, clear);
+		g.fillGradient(0, h - h / 7, w, h, clear, glow);
+		for (RocketEntity r : Threats.rockets) {
+			if (r.isRemoved()) continue;
+			Vec3 at = r.getPosition(partial);
+			int distance = (int) at.distanceTo(a.getPosition(partial));
+			float[] p = Draw.project(g, at);
+			if (p != null && p[0] > 12 && p[0] < w - 12 && p[1] > 12 && p[1] < h - 12) {
+				Draw.symbol(g, Draw.DIAMOND, p[0], p[1], blink ? 24 : 19, 0, Draw.RED);
+				Draw.text(g, Component.translatable("b2.hud.metres", distance), p[0], p[1] + 12, 0.75F, 1, Draw.RED);
+			} else {
+				arrow(g, at, p == null, w, h, 0.62F, blink ? 30 : 24, distance, Draw.RED);
+			}
+		}
+	}
+
+	private static void sight(GuiGraphics g, B2Entity a, int w, int h, float partial) {
+		Draw.symbol(g, Draw.CROSS, w / 2F, h / 2F, 46, 0, 0xD0FFFFFF);
+		for (int s = -1; s <= 1; s += 2) {
+			Draw.line(g, w / 2F + s * w * 0.2F, h / 2F - h * 0.24F, w / 2F + s * w * 0.2F, h / 2F - h * 0.17F, 0x90FFFFFF);
+			Draw.line(g, w / 2F + s * w * 0.2F, h / 2F - h * 0.24F, w / 2F + s * w * 0.165F, h / 2F - h * 0.24F, 0x90FFFFFF);
+			Draw.line(g, w / 2F + s * w * 0.2F, h / 2F + h * 0.24F, w / 2F + s * w * 0.2F, h / 2F + h * 0.17F, 0x90FFFFFF);
+			Draw.line(g, w / 2F + s * w * 0.2F, h / 2F + h * 0.24F, w / 2F + s * w * 0.165F, h / 2F + h * 0.24F, 0x90FFFFFF);
+		}
+		Draw.text(g, Component.translatable("b2.hud.sight", Math.round(70 / Sight.zoom() * 10) / 10F), w / 2F, h * 0.22F, 0.85F, 1, 0xFFFFFFFF);
+		Component state = !Sight.locked() ? Component.translatable("b2.hud.lock_hint", Keys.LOCK.getTranslatedKeyMessage()) : a.bay < 0.9F ? Component.translatable("b2.hud.bay_hint", Keys.BAY.getTranslatedKeyMessage())
+				: Component.translatable(Sight.inRange ? "b2.hud.drop" : "b2.hud.hold");
+		Draw.text(g, state, w / 2F, h * 0.755F, 0.95F, 1, Sight.inRange && a.bay > 0.9F ? System.currentTimeMillis() % 300 < 150 ? Draw.RED : Draw.WHITE : Draw.AMBER);
+	}
+
+	// ---- numbers -----------------------------------------------------------------------------------------------------------
+
+	private static void tapes(GuiGraphics g, B2Entity a, Vec3 v, double speed, int w, int h) {
+		float cy = h / 2F, off = Math.min(112, w * 0.235F);
+		boolean slow = !a.has(B2Entity.GROUND) && speed < 28.5;
+		// speed and thrust on the left
+		float x = w / 2F - off;
+		Draw.text(g, String.valueOf(Math.round(speed * 3.6)), x, cy - 6, 1.35F, 2, slow ? Draw.RED : Draw.GREEN);
+		Draw.text(g, Component.translatable("b2.hud.kmh"), x, cy + 6, 0.6F, 2, Draw.DIM);
+		float bar = 46, throttle = a.isLocalPilot() ? PilotController.throttle : a.power();
+		int bx = Math.round(x + 5), by = Math.round(cy - bar / 2);
+		g.fill(bx - 1, by - 1, bx + 5, by + (int) bar + 1, 0x70000000);
+		g.fill(bx, by + Math.round(bar * (1 - a.power())), bx + 4, by + (int) bar, throttle > 0.97F ? Draw.AMBER : Draw.GREEN);
+		int ty = by + Math.round(bar * (1 - throttle));
+		g.fill(bx - 2, ty, bx + 6, ty + 1, Draw.WHITE);
+		Draw.text(g, Math.round(throttle * 100) + "%", bx + 2, by + bar + 3, 0.6F, 1, Draw.DIM);
+		// height on the right
+		x = w / 2F + off;
+		int altitude = (int) Math.round(a.getY()), above = (int) Math.max(0, PilotController.height(a));
+		Draw.text(g, String.valueOf(altitude), x, cy - 6, 1.35F, 0, Draw.GREEN);
+		Draw.text(g, Component.translatable("b2.hud.height"), x, cy + 6, 0.6F, 0, Draw.DIM);
+		Draw.text(g, Component.translatable("b2.hud.above", above), x, cy + 13, 0.75F, 0, above < 25 && !a.has(B2Entity.GROUND) ? Draw.AMBER : Draw.GREEN);
+		if (Math.abs(v.y) > 0.6) Draw.text(g, (v.y > 0 ? "+" : "") + Math.round(v.y), x, cy - 16, 0.75F, 0, v.y < -9 ? Draw.AMBER : Draw.DIM);
+		if (a.load() > 1.3F) Draw.text(g, String.format("%.1f G", a.load()), w / 2F - off, cy - 16, 0.75F, 2, a.load() > 2.1F ? Draw.AMBER : Draw.DIM);
+		// heading along the top
+		float heading = Mth.positiveModulo(a.getYRot() + 180, 360), half = 78, y = 9;
+		g.fill((int) (w / 2F - half), 5, (int) (w / 2F + half), 20, 0x50000000);
+		for (int d = 0; d < 360; d += 5) {
+			float o = Mth.wrapDegrees(d - heading) * 1.9F;
+			if (Math.abs(o) > half - 3) continue;
+			float k = 1 - Mth.square(Math.abs(o) / half);
+			boolean main = d % 30 == 0;
+			Draw.line(g, w / 2F + o, 5, w / 2F + o, main ? 9 : d % 10 == 0 ? 7.5F : 6.5F, Draw.alpha(Draw.GREEN, k));
+			if (main) Draw.text(g, d % 90 == 0 ? Component.translatable("b2.hud.side" + d / 90) : Component.literal(String.valueOf(d / 10)), w / 2F + o, y + 1.5F, 0.75F, 1, Draw.alpha(d % 90 == 0 ? Draw.WHITE : Draw.GREEN, k));
+		}
+		Draw.symbol(g, Draw.BANK, w / 2F, 23, 9, 0, Draw.WHITE);
+		Draw.text(g, String.format("%03d", Math.round(heading) % 360), w / 2F, 27, 0.75F, 1, Draw.WHITE);
+	}
+
+	/** Silhouette with the health of every part, bombs, gear and doors. */
+	private static void status(GuiGraphics g, B2Entity a, int w, int h, boolean pilot) {
+		int x0 = w - 92, y0 = h - 96;
+		g.fill(x0, y0, w - 6, h - 6, 0x66000000);
+		float cx = x0 + 43, cy = y0 + 21, s = 2.15F;
+		// the outline in wing, engine and hull segments
+		wing(g, cx, cy, s, -1, health(a.wing(true)));
+		wing(g, cx, cy, s, 1, health(a.wing(false)));
+		int hull = health(a.hull() / 100);
+		g.fill(Math.round(cx - 3), Math.round(cy - 13), Math.round(cx + 3), Math.round(cy + 9), hull);
+		for (int side = -1; side <= 1; side += 2) {
+			boolean fire = a.has(side < 0 ? B2Entity.FIRE_LEFT : B2Entity.FIRE_RIGHT);
+			int c = fire && System.currentTimeMillis() % 260 < 130 ? 0xFFFFB03A : health(a.engine(side < 0));
+			g.fill(Math.round(cx + side * 7 - 2), Math.round(cy - 5), Math.round(cx + side * 7 + 2), Math.round(cy + 7), c);
+		}
+		Draw.text(g, Math.round(a.hull()) + "%", cx, cy + 11, 0.7F, 1, hull);
+		float y = y0 + 40;
+		boolean gearMoves = a.gear > 0 && a.gear < 1, bayMoves = a.bay > 0 && a.bay < 1;
+		line(g, x0 + 4, y, "b2.hud.gear", a.has(B2Entity.GEAR_BROKEN) ? "b2.hud.broken" : gearMoves ? "b2.hud.moving" : a.gear == 0 ? "b2.hud.down" : "b2.hud.up", a.has(B2Entity.GEAR_BROKEN) ? Draw.RED : gearMoves ? Draw.AMBER : Draw.GREEN);
+		line(g, x0 + 4, y + 9, "b2.hud.bay", bayMoves ? "b2.hud.moving" : a.bay == 0 ? "b2.hud.shut" : "b2.hud.open", bayMoves || a.bay > 0 ? Draw.AMBER : Draw.GREEN);
+		Draw.text(g, Component.translatable("b2.hud.bombs"), x0 + 4, y + 18, 0.68F, 0, Draw.DIM);
+		Draw.text(g, String.valueOf(a.bombs()), w - 10, y + 18, 0.75F, 2, a.bombs() == 0 ? Draw.RED : Draw.GREEN);
+		for (int i = 0; i < 16; i++) {
+			int bx = x0 + 4 + i * 5;
+			g.fill(bx, (int) y + 25, bx + 3, (int) y + 29, (a.stores() >> (i % 2 == 0 ? i / 2 : 8 + i / 2) & 1) != 0 ? Draw.GREEN : 0x407CFFB2);
+		}
+		stock(g, x0 + 4, y + 33, "b2.hud.rockets", a.rockets(), B2Entity.ROCKETS);
+		stock(g, x0 + 4, y + 42, "b2.hud.decoys", a.decoys(), B2Entity.DECOYS);
+	}
+
+	private static void stock(GuiGraphics g, int x, float y, String name, int left, int full) {
+		Draw.text(g, Component.translatable(name), x, y, 0.68F, 0, Draw.DIM);
+		for (int i = 0; i < full; i++) g.fill(x + 79 - (full - i) * 5, (int) y, x + 82 - (full - i) * 5, (int) y + 5, i < left ? left == 1 ? Draw.AMBER : Draw.GREEN : 0x407CFFB2);
+	}
+
+	private static void wing(GuiGraphics g, float cx, float cy, float s, int side, int colour) {
+		for (int i = 0; i < 12; i++) {
+			float x = cx + side * (4 + i * 2.6F), top = cy - 11 + i * 1.65F, bottom = cy + 7 - Math.max(0, 4 - Math.abs(i - 5)) + i * 0.18F;
+			g.fill(Math.round(x - 1.3F), Math.round(top), Math.round(x + 1.3F), Math.round(Math.max(top + 2, bottom)), colour);
+		}
+	}
+
+	private static int health(float k) {
+		return k > 0.85F ? 0xFF58D68A : k > 0.6F ? 0xFFB9D65A : k > 0.3F ? 0xFFF0A83A : k > 0 ? 0xFFF0503A : 0xFF6A1F1A;
+	}
+
+	private static void line(GuiGraphics g, float x, float y, String name, String value, int colour) {
+		Draw.text(g, Component.translatable(name), x, y, 0.68F, 0, Draw.DIM);
+		Draw.text(g, Component.translatable(value), x + 78, y, 0.68F, 2, colour);
+	}
+
+	// ---- landing aid ---------------------------------------------------------------------------------------------------------
+
+	/** Guidance to the best runway end ahead: two bars that have to meet in the middle, distance, and four lights for the slope. */
+	private static void landing(GuiGraphics g, B2Entity a, int w, int h, Vec3 v, boolean ground) {
+		if (ground || Sight.active()) return;
+		Vec3 p = a.position();
+		Runway best = null;
+		boolean bestFar = false;
+		double score = Double.MAX_VALUE;
+		for (Runway r : a.level().getAttachedOrElse(B2Registry.RUNWAYS, List.of())) {
+			for (int k = 0; k < 2; k++) {
+				boolean far = k == 1;
+				double dx = r.thresholdX(far) - p.x, dz = r.thresholdZ(far) - p.z, along = dx * r.stepX(far) + dz * r.stepZ(far), distance = Math.sqrt(dx * dx + dz * dz);
+				double heading = (v.x * r.stepX(far) + v.z * r.stepZ(far)) / Math.max(1, v.horizontalDistance());
+				if (along < -40 || distance > 1400 || heading < 0.35) continue;
+				double s = distance * (2 - heading);
+				if (s < score) {
+					score = s;
+					best = r;
+					bestFar = far;
+				}
+			}
+		}
+		if (best != null) {
+			double tx = best.thresholdX(bestFar) + best.stepX(bestFar) * 40, tz = best.thresholdZ(bestFar) + best.stepZ(bestFar) * 40, dx = tx - p.x, dz = tz - p.z;
+			double along = Math.max(1, dx * best.stepX(bestFar) + dz * best.stepZ(bestFar)), across = dx * -best.stepZ(bestFar) + dz * best.stepX(bestFar);
+			double slope = Math.toDegrees(Math.atan2(p.y - best.start().getY(), along)), side = Math.toDegrees(Math.atan2(across, along));
+			float cx = w / 2F, cy = h - 33, size = 18;
+			g.fill((int) (cx - size - 3), (int) (cy - size - 3), (int) (cx + size + 3), (int) (cy + size + 3), 0x55000000);
+			boolean onLine = Math.abs(side) < 1.6, onSlope = Math.abs(slope - 5.2) < 1.3;
+			float lx = cx + Mth.clamp((float) side * 3, -size, size), ly = cy + Mth.clamp((float) (slope - 5.2) * 4.2F, -size, size);
+			Draw.line(g, cx - size, cy, cx + size, cy, 0x407CFFB2);
+			Draw.line(g, cx, cy - size, cx, cy + size, 0x407CFFB2);
+			Draw.line(g, lx, cy - size, lx, cy + size, onLine ? Draw.GREEN : Draw.AMBER);
+			Draw.line(g, cx - size, ly, cx + size, ly, onSlope ? Draw.GREEN : Draw.AMBER);
+			Draw.text(g, Component.translatable("b2.hud.runway", String.format("%02d", Runway.number(best.stepX(bestFar), best.stepZ(bestFar))), (int) Math.sqrt(dx * dx + dz * dz)), cx, cy - size - 11, 0.75F, 1, Draw.WHITE);
+			// white: too high, red: too low, two and two: just right
+			int red = slope > 7.6 ? 0 : slope > 6.2 ? 1 : slope > 4.4 ? 2 : slope > 3.2 ? 3 : 4;
+			for (int i = 0; i < 4; i++) g.fill((int) cx - 14 + i * 8, (int) (cy + size + 6), (int) cx - 9 + i * 8, (int) (cy + size + 10), i >= 4 - red ? 0xFFFF4636 : 0xFFFFFFFF);
+			float[] mark = Draw.project(g, new Vec3(tx, best.start().getY(), tz));
+			if (mark != null) Draw.symbol(g, Draw.DIAMOND, mark[0], mark[1], 15, 0, Draw.WHITE);
+		} else if (PilotController.landing >= 0) {
+			boolean flat = PilotController.landing == 1;
+			Draw.text(g, flat ? Component.translatable("b2.hud.flat") : Component.translatable("b2.hud.rough", PilotController.unevenness), w / 2F, h * 0.70F, 0.9F, 1, flat ? Draw.GREEN : Draw.RED);
+		}
+	}
+
+	// ---- messages --------------------------------------------------------------------------------------------------------------
+
+	private static void messages(GuiGraphics g, B2Entity a, int w, int h, boolean ground) {
+		Component caption = Voice.caption();
+		if (caption != null) {
+			int urgency = Voice.captionUrgency();
+			boolean blink = urgency >= 2 && System.currentTimeMillis() % 360 < 150;
+			Draw.text(g, caption, w / 2F, h * 0.285F, urgency >= 2 ? 1.5F : 1.05F, 1, blink ? Draw.WHITE : urgency >= 2 ? Draw.RED : urgency == 1 ? Draw.AMBER : Draw.WHITE);
+		}
+		if (PilotController.waiting) Draw.text(g, Component.translatable("b2.hud.terrain"), w / 2F, h * 0.36F, 0.75F, 1, Draw.AMBER);
+		if (!ground && PilotController.leaving > 1) {
+			float k = Mth.clamp(PilotController.leaving / 13F, 0, 1);
+			Draw.symbol(g, Draw.EJECT, w / 2F, h * 0.60F, 20, 0, Draw.RED);
+			g.fill((int) (w / 2F - 25), (int) (h * 0.60F + 13), (int) (w / 2F - 25 + 50 * k), (int) (h * 0.60F + 16), Draw.RED);
+		}
+		if (ground && a.isLocalPilot() && a.velocity().length() < 2 && PilotController.throttle < 0.05F) {
+			Draw.text(g, Component.translatable("b2.hud.start", Minecraft.getInstance().options.keyUp.getTranslatedKeyMessage()), w / 2F, h * 0.60F, 0.85F, 1, Draw.WHITE);
+		} else if (ground && a.isLocalPilot() && a.velocity().length() > FlightModel.ROTATE_SPEED * 0.88 && PilotController.throttle > 0.5F) {
+			Draw.text(g, Component.translatable("b2.hud.rotate"), w / 2F, h * 0.62F, 1.2F, 1, System.currentTimeMillis() % 400 < 200 ? Draw.WHITE : Draw.GREEN);
+		}
+	}
+
+	private static void help(GuiGraphics g, int w) {
+		var o = Minecraft.getInstance().options;
+		Object[][] rows = {{"throttle", o.keyUp, o.keyDown}, {"steer"}, {"roll", o.keyLeft, o.keyRight}, {"brake", o.keyJump}, {"gear", Keys.GEAR}, {"bay", Keys.BAY}, {"drop", o.keyAttack}, {"sight", Keys.SIGHT}, {"lock", Keys.LOCK}, {"rocket", Keys.ROCKET}, {"decoys", Keys.DECOYS}, {"look", Keys.LOOK},
+				{"camera", o.keyTogglePerspective}, {"eject", o.keyShift}, {"help", Keys.HELP}};
+		float x = 5, y = 5, row = 6.2F;
+		g.fill(2, 2, 126, (int) (y + rows.length * row), 0x78000000);
+		for (Object[] r : rows) {
+			StringBuilder keys = new StringBuilder();
+			for (int i = 1; i < r.length; i++) keys.append(i > 1 ? " / " : "").append(((net.minecraft.client.KeyMapping) r[i]).getTranslatedKeyMessage().getString());
+			if (r.length == 1) keys.append(Component.translatable("b2.help.mouse").getString());
+			Draw.text(g, keys.toString(), x, y, 0.55F, 0, Draw.AMBER);
+			Draw.text(g, Component.translatable("b2.help." + r[0]), x + 40, y, 0.55F, 0, Draw.WHITE);
+			y += row;
+		}
+	}
+}

@@ -1,0 +1,8 @@
+newmtl b2
+Kd 1 1 1
+map_Kd ../textures/entity/b2.png
+
+newmtl b2_glass
+Kd 1 1 1
+d 0.48
+map_Kd ../textures/entity/b2.png

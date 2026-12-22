@@ -1,0 +1,41 @@
+{
+	"schemaVersion": 1,
+	"id": "b2",
+	"version": "${version}",
+	"name": "B-2 Bomber",
+	"description": "A flyable stealth bomber: realistic flight, runways, damage and crashes, bombs, air combat with missiles and flares, radar and a talking cockpit.",
+	"authors": [
+		"Kushtarbek Boyutov"
+	],
+	"contact": {
+		"homepage": "https://github.com/boyutov"
+	},
+	"license": "All-Rights-Reserved",
+	"icon": "assets/b2/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"io.github.boyutov.b2.B2Mod"
+		],
+		"client": [
+			"io.github.boyutov.b2.client.B2Client"
+		]
+	},
+	"mixins": [
+		"b2.mixins.json",
+		{
+			"config": "b2.client.mixins.json",
+			"environment": "client"
+		},
+		{
+			"config": "b2.cosmetic.mixins.json",
+			"environment": "client"
+		}
+	],
+	"depends": {
+		"fabricloader": ">=0.17.3",
+		"minecraft": "~1.21.11",
+		"java": ">=21",
+		"fabric-api": "*"
+	}
+}

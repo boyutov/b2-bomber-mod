@@ -1,0 +1,11 @@
+{
+	"required": true,
+	"package": "io.github.boyutov.b2.mixin",
+	"compatibilityLevel": "JAVA_21",
+	"mixins": [
+		"PlayerMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

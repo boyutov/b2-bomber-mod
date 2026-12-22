@@ -1,0 +1,11 @@
+{
+	"required": false,
+	"package": "io.github.boyutov.b2.client.optional",
+	"compatibilityLevel": "JAVA_21",
+	"client": [
+		"ReloadableTextureMixin"
+	],
+	"injectors": {
+		"defaultRequire": 0
+	}
+}

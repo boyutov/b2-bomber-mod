@@ -1,0 +1,91 @@
+"""Writes the small JSON files of the mod: sounds, item models, texts and recipes."""
+import json, os
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../src/main/resources')
+
+def put(path, data):
+    path = os.path.join(ROOT, path); os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, 'w', encoding='utf-8') as f: json.dump(data, f, ensure_ascii=False, indent='\t'); f.write('\n')
+
+# ---- sounds: name -> how many blocks away it can be heard
+REACH = dict(engine_near=130, engine_far=420, engine_cabin=16, wind=80, fire=70, gear_move=45, bay_move=45, bomb_release=60, bomb_fall=110, explosion_near=260, explosion_huge=460,
+             explosion_far=900, crash=130, tyre=90, eject=110, ping=16, locked=16, beep=16, switch=16, alarm=16, rocket_launch=220, decoys=160)
+HEARD = dict(engine_near='engine', engine_far='engine', fire='fire', bomb_fall='bomb', explosion_near='explosion', explosion_huge='explosion', explosion_far='explosion', crash='crash', eject='eject', rocket_launch='rocket', decoys='decoys')
+sounds = {n: {**({'subtitle': 'subtitles.b2.' + HEARD[n]} if n in HEARD else {}), 'sounds': [{'name': 'b2:' + n, 'attenuation_distance': d}]} for n, d in REACH.items()}
+VOICE = {
+ 'eject': ('Катапультируйся!', 'EJECT!'), 'fire_left': ('Пожар левого двигателя', 'Fire: left engine'), 'fire_right': ('Пожар правого двигателя', 'Fire: right engine'),
+ 'engine_left': ('Повреждён левый двигатель', 'Left engine damaged'), 'engine_right': ('Повреждён правый двигатель', 'Right engine damaged'), 'damage': ('Самолёт повреждён', 'Aircraft damaged'),
+ 'critical': ('Критические повреждения!', 'Critical damage!'), 'control_lost': ('Управление потеряно!', 'Control lost!'), 'pull_up': ('Земля! Тяни вверх!', 'Terrain! Pull up!'),
+ 'low_speed': ('Мала скорость', 'Airspeed low'), 'stall': ('Сваливание!', 'Stall!'), 'bank': ('Большой крен', 'Bank angle'), 'gear': ('Выпусти шасси', 'Landing gear'),
+ 'gear_down': ('Шасси выпущено', 'Gear down'), 'gear_up': ('Шасси убрано', 'Gear up'), 'gear_broken': ('Шасси повреждено', 'Landing gear damaged'), 'bay_open': ('Створки открыты', 'Bay doors open'),
+ 'bay_closed': ('Створки закрыты', 'Bay doors closed'), 'lock': ('Цель захвачена', 'Target locked'), 'lost': ('Цель потеряна', 'Target lost'), 'in_range': ('Цель в зоне. Сброс!', 'In range. Release!'),
+ 'bomb_away': ('Бомба пошла', 'Bomb away'), 'hit': ('Цель поражена', 'Target destroyed'), 'no_bombs': ('Бомб нет', 'No bombs left'), 'contact': ('Контакт на радаре', 'Radar contact'),
+ 'ground_ok': ('Площадка ровная', 'Landing area clear'), 'ground_bad': ('Площадка неровная', 'Landing area rough'), 'engines': ('Двигатели запущены', 'Engines running'), 'repaired': ('Ремонт завершён', 'Repair complete'),
+ 'rocket': ('Ракета! Уходи!', 'MISSILE! BREAK!'), 'use_decoys': ('Бросай ловушки!', 'Flares!'), 'aimed': ('Нас взяли на прицел', 'We are locked'), 'dodged': ('Ракета прошла мимо', 'Missile defeated'),
+ 'splash': ('Самолёт сбит!', 'Enemy down!'), 'rocket_away': ('Ракета пошла', 'Missile away'), 'no_rockets': ('Ракет больше нет', 'No missiles left'), 'no_decoys': ('Ловушек больше нет', 'No flares left'),
+ 'rearmed': ('Ракеты и ловушки на борту', 'Missiles and flares loaded'),
+}
+for v in VOICE:
+    for lang in ('ru', 'en'):
+        assert os.path.exists(f'{ROOT}/assets/b2/sounds/voice/{v}_{lang}.ogg'), v
+        sounds[f'voice.{v}.{lang}'] = {'sounds': [f'b2:voice/{v}_{lang}']}
+for n in REACH: assert os.path.exists(f'{ROOT}/assets/b2/sounds/{n}.ogg'), n
+put('assets/b2/sounds.json', sounds)
+
+# ---- items
+for name in ('b2', 'bomb', 'runway_kit', 'opponent'):
+    put(f'assets/b2/items/{name}.json', {'model': {'type': 'minecraft:model', 'model': f'b2:item/{name}'}})
+    put(f'assets/b2/models/item/{name}.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': f'b2:item/{name}'}})
+
+# ---- recipes
+def shaped(name, rows, key, count, unlock, category='misc'):
+    put(f'data/b2/recipe/{name}.json', {'type': 'minecraft:crafting_shaped', 'category': category, 'key': {k: 'minecraft:' + v for k, v in key.items()}, 'pattern': rows, 'result': {'count': count, 'id': f'b2:{name}'}})
+    put(f'data/b2/advancement/recipes/{name}.json', {'parent': 'minecraft:recipes/root', 'criteria': {
+        'has_material': {'trigger': 'minecraft:inventory_changed', 'conditions': {'items': [{'items': 'minecraft:' + unlock}]}},
+        'has_the_recipe': {'trigger': 'minecraft:recipe_unlocked', 'conditions': {'recipe': f'b2:{name}'}}},
+        'requirements': [['has_the_recipe', 'has_material']], 'rewards': {'recipes': [f'b2:{name}']}})
+shaped('b2', ['IRI', 'BDB', 'IRI'], dict(I='iron_block', R='redstone_block', B='blast_furnace', D='diamond_block'), 1, 'diamond_block', 'equipment')
+shaped('bomb', [' I ', 'ITI', ' R '], dict(I='iron_ingot', T='tnt', R='redstone'), 2, 'tnt', 'equipment')
+shaped('runway_kit', ['CLC', 'CKC', 'CLC'], dict(C='gray_concrete', L='sea_lantern', K='compass'), 1, 'compass')
+
+# ---- texts: key -> (Russian, English)
+T = {
+ 'itemGroup.b2': ('Бомбардировщик B-2', 'B-2 bomber'),
+ 'item.b2.b2': ('Бомбардировщик B-2', 'B-2 bomber'), 'item.b2.bomb': ('Управляемая авиабомба', 'Guided bomb'), 'item.b2.runway_kit': ('Набор для постройки ВПП', 'Runway kit'),
+ 'item.b2.opponent': ('Учебный противник', 'Training opponent'), 'entity.b2.rocket': ('Ракета', 'Missile'), 'entity.b2.decoy': ('Ловушка', 'Flare'),
+ 'entity.b2.b2': ('Бомбардировщик B-2', 'B-2 bomber'), 'entity.b2.bomb': ('Авиабомба', 'Bomb'), 'entity.b2.debris': ('Обломок самолёта', 'Aircraft wreckage'), 'entity.b2.parachute': ('Парашют', 'Parachute'),
+ 'key.category.b2.aircraft': ('Бомбардировщик B-2', 'B-2 bomber'),
+ 'key.b2.gear': ('Шасси', 'Landing gear'), 'key.b2.bay': ('Створки бомболюка', 'Bomb bay doors'), 'key.b2.lock': ('Захват цели', 'Lock target'), 'key.b2.sight': ('Прицел', 'Targeting camera'),
+ 'key.b2.rocket': ('Пуск ракеты', 'Fire missile'), 'key.b2.decoys': ('Бросить ловушки', 'Drop flares'),
+ 'key.b2.look': ('Осмотреться', 'Look around'), 'key.b2.help': ('Подсказка по управлению', 'Controls help'),
+ 'subtitles.b2.engine': ('Гудят реактивные двигатели', 'Jet engines roar'), 'subtitles.b2.fire': ('Горит самолёт', 'Aircraft burns'), 'subtitles.b2.bomb': ('Падает бомба', 'Bomb falls'),
+ 'subtitles.b2.rocket': ('Взлетает ракета', 'Missile launches'), 'subtitles.b2.decoys': ('Шипят ловушки', 'Flares hiss'),
+ 'subtitles.b2.explosion': ('Взрыв', 'Explosion'), 'subtitles.b2.crash': ('Скрежет металла', 'Metal grinds'), 'subtitles.b2.eject': ('Срабатывает катапульта', 'Seat ejects'),
+ 'b2.message.repair_first': ('Сначала почини самолёт железными слитками', 'Repair the aircraft with iron ingots first'), 'b2.message.bombs_full': ('Бомболюк полон', 'The bomb bay is full'),
+ 'b2.message.bombs': ('Бомб на борту: %s из %s', 'Bombs aboard: %s of %s'), 'b2.message.intact': ('Самолёт цел', 'The aircraft is intact'), 'b2.message.hull': ('Прочность корпуса: %s%%', 'Hull: %s%%'),
+ 'b2.message.lock_aircraft': ('Сначала захвати самолёт: %s', 'Lock an aircraft first: %s'), 'b2.message.not_ahead': ('Цель должна быть впереди, не дальше 280 метров', 'The target has to be ahead, within 280 metres'),
+ 'b2.message.no_fight': ('В этого игрока стрелять нельзя', 'You cannot shoot at this player'), 'b2.message.opponent': ('Учебный противник в воздухе', 'Training opponent in the air'), 'b2.message.opponent_name': ('Учебный противник', 'Training opponent'),
+ 'b2.message.shot_down': ('%s сбивает самолёт: %s', '%s shot down an aircraft: %s'),
+ 'b2.message.no_room': ('Самолёт не помещается: нужна ровная площадка 55 на 25 блоков', 'No room for the aircraft: it needs a flat area of 55 by 25 blocks'), 'b2.message.open_bay': ('Сначала открой бомболюк: %s', 'Open the bomb bay first: %s'),
+ 'b2.runway.building': ('Строю полосу…', 'Building the runway…'), 'b2.runway.ready': ('Место подходит, перепад %s. Нажми ещё раз, чтобы построить', 'Good place, height difference %s. Click again to build'),
+ 'b2.runway.not_loaded': ('Полоса не вся загружена: подожди или увеличь дальность', 'The runway ends are not loaded: wait or raise the distance'),
+ 'b2.runway.water': ('Здесь слишком много воды', 'Too much water here'), 'b2.runway.uneven': ('Слишком неровно: перепад %s блоков. Поищи место ровнее', 'Too uneven: height difference %s blocks. Look for flatter ground'), 'b2.runway.done': ('Полоса построена', 'The runway is ready'),
+ 'b2.hud.north': ('С', 'N'), 'b2.hud.side0': ('С', 'N'), 'b2.hud.side1': ('В', 'E'), 'b2.hud.side2': ('Ю', 'S'), 'b2.hud.side3': ('З', 'W'),
+ 'b2.hud.metres': ('%s м', '%s m'), 'b2.hud.seconds': ('%s с', '%s s'), 'b2.hud.kmh': ('км/ч', 'km/h'), 'b2.hud.height': ('высота', 'altitude'), 'b2.hud.above': ('до земли %s', 'above ground %s'),
+ 'b2.hud.sight': ('ПРИЦЕЛ ×%s', 'TARGETING ×%s'), 'b2.hud.lock_hint': ('Наведи крест на цель и нажми %s', 'Point the cross at the target and press %s'), 'b2.hud.bay_hint': ('Открой бомболюк: %s', 'Open the bomb bay: %s'),
+ 'b2.hud.drop': ('СБРОС!', 'RELEASE!'), 'b2.hud.hold': ('Цель захвачена, подлетай ближе', 'Target locked, fly closer'),
+ 'b2.hud.gear': ('шасси', 'gear'), 'b2.hud.bay': ('створки', 'bay'), 'b2.hud.bombs': ('бомбы', 'bombs'), 'b2.hud.broken': ('сломано', 'broken'), 'b2.hud.moving': ('движется', 'moving'),
+ 'b2.hud.rockets': ('ракеты', 'missiles'), 'b2.hud.decoys': ('ловушки', 'flares'), 'b2.hud.fire': ('ПУСК: %s', 'FIRE: %s'),
+ 'b2.hud.down': ('выпущено', 'down'), 'b2.hud.up': ('убрано', 'up'), 'b2.hud.shut': ('закрыты', 'shut'), 'b2.hud.open': ('открыты', 'open'),
+ 'b2.hud.runway': ('ПОЛОСА %s   %s м', 'RUNWAY %s   %s m'), 'b2.hud.flat': ('ПЛОЩАДКА РОВНАЯ, МОЖНО САДИТЬСЯ', 'FLAT GROUND, CLEAR TO LAND'), 'b2.hud.rough': ('ЗДЕСЬ НЕ САДИСЬ: ПЕРЕПАД %s', 'DO NOT LAND: UNEVEN BY %s'),
+ 'b2.hud.terrain': ('мир впереди ещё загружается', 'terrain ahead is still loading'), 'b2.hud.start': ('Держи %s, чтобы дать тягу', 'Hold %s for thrust'), 'b2.hud.rotate': ('ПОДНИМАЙ НОС', 'ROTATE'),
+ 'b2.help.mouse': ('мышь', 'mouse'), 'b2.help.throttle': ('тяга больше / меньше', 'more / less thrust'), 'b2.help.steer': ('куда лететь', 'where to fly'), 'b2.help.roll': ('крен, на земле руль', 'roll, steering on the ground'),
+ 'b2.help.brake': ('тормоз', 'brakes'), 'b2.help.gear': ('шасси', 'landing gear'), 'b2.help.bay': ('створки бомболюка', 'bomb bay doors'), 'b2.help.drop': ('сбросить бомбу', 'drop a bomb'),
+ 'b2.help.sight': ('прицел: обзор, зум, выкл', 'sight: wide, zoom, off'), 'b2.help.lock': ('захват цели / следующая', 'lock target / next one'), 'b2.help.look': ('осмотреться', 'look around'),
+ 'b2.help.rocket': ('ракета по самолёту', 'missile at an aircraft'), 'b2.help.decoys': ('бросить ловушки', 'drop flares'),
+ 'b2.help.camera': ('вид из кабины / снаружи', 'cockpit / outside view'), 'b2.help.eject': ('держать: катапульта', 'hold: eject'), 'b2.help.help': ('скрыть подсказку', 'hide this help'),
+ 'b2.voice.hit.count': ('Цель поражена: %s', 'Targets destroyed: %s'), 'b2.voice.repaired.count': ('Ремонт завершён', 'Repair complete'),
+}
+for v, (ru, en) in VOICE.items(): T['b2.voice.' + v] = (ru, en)
+put('assets/b2/lang/ru_ru.json', {k: v[0] for k, v in T.items()})
+put('assets/b2/lang/en_us.json', {k: v[1] for k, v in T.items()})
+print(len(T), 'texts,', len(sounds), 'sounds')

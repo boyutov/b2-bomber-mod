@@ -1,0 +1,32 @@
+{
+	"parent": "minecraft:recipes/root",
+	"criteria": {
+		"has_material": {
+			"trigger": "minecraft:inventory_changed",
+			"conditions": {
+				"items": [
+					{
+						"items": "minecraft:compass"
+					}
+				]
+			}
+		},
+		"has_the_recipe": {
+			"trigger": "minecraft:recipe_unlocked",
+			"conditions": {
+				"recipe": "b2:runway_kit"
+			}
+		}
+	},
+	"requirements": [
+		[
+			"has_the_recipe",
+			"has_material"
+		]
+	],
+	"rewards": {
+		"recipes": [
+			"b2:runway_kit"
+		]
+	}
+}

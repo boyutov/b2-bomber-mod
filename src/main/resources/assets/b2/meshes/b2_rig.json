@@ -1,0 +1,990 @@
+{
+ "units": "blocks",
+ "up": "+Y",
+ "nose": "-Z",
+ "origin": "ground, under the centre of gravity",
+ "rotation": "right-hand rule, degrees; every part is modelled at angle 0; pivot and axis are in the same space as b2.obj",
+ "size": {
+  "span": 52.42,
+  "length": 21.03,
+  "height": 5.18
+ },
+ "states": {
+  "gear": "0 = down, 1 = retracted",
+  "gear_doors": "0 = shut, 1 = open",
+  "bomb_bay": "0 = shut, 1 = open",
+  "aux_inlets": "0 = shut, 1 = open (ground, take-off)",
+  "crew_hatch": "0 = shut, 1 = open",
+  "split_rudder": "0 = shut, 1 = fully open (air brake)",
+  "controls": "elevons and tail in degrees, positive = trailing edge down"
+ },
+ "points": {
+  "pilot_eye": [
+   -0.62,
+   4.45,
+   -6.36
+  ],
+  "copilot_eye": [
+   0.62,
+   4.45,
+   -6.36
+  ],
+  "crew_entry": [
+   -1.35,
+   0.0,
+   -5.5
+  ],
+  "exhaust_left": [
+   -4.04,
+   3.23,
+   7.5
+  ],
+  "exhaust_right": [
+   4.04,
+   3.23,
+   7.5
+  ],
+  "bomb_release_left": [
+   -1.26,
+   1.83,
+   -0.8
+  ],
+  "bomb_release_right": [
+   1.26,
+   1.83,
+   -0.8
+  ],
+  "nav_light_left": [
+   -24.3,
+   3.33,
+   7.65
+  ],
+  "nav_light_right": [
+   24.3,
+   3.33,
+   7.65
+  ],
+  "landing_light": [
+   -0.27,
+   1.18,
+   -8.65
+  ]
+ },
+ "parts": {
+  "body": {
+   "parent": null,
+   "type": "static"
+  },
+  "rudder_upper_R": {
+   "parent": "body",
+   "pivot": [
+    19.8143,
+    3.3074,
+    7.7252
+   ],
+   "axis": [
+    0.82138,
+    0.0,
+    0.57038
+   ],
+   "type": "hinge",
+   "group": "split_rudder",
+   "angle_at_0": 0,
+   "angle_at_1": -45
+  },
+  "rudder_lower_R": {
+   "parent": "body",
+   "pivot": [
+    19.8143,
+    3.0881,
+    7.7252
+   ],
+   "axis": [
+    0.82138,
+    0.0,
+    0.57038
+   ],
+   "type": "hinge",
+   "group": "split_rudder",
+   "angle_at_0": 0,
+   "angle_at_1": 45
+  },
+  "rudder_upper_L": {
+   "parent": "body",
+   "pivot": [
+    -19.8143,
+    3.3074,
+    7.7252
+   ],
+   "axis": [
+    0.82138,
+    0.0,
+    -0.57038
+   ],
+   "type": "hinge",
+   "group": "split_rudder",
+   "angle_at_0": 0,
+   "angle_at_1": -45
+  },
+  "rudder_lower_L": {
+   "parent": "body",
+   "pivot": [
+    -19.8143,
+    3.0881,
+    7.7252
+   ],
+   "axis": [
+    0.82138,
+    0.0,
+    -0.57038
+   ],
+   "type": "hinge",
+   "group": "split_rudder",
+   "angle_at_0": 0,
+   "angle_at_1": 45
+  },
+  "elevon_outer_R": {
+   "parent": "body",
+   "pivot": [
+    15.9642,
+    3.206,
+    5.0517
+   ],
+   "axis": [
+    0.82138,
+    0.0,
+    0.57038
+   ],
+   "type": "control",
+   "min": -30,
+   "max": 30
+  },
+  "elevon_outer_L": {
+   "parent": "body",
+   "pivot": [
+    -15.9642,
+    3.206,
+    5.0517
+   ],
+   "axis": [
+    0.82138,
+    0.0,
+    -0.57038
+   ],
+   "type": "control",
+   "min": -30,
+   "max": 30
+  },
+  "elevon_mid_R": {
+   "parent": "body",
+   "pivot": [
+    11.0273,
+    3.2063,
+    4.5465
+   ],
+   "axis": [
+    0.8214,
+    0.0,
+    -0.57035
+   ],
+   "type": "control",
+   "min": -30,
+   "max": 30
+  },
+  "elevon_mid_L": {
+   "parent": "body",
+   "pivot": [
+    -11.0273,
+    3.2063,
+    4.5465
+   ],
+   "axis": [
+    0.8214,
+    0.0,
+    0.57035
+   ],
+   "type": "control",
+   "min": -30,
+   "max": 30
+  },
+  "elevon_inner_R": {
+   "parent": "body",
+   "pivot": [
+    7.9344,
+    3.1969,
+    6.6939
+   ],
+   "axis": [
+    0.82146,
+    0.0,
+    -0.57027
+   ],
+   "type": "control",
+   "min": -30,
+   "max": 30
+  },
+  "elevon_inner_L": {
+   "parent": "body",
+   "pivot": [
+    -7.9344,
+    3.1969,
+    6.6939
+   ],
+   "axis": [
+    0.82146,
+    0.0,
+    0.57027
+   ],
+   "type": "control",
+   "min": -30,
+   "max": 30
+  },
+  "glas": {
+   "parent": "body",
+   "pivot": [
+    0.0,
+    3.1693,
+    7.706
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "type": "control",
+   "min": -15,
+   "max": 15
+  },
+  "glass": {
+   "parent": "body",
+   "type": "translucent"
+  },
+  "door_bay_R_inner": {
+   "parent": "body",
+   "pivot": [
+    0.145,
+    1.9951,
+    -0.8
+   ],
+   "axis": [
+    0.0,
+    -0.08697,
+    -0.99621
+   ],
+   "type": "hinge",
+   "group": "bomb_bay",
+   "angle_at_0": 0,
+   "angle_at_1": 88
+  },
+  "door_bay_R_outer": {
+   "parent": "body",
+   "pivot": [
+    2.375,
+    2.104,
+    -0.8
+   ],
+   "axis": [
+    0.0,
+    -0.08789,
+    -0.99613
+   ],
+   "type": "hinge",
+   "group": "bomb_bay",
+   "angle_at_0": 0,
+   "angle_at_1": -96
+  },
+  "door_bay_L_inner": {
+   "parent": "body",
+   "pivot": [
+    -0.145,
+    1.9951,
+    -0.8
+   ],
+   "axis": [
+    0.0,
+    -0.08697,
+    -0.99621
+   ],
+   "type": "hinge",
+   "group": "bomb_bay",
+   "angle_at_0": 0,
+   "angle_at_1": -88
+  },
+  "door_bay_L_outer": {
+   "parent": "body",
+   "pivot": [
+    -2.375,
+    2.104,
+    -0.8
+   ],
+   "axis": [
+    0.0,
+    -0.08789,
+    -0.99613
+   ],
+   "type": "hinge",
+   "group": "bomb_bay",
+   "angle_at_0": 0,
+   "angle_at_1": 96
+  },
+  "door_main_R": {
+   "parent": "body",
+   "pivot": [
+    6.965,
+    2.4881,
+    -0.2
+   ],
+   "axis": [
+    0.0,
+    -0.04973,
+    -0.99876
+   ],
+   "type": "hinge",
+   "group": "gear_doors",
+   "angle_at_0": 0,
+   "angle_at_1": -93
+  },
+  "door_main_L": {
+   "parent": "body",
+   "pivot": [
+    -6.965,
+    2.4881,
+    -0.2
+   ],
+   "axis": [
+    0.0,
+    -0.04973,
+    -0.99876
+   ],
+   "type": "hinge",
+   "group": "gear_doors",
+   "angle_at_0": 0,
+   "angle_at_1": 93
+  },
+  "door_nose_front": {
+   "parent": "body",
+   "pivot": [
+    0.0,
+    2.8663,
+    -8.83
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "type": "hinge",
+   "group": "gear_doors",
+   "angle_at_0": 0,
+   "angle_at_1": 69
+  },
+  "door_nose_main": {
+   "parent": "body",
+   "pivot": [
+    0.645,
+    1.9948,
+    -6.515
+   ],
+   "axis": [
+    0.0,
+    0.31326,
+    -0.94967
+   ],
+   "type": "hinge",
+   "group": "gear_doors",
+   "angle_at_0": 0,
+   "angle_at_1": -100
+  },
+  "crew_hatch": {
+   "parent": "body",
+   "pivot": [
+    -0.965,
+    1.7334,
+    -5.5
+   ],
+   "axis": [
+    0.0,
+    0.12163,
+    -0.99257
+   ],
+   "type": "hinge",
+   "group": "crew_hatch",
+   "angle_at_0": 0,
+   "angle_at_1": -92
+  },
+  "aux_door_outer_R": {
+   "parent": "body",
+   "pivot": [
+    4.145,
+    4.4419,
+    -1.75
+   ],
+   "axis": [
+    0.0,
+    0.0129,
+    -0.99992
+   ],
+   "type": "hinge",
+   "group": "aux_inlets",
+   "angle_at_0": 0,
+   "angle_at_1": -62
+  },
+  "aux_door_inner_R": {
+   "parent": "body",
+   "pivot": [
+    3.975,
+    4.4496,
+    -1.75
+   ],
+   "axis": [
+    0.0,
+    0.00972,
+    -0.99995
+   ],
+   "type": "hinge",
+   "group": "aux_inlets",
+   "angle_at_0": 0,
+   "angle_at_1": 62
+  },
+  "aux_door_outer_L": {
+   "parent": "body",
+   "pivot": [
+    -4.145,
+    4.4419,
+    -1.75
+   ],
+   "axis": [
+    0.0,
+    0.0129,
+    -0.99992
+   ],
+   "type": "hinge",
+   "group": "aux_inlets",
+   "angle_at_0": 0,
+   "angle_at_1": 62
+  },
+  "aux_door_inner_L": {
+   "parent": "body",
+   "pivot": [
+    -3.975,
+    4.4496,
+    -1.75
+   ],
+   "axis": [
+    0.0,
+    0.00972,
+    -0.99995
+   ],
+   "type": "hinge",
+   "group": "aux_inlets",
+   "angle_at_0": 0,
+   "angle_at_1": -62
+  },
+  "interior_bomb_bay": {
+   "parent": "body",
+   "type": "static",
+   "visible_when": "bomb_bay > 0"
+  },
+  "interior_gear_wells": {
+   "parent": "body",
+   "type": "static",
+   "visible_when": "gear < 1 or gear_doors > 0"
+  },
+  "interior_crew_well": {
+   "parent": "body",
+   "type": "static",
+   "visible_when": "crew_hatch > 0"
+  },
+  "gear_nose": {
+   "parent": "body",
+   "pivot": [
+    0.0,
+    3.12,
+    -8.36
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "type": "hinge",
+   "group": "gear",
+   "angle_at_0": 0,
+   "angle_at_1": -86,
+   "visible_when": "gear < 1 or gear_doors > 0"
+  },
+  "wheels_nose": {
+   "parent": "gear_nose",
+   "pivot": [
+    0.0,
+    0.43,
+    -8.64
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "type": "wheel",
+   "radius": 0.43,
+   "visible_when": "gear < 1 or gear_doors > 0"
+  },
+  "brace_nose_upper": {
+   "parent": "body",
+   "pivot": [
+    0.0,
+    2.52,
+    -7.48
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "type": "follow",
+   "group": "gear",
+   "angles_by_gear": [
+    0.0,
+    -6.9,
+    -14.78,
+    -24.34,
+    -37.05,
+    -56.12,
+    -86.97,
+    -126.15,
+    -155.85,
+    -174.19,
+    173.46
+   ],
+   "note": "11 samples for gear = 0.0 .. 1.0, interpolate",
+   "visible_when": "gear < 1 or gear_doors > 0"
+  },
+  "brace_nose_lower": {
+   "parent": "gear_nose",
+   "pivot": [
+    0.0,
+    1.766,
+    -8.3558
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "type": "follow",
+   "group": "gear",
+   "angles_by_gear": [
+    0.0,
+    1.7,
+    2.42,
+    1.46,
+    -2.65,
+    -13.12,
+    -35.37,
+    -65.95,
+    -87.05,
+    -96.79,
+    -100.54
+   ],
+   "note": "11 samples for gear = 0.0 .. 1.0, interpolate",
+   "visible_when": "gear < 1 or gear_doors > 0"
+  },
+  "gear_main_R": {
+   "parent": "body",
+   "pivot": [
+    6.12,
+    3.05,
+    0.83
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "type": "hinge",
+   "group": "gear",
+   "angle_at_0": 0,
+   "angle_at_1": 86,
+   "visible_when": "gear < 1 or gear_doors > 0"
+  },
+  "truck_main_R": {
+   "parent": "gear_main_R",
+   "pivot": [
+    6.12,
+    0.51,
+    0.76
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "type": "hinge",
+   "group": "gear",
+   "angle_at_0": 0,
+   "angle_at_1": -86,
+   "visible_when": "gear < 1 or gear_doors > 0"
+  },
+  "wheels_main_front_R": {
+   "parent": "truck_main_R",
+   "pivot": [
+    6.12,
+    0.51,
+    0.19
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "type": "wheel",
+   "radius": 0.51,
+   "visible_when": "gear < 1 or gear_doors > 0"
+  },
+  "wheels_main_rear_R": {
+   "parent": "truck_main_R",
+   "pivot": [
+    6.12,
+    0.51,
+    1.33
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "type": "wheel",
+   "radius": 0.51,
+   "visible_when": "gear < 1 or gear_doors > 0"
+  },
+  "brace_main_upper_R": {
+   "parent": "body",
+   "pivot": [
+    6.12,
+    2.78,
+    -0.75
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "type": "follow",
+   "group": "gear",
+   "angles_by_gear": [
+    0.0,
+    1.58,
+    2.46,
+    2.32,
+    0.63,
+    -3.49,
+    -11.35,
+    -24.28,
+    -41.47,
+    -58.2,
+    -70.26
+   ],
+   "note": "11 samples for gear = 0.0 .. 1.0, interpolate",
+   "visible_when": "gear < 1 or gear_doors > 0"
+  },
+  "brace_main_lower_R": {
+   "parent": "gear_main_R",
+   "pivot": [
+    6.12,
+    1.9904,
+    0.6008
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "type": "follow",
+   "group": "gear",
+   "angles_by_gear": [
+    0.0,
+    -7.02,
+    -14.74,
+    -23.48,
+    -33.77,
+    -46.49,
+    -62.95,
+    -84.48,
+    -110.27,
+    -135.6,
+    -156.26
+   ],
+   "note": "11 samples for gear = 0.0 .. 1.0, interpolate",
+   "visible_when": "gear < 1 or gear_doors > 0"
+  },
+  "launcher_R": {
+   "parent": "body",
+   "pivot": [
+    1.26,
+    2.89,
+    -0.8
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "type": "rotary",
+   "step": 45,
+   "visible_when": "bomb_bay > 0"
+  },
+  "store_R_0": {
+   "parent": "launcher_R",
+   "type": "static",
+   "visible_when": "bomb_bay > 0"
+  },
+  "store_R_1": {
+   "parent": "launcher_R",
+   "type": "static",
+   "visible_when": "bomb_bay > 0"
+  },
+  "store_R_2": {
+   "parent": "launcher_R",
+   "type": "static",
+   "visible_when": "bomb_bay > 0"
+  },
+  "store_R_3": {
+   "parent": "launcher_R",
+   "type": "static",
+   "visible_when": "bomb_bay > 0"
+  },
+  "store_R_4": {
+   "parent": "launcher_R",
+   "type": "static",
+   "visible_when": "bomb_bay > 0"
+  },
+  "store_R_5": {
+   "parent": "launcher_R",
+   "type": "static",
+   "visible_when": "bomb_bay > 0"
+  },
+  "store_R_6": {
+   "parent": "launcher_R",
+   "type": "static",
+   "visible_when": "bomb_bay > 0"
+  },
+  "store_R_7": {
+   "parent": "launcher_R",
+   "type": "static",
+   "visible_when": "bomb_bay > 0"
+  },
+  "ladder": {
+   "parent": "body",
+   "type": "static",
+   "visible_when": "crew_hatch > 0.6"
+  },
+  "light_nav_R": {
+   "parent": "body",
+   "type": "light"
+  },
+  "light_nav_L": {
+   "parent": "body",
+   "type": "light"
+  },
+  "light_tail": {
+   "parent": "body",
+   "type": "light"
+  },
+  "light_beacon_top": {
+   "parent": "body",
+   "type": "light"
+  },
+  "light_beacon_bot": {
+   "parent": "body",
+   "type": "light"
+  },
+  "gear_main_L": {
+   "parent": "body",
+   "pivot": [
+    -6.12,
+    3.05,
+    0.83
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "type": "hinge",
+   "group": "gear",
+   "angle_at_0": 0,
+   "angle_at_1": 86,
+   "visible_when": "gear < 1 or gear_doors > 0"
+  },
+  "truck_main_L": {
+   "parent": "gear_main_L",
+   "pivot": [
+    -6.12,
+    0.51,
+    0.76
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "type": "hinge",
+   "group": "gear",
+   "angle_at_0": 0,
+   "angle_at_1": -86,
+   "visible_when": "gear < 1 or gear_doors > 0"
+  },
+  "wheels_main_front_L": {
+   "parent": "truck_main_L",
+   "pivot": [
+    -6.12,
+    0.51,
+    0.19
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "type": "wheel",
+   "radius": 0.51,
+   "visible_when": "gear < 1 or gear_doors > 0"
+  },
+  "wheels_main_rear_L": {
+   "parent": "truck_main_L",
+   "pivot": [
+    -6.12,
+    0.51,
+    1.33
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "type": "wheel",
+   "radius": 0.51,
+   "visible_when": "gear < 1 or gear_doors > 0"
+  },
+  "brace_main_upper_L": {
+   "parent": "body",
+   "pivot": [
+    -6.12,
+    2.78,
+    -0.75
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "type": "follow",
+   "group": "gear",
+   "angles_by_gear": [
+    0.0,
+    1.58,
+    2.46,
+    2.32,
+    0.63,
+    -3.49,
+    -11.35,
+    -24.28,
+    -41.47,
+    -58.2,
+    -70.26
+   ],
+   "note": "11 samples for gear = 0.0 .. 1.0, interpolate",
+   "visible_when": "gear < 1 or gear_doors > 0"
+  },
+  "brace_main_lower_L": {
+   "parent": "gear_main_L",
+   "pivot": [
+    -6.12,
+    1.9904,
+    0.6008
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "type": "follow",
+   "group": "gear",
+   "angles_by_gear": [
+    0.0,
+    -7.02,
+    -14.74,
+    -23.48,
+    -33.77,
+    -46.49,
+    -62.95,
+    -84.48,
+    -110.27,
+    -135.6,
+    -156.26
+   ],
+   "note": "11 samples for gear = 0.0 .. 1.0, interpolate",
+   "visible_when": "gear < 1 or gear_doors > 0"
+  },
+  "launcher_L": {
+   "parent": "body",
+   "pivot": [
+    -1.26,
+    2.89,
+    -0.8
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "type": "rotary",
+   "step": 45,
+   "visible_when": "bomb_bay > 0"
+  },
+  "store_L_0": {
+   "parent": "launcher_L",
+   "type": "static",
+   "visible_when": "bomb_bay > 0"
+  },
+  "store_L_1": {
+   "parent": "launcher_L",
+   "type": "static",
+   "visible_when": "bomb_bay > 0"
+  },
+  "store_L_2": {
+   "parent": "launcher_L",
+   "type": "static",
+   "visible_when": "bomb_bay > 0"
+  },
+  "store_L_3": {
+   "parent": "launcher_L",
+   "type": "static",
+   "visible_when": "bomb_bay > 0"
+  },
+  "store_L_4": {
+   "parent": "launcher_L",
+   "type": "static",
+   "visible_when": "bomb_bay > 0"
+  },
+  "store_L_5": {
+   "parent": "launcher_L",
+   "type": "static",
+   "visible_when": "bomb_bay > 0"
+  },
+  "store_L_6": {
+   "parent": "launcher_L",
+   "type": "static",
+   "visible_when": "bomb_bay > 0"
+  },
+  "store_L_7": {
+   "parent": "launcher_L",
+   "type": "static",
+   "visible_when": "bomb_bay > 0"
+  },
+  "cockpit": {
+   "parent": "body",
+   "type": "static"
+  }
+ }
+}

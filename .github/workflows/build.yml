@@ -1,0 +1,27 @@
+# Builds the mod after every push: Actions -> newest run -> Artifacts -> b2-bomber
+# A tag such as v1.1.0 also puts the finished jar on the Releases page
+name: build
+on: [push, workflow_dispatch]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          java-version: '25'
+          distribution: 'microsoft'
+      - run: chmod +x ./gradlew && ./gradlew build --stacktrace
+      - uses: actions/upload-artifact@v7
+        with:
+          name: b2-bomber
+          path: build/libs/
+      - name: release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" build/libs/b2-bomber-*.jar --title "B-2 Bomber $GITHUB_REF_NAME" --notes "Minecraft 1.21.11, Fabric"

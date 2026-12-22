@@ -1,0 +1,8 @@
+B-2 Bomber, a mod for Minecraft (Fabric)
+Copyright (c) 2026 Kushtarbek Boyutov. All rights reserved.
+
+Third-party material
+- The cockpit voice was generated with RHVoice (https://github.com/RHVoice/RHVoice, GPL-3.0),
+  Russian voice "Elena" (GPL-3.0) and English voice "SLT" (CMU ARCTIC licence, free for any use).
+- Build files are based on the Fabric example mod (CC0-1.0).
+- All other sounds, textures and code were made for this mod.

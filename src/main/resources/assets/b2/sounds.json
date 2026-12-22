@@ -1,0 +1,569 @@
+{
+	"engine_near": {
+		"subtitle": "subtitles.b2.engine",
+		"sounds": [
+			{
+				"name": "b2:engine_near",
+				"attenuation_distance": 130
+			}
+		]
+	},
+	"engine_far": {
+		"subtitle": "subtitles.b2.engine",
+		"sounds": [
+			{
+				"name": "b2:engine_far",
+				"attenuation_distance": 420
+			}
+		]
+	},
+	"engine_cabin": {
+		"sounds": [
+			{
+				"name": "b2:engine_cabin",
+				"attenuation_distance": 16
+			}
+		]
+	},
+	"wind": {
+		"sounds": [
+			{
+				"name": "b2:wind",
+				"attenuation_distance": 80
+			}
+		]
+	},
+	"fire": {
+		"subtitle": "subtitles.b2.fire",
+		"sounds": [
+			{
+				"name": "b2:fire",
+				"attenuation_distance": 70
+			}
+		]
+	},
+	"gear_move": {
+		"sounds": [
+			{
+				"name": "b2:gear_move",
+				"attenuation_distance": 45
+			}
+		]
+	},
+	"bay_move": {
+		"sounds": [
+			{
+				"name": "b2:bay_move",
+				"attenuation_distance": 45
+			}
+		]
+	},
+	"bomb_release": {
+		"sounds": [
+			{
+				"name": "b2:bomb_release",
+				"attenuation_distance": 60
+			}
+		]
+	},
+	"bomb_fall": {
+		"subtitle": "subtitles.b2.bomb",
+		"sounds": [
+			{
+				"name": "b2:bomb_fall",
+				"attenuation_distance": 110
+			}
+		]
+	},
+	"explosion_near": {
+		"subtitle": "subtitles.b2.explosion",
+		"sounds": [
+			{
+				"name": "b2:explosion_near",
+				"attenuation_distance": 260
+			}
+		]
+	},
+	"explosion_huge": {
+		"subtitle": "subtitles.b2.explosion",
+		"sounds": [
+			{
+				"name": "b2:explosion_huge",
+				"attenuation_distance": 460
+			}
+		]
+	},
+	"explosion_far": {
+		"subtitle": "subtitles.b2.explosion",
+		"sounds": [
+			{
+				"name": "b2:explosion_far",
+				"attenuation_distance": 900
+			}
+		]
+	},
+	"crash": {
+		"subtitle": "subtitles.b2.crash",
+		"sounds": [
+			{
+				"name": "b2:crash",
+				"attenuation_distance": 130
+			}
+		]
+	},
+	"tyre": {
+		"sounds": [
+			{
+				"name": "b2:tyre",
+				"attenuation_distance": 90
+			}
+		]
+	},
+	"eject": {
+		"subtitle": "subtitles.b2.eject",
+		"sounds": [
+			{
+				"name": "b2:eject",
+				"attenuation_distance": 110
+			}
+		]
+	},
+	"ping": {
+		"sounds": [
+			{
+				"name": "b2:ping",
+				"attenuation_distance": 16
+			}
+		]
+	},
+	"locked": {
+		"sounds": [
+			{
+				"name": "b2:locked",
+				"attenuation_distance": 16
+			}
+		]
+	},
+	"beep": {
+		"sounds": [
+			{
+				"name": "b2:beep",
+				"attenuation_distance": 16
+			}
+		]
+	},
+	"switch": {
+		"sounds": [
+			{
+				"name": "b2:switch",
+				"attenuation_distance": 16
+			}
+		]
+	},
+	"alarm": {
+		"sounds": [
+			{
+				"name": "b2:alarm",
+				"attenuation_distance": 16
+			}
+		]
+	},
+	"rocket_launch": {
+		"subtitle": "subtitles.b2.rocket",
+		"sounds": [
+			{
+				"name": "b2:rocket_launch",
+				"attenuation_distance": 220
+			}
+		]
+	},
+	"decoys": {
+		"subtitle": "subtitles.b2.decoys",
+		"sounds": [
+			{
+				"name": "b2:decoys",
+				"attenuation_distance": 160
+			}
+		]
+	},
+	"voice.eject.ru": {
+		"sounds": [
+			"b2:voice/eject_ru"
+		]
+	},
+	"voice.eject.en": {
+		"sounds": [
+			"b2:voice/eject_en"
+		]
+	},
+	"voice.fire_left.ru": {
+		"sounds": [
+			"b2:voice/fire_left_ru"
+		]
+	},
+	"voice.fire_left.en": {
+		"sounds": [
+			"b2:voice/fire_left_en"
+		]
+	},
+	"voice.fire_right.ru": {
+		"sounds": [
+			"b2:voice/fire_right_ru"
+		]
+	},
+	"voice.fire_right.en": {
+		"sounds": [
+			"b2:voice/fire_right_en"
+		]
+	},
+	"voice.engine_left.ru": {
+		"sounds": [
+			"b2:voice/engine_left_ru"
+		]
+	},
+	"voice.engine_left.en": {
+		"sounds": [
+			"b2:voice/engine_left_en"
+		]
+	},
+	"voice.engine_right.ru": {
+		"sounds": [
+			"b2:voice/engine_right_ru"
+		]
+	},
+	"voice.engine_right.en": {
+		"sounds": [
+			"b2:voice/engine_right_en"
+		]
+	},
+	"voice.damage.ru": {
+		"sounds": [
+			"b2:voice/damage_ru"
+		]
+	},
+	"voice.damage.en": {
+		"sounds": [
+			"b2:voice/damage_en"
+		]
+	},
+	"voice.critical.ru": {
+		"sounds": [
+			"b2:voice/critical_ru"
+		]
+	},
+	"voice.critical.en": {
+		"sounds": [
+			"b2:voice/critical_en"
+		]
+	},
+	"voice.control_lost.ru": {
+		"sounds": [
+			"b2:voice/control_lost_ru"
+		]
+	},
+	"voice.control_lost.en": {
+		"sounds": [
+			"b2:voice/control_lost_en"
+		]
+	},
+	"voice.pull_up.ru": {
+		"sounds": [
+			"b2:voice/pull_up_ru"
+		]
+	},
+	"voice.pull_up.en": {
+		"sounds": [
+			"b2:voice/pull_up_en"
+		]
+	},
+	"voice.low_speed.ru": {
+		"sounds": [
+			"b2:voice/low_speed_ru"
+		]
+	},
+	"voice.low_speed.en": {
+		"sounds": [
+			"b2:voice/low_speed_en"
+		]
+	},
+	"voice.stall.ru": {
+		"sounds": [
+			"b2:voice/stall_ru"
+		]
+	},
+	"voice.stall.en": {
+		"sounds": [
+			"b2:voice/stall_en"
+		]
+	},
+	"voice.bank.ru": {
+		"sounds": [
+			"b2:voice/bank_ru"
+		]
+	},
+	"voice.bank.en": {
+		"sounds": [
+			"b2:voice/bank_en"
+		]
+	},
+	"voice.gear.ru": {
+		"sounds": [
+			"b2:voice/gear_ru"
+		]
+	},
+	"voice.gear.en": {
+		"sounds": [
+			"b2:voice/gear_en"
+		]
+	},
+	"voice.gear_down.ru": {
+		"sounds": [
+			"b2:voice/gear_down_ru"
+		]
+	},
+	"voice.gear_down.en": {
+		"sounds": [
+			"b2:voice/gear_down_en"
+		]
+	},
+	"voice.gear_up.ru": {
+		"sounds": [
+			"b2:voice/gear_up_ru"
+		]
+	},
+	"voice.gear_up.en": {
+		"sounds": [
+			"b2:voice/gear_up_en"
+		]
+	},
+	"voice.gear_broken.ru": {
+		"sounds": [
+			"b2:voice/gear_broken_ru"
+		]
+	},
+	"voice.gear_broken.en": {
+		"sounds": [
+			"b2:voice/gear_broken_en"
+		]
+	},
+	"voice.bay_open.ru": {
+		"sounds": [
+			"b2:voice/bay_open_ru"
+		]
+	},
+	"voice.bay_open.en": {
+		"sounds": [
+			"b2:voice/bay_open_en"
+		]
+	},
+	"voice.bay_closed.ru": {
+		"sounds": [
+			"b2:voice/bay_closed_ru"
+		]
+	},
+	"voice.bay_closed.en": {
+		"sounds": [
+			"b2:voice/bay_closed_en"
+		]
+	},
+	"voice.lock.ru": {
+		"sounds": [
+			"b2:voice/lock_ru"
+		]
+	},
+	"voice.lock.en": {
+		"sounds": [
+			"b2:voice/lock_en"
+		]
+	},
+	"voice.lost.ru": {
+		"sounds": [
+			"b2:voice/lost_ru"
+		]
+	},
+	"voice.lost.en": {
+		"sounds": [
+			"b2:voice/lost_en"
+		]
+	},
+	"voice.in_range.ru": {
+		"sounds": [
+			"b2:voice/in_range_ru"
+		]
+	},
+	"voice.in_range.en": {
+		"sounds": [
+			"b2:voice/in_range_en"
+		]
+	},
+	"voice.bomb_away.ru": {
+		"sounds": [
+			"b2:voice/bomb_away_ru"
+		]
+	},
+	"voice.bomb_away.en": {
+		"sounds": [
+			"b2:voice/bomb_away_en"
+		]
+	},
+	"voice.hit.ru": {
+		"sounds": [
+			"b2:voice/hit_ru"
+		]
+	},
+	"voice.hit.en": {
+		"sounds": [
+			"b2:voice/hit_en"
+		]
+	},
+	"voice.no_bombs.ru": {
+		"sounds": [
+			"b2:voice/no_bombs_ru"
+		]
+	},
+	"voice.no_bombs.en": {
+		"sounds": [
+			"b2:voice/no_bombs_en"
+		]
+	},
+	"voice.contact.ru": {
+		"sounds": [
+			"b2:voice/contact_ru"
+		]
+	},
+	"voice.contact.en": {
+		"sounds": [
+			"b2:voice/contact_en"
+		]
+	},
+	"voice.ground_ok.ru": {
+		"sounds": [
+			"b2:voice/ground_ok_ru"
+		]
+	},
+	"voice.ground_ok.en": {
+		"sounds": [
+			"b2:voice/ground_ok_en"
+		]
+	},
+	"voice.ground_bad.ru": {
+		"sounds": [
+			"b2:voice/ground_bad_ru"
+		]
+	},
+	"voice.ground_bad.en": {
+		"sounds": [
+			"b2:voice/ground_bad_en"
+		]
+	},
+	"voice.engines.ru": {
+		"sounds": [
+			"b2:voice/engines_ru"
+		]
+	},
+	"voice.engines.en": {
+		"sounds": [
+			"b2:voice/engines_en"
+		]
+	},
+	"voice.repaired.ru": {
+		"sounds": [
+			"b2:voice/repaired_ru"
+		]
+	},
+	"voice.repaired.en": {
+		"sounds": [
+			"b2:voice/repaired_en"
+		]
+	},
+	"voice.rocket.ru": {
+		"sounds": [
+			"b2:voice/rocket_ru"
+		]
+	},
+	"voice.rocket.en": {
+		"sounds": [
+			"b2:voice/rocket_en"
+		]
+	},
+	"voice.use_decoys.ru": {
+		"sounds": [
+			"b2:voice/use_decoys_ru"
+		]
+	},
+	"voice.use_decoys.en": {
+		"sounds": [
+			"b2:voice/use_decoys_en"
+		]
+	},
+	"voice.aimed.ru": {
+		"sounds": [
+			"b2:voice/aimed_ru"
+		]
+	},
+	"voice.aimed.en": {
+		"sounds": [
+			"b2:voice/aimed_en"
+		]
+	},
+	"voice.dodged.ru": {
+		"sounds": [
+			"b2:voice/dodged_ru"
+		]
+	},
+	"voice.dodged.en": {
+		"sounds": [
+			"b2:voice/dodged_en"
+		]
+	},
+	"voice.splash.ru": {
+		"sounds": [
+			"b2:voice/splash_ru"
+		]
+	},
+	"voice.splash.en": {
+		"sounds": [
+			"b2:voice/splash_en"
+		]
+	},
+	"voice.rocket_away.ru": {
+		"sounds": [
+			"b2:voice/rocket_away_ru"
+		]
+	},
+	"voice.rocket_away.en": {
+		"sounds": [
+			"b2:voice/rocket_away_en"
+		]
+	},
+	"voice.no_rockets.ru": {
+		"sounds": [
+			"b2:voice/no_rockets_ru"
+		]
+	},
+	"voice.no_rockets.en": {
+		"sounds": [
+			"b2:voice/no_rockets_en"
+		]
+	},
+	"voice.no_decoys.ru": {
+		"sounds": [
+			"b2:voice/no_decoys_ru"
+		]
+	},
+	"voice.no_decoys.en": {
+		"sounds": [
+			"b2:voice/no_decoys_en"
+		]
+	},
+	"voice.rearmed.ru": {
+		"sounds": [
+			"b2:voice/rearmed_ru"
+		]
+	},
+	"voice.rearmed.en": {
+		"sounds": [
+			"b2:voice/rearmed_en"
+		]
+	}
+}

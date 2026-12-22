@@ -1,0 +1,86 @@
+"""Synthesizes every sound of the mod from noise and tones, so nothing has to be licensed."""
+import numpy as np, os, subprocess, sys
+from scipy.signal import butter, sosfilt, lfilter
+SR = 32000; OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../src/main/resources/assets/b2/sounds')
+R = np.random.default_rng(5)
+
+def ogg(name, x, sr=SR, peak=.89, q=4):
+    x = np.asarray(x, float); x = x / max(np.abs(x).max(), 1e-9) * peak; os.makedirs(os.path.dirname(f'{OUT}/{name}.ogg'), exist_ok=True)
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-f', 's16le', '-ar', str(sr), '-ac', '1', '-i', '-', '-c:a', 'libvorbis', '-q:a', str(q), f'{OUT}/{name}.ogg'], input=(x * 32767).astype('<i2').tobytes(), check=True)
+
+def loop_noise(sec, mag, seed=None):
+    """Noise that repeats without a click: random phases, given spectrum."""
+    n = int(sec * SR); f = np.fft.rfftfreq(n, 1 / SR); r = np.random.default_rng(seed) if seed is not None else R
+    x = np.fft.irfft(mag(f) * np.exp(2j * np.pi * r.random(f.size)) * (.4 + r.random(f.size)), n); return x / x.std()
+def loop_tone(sec, hz, depth=.0, wob=.3):
+    n = int(sec * SR); t = np.arange(n) / SR; c = round(hz * sec) / sec; w = round(wob * sec) / sec if wob * sec >= 1 else 1 / sec
+    return np.sin(2 * np.pi * c * t + depth * np.sin(2 * np.pi * w * t))
+def band(lo, hi, slope=1.): return lambda f: np.where(f > 1, 1 / (1 + (lo / np.maximum(f, 1)) ** 4) / (1 + (f / hi) ** 4) / np.maximum(f, 20) ** slope * 100, 0)
+def bp(x, lo, hi, o=2): return sosfilt(butter(o, [lo, hi], 'band', fs=SR, output='sos'), x)
+def lp(x, f, o=2): return sosfilt(butter(o, f, 'low', fs=SR, output='sos'), x)
+def hp(x, f, o=2): return sosfilt(butter(o, f, 'high', fs=SR, output='sos'), x)
+def T(sec): return np.arange(int(sec * SR)) / SR
+def noise(sec): return R.standard_normal(int(sec * SR))
+def hall(x, sec=1.2, mix=.35, tone=2200):
+    n = int(sec * SR); ir = lp(R.standard_normal(n) * np.exp(-np.arange(n) / SR * 5.5 / sec), tone); ir /= np.sqrt((ir ** 2).sum()); m = x.size + n
+    y = np.fft.irfft(np.fft.rfft(x, m) * np.fft.rfft(ir, m), m); y[:x.size] += x * (1 - mix) / mix * .8; return y
+def modes(sec, hz, decay, amp): t = T(sec); return sum(a * np.sin(2 * np.pi * h * t + R.random() * 6) * np.exp(-t * d) for h, d, a in zip(hz, decay, amp))
+def at(n, *parts):
+    y = np.zeros(int(n * SR))
+    for sec, x in parts: i = int(sec * SR); m = min(x.size, y.size - i); y[i:i + m] += x[:m]
+    return y
+
+def main():
+    s = 5.
+    slow = lambda seed, d: 1 + d * loop_noise(s, band(.6, 5, .5), seed) / 2.2
+    roar = loop_noise(s, band(55, 950, .75), 1) * slow(2, .22); hiss = loop_noise(s, band(1400, 7000, .3), 3) * slow(4, .12)
+    whine = sum(a * loop_tone(s, h, .9, .4) for h, a in ((1480, .5), (2310, .8), (2960, .35), (4620, .22))) * slow(5, .25)
+    rumble = loop_noise(s, band(24, 130, .5), 6) * slow(7, .35)
+    ogg('engine_near', roar + .34 * hiss + .26 * whine + .85 * rumble)
+    crack = np.maximum(loop_noise(s, band(6, 60, .2), 8), 0) ** 1.6
+    ogg('engine_far', loop_noise(s, band(28, 260, .8), 9) * (.75 + .42 * crack) + .18 * loop_noise(s, band(200, 900, .9), 10))
+    ogg('engine_cabin', loop_noise(s, band(40, 330, .9), 11) * slow(12, .15) + .16 * loop_noise(s, band(700, 3200, .5), 13) + .10 * loop_tone(s, 400) + .05 * loop_tone(s, 800) + .06 * loop_tone(s, 1190, .5))
+    ogg('wind', loop_noise(s, band(260, 1900, .7), 14) * slow(15, .45))
+    pops = np.zeros(int(s * SR))
+    for _ in range(150):
+        i = R.integers(pops.size - 900); k = R.integers(60, 800); pops[i:i + k] += R.standard_normal(k) * np.exp(-np.arange(k) / k * 6) * R.random() ** 2 * 7
+    ogg('fire', loop_noise(s, band(60, 700, .7), 16) * slow(17, .5) + hp(pops, 900) * .55)
+
+    t = T(4.6); env = np.clip(t / .25, 0, 1) * np.clip((4.45 - t) / .25, 0, 1); f = 74 + 30 * np.clip(t / 1.2, 0, 1) + 4 * np.sin(t * 5); ph = 2 * np.pi * np.cumsum(f) / SR
+    motor = sum(np.sin(ph * k) / k for k in (1, 2, 3, 5, 8, 13)) * .55 + bp(noise(4.6), 300, 2600) * .55 * (.8 + .2 * np.sign(np.sin(ph * 2)))
+    clunk = lambda g=1.: (lp(noise(.5), 420) * np.exp(-T(.5) * 26) * 9 + modes(.5, (62, 118, 410, 933, 1710), (15, 18, 26, 34, 42), (3., 2., .7, .45, .25))) * g
+    ogg('gear_move', hall(at(5.3, (0, motor * env), (.02, clunk(.7)), (4.42, clunk(1.5))), .7, .25))
+    t = T(1.7); env = np.clip(t / .12, 0, 1) * np.clip((1.62 - t) / .15, 0, 1)
+    ogg('bay_move', hall(at(2.2, (0, (bp(noise(1.7), 180, 1500) + .8 * np.sin(2 * np.pi * (52 * t + 9 * t * t))) * env), (1.55, clunk(1.7))), .9, .3))
+    ogg('bomb_release', hall(at(.9, (0, clunk(1.3)), (.05, bp(noise(.6), 400, 2400) * np.exp(-T(.6) * 9) * 1.4)), .5, .25))
+    t = T(3.4); f = 1500 * np.exp(-t * .28); w = np.sin(2 * np.pi * np.cumsum(f) / SR) * .5 + bp(noise(3.4), 500, 1900) * .8
+    ogg('bomb_fall', w * np.clip(t / 1.4, 0, 1) ** 1.5 * np.clip((3.4 - t) / .06, 0, 1), peak=.7)
+
+    def boom(sec, low, body, crackle):
+        t = T(sec); sub = np.sin(2 * np.pi * np.cumsum(26 + 62 * np.exp(-t * 7)) / SR) * np.exp(-t * low) * 2.4
+        x = lp(noise(sec), 300) * np.exp(-t * body) * 11 + bp(noise(sec), 180, 2600) * np.exp(-t * body * 2.6) * 2.6 + hp(noise(sec), 2500) * np.exp(-t * 42) * 1.6
+        d = np.zeros(t.size)
+        for _ in range(crackle):
+            i = int((.15 + R.random() ** 1.6 * (sec - .5)) * SR); k = R.integers(200, 2600); k = min(k, d.size - i); d[i:i + k] += bp(R.standard_normal(k), 300, 5000) * np.exp(-np.arange(k) / k * 6) * R.random() ** 2 * 3 * np.exp(-i / SR * .9)
+        return np.tanh((sub + x) * .75) * 1.2 + d
+    ogg('explosion_near', hall(boom(4.2, 1.4, 2.6, 90), 2.2, .30, 1500))
+    ogg('explosion_huge', hall(at(6., (0, boom(5., 1.0, 1.7, 170)), (.42, boom(3.5, 1.6, 2.8, 50) * .7), (.95, boom(3.5, 1.8, 3.0, 40) * .55), (1.7, boom(3, 2, 3.2, 30) * .4)), 3.0, .32, 1300))
+    t = T(6.5); far = lp(noise(6.5), 150, 3) * 8 * (np.clip(t / .12, 0, 1) * np.exp(-t * .75)) * (1 + .7 * np.interp(t, np.linspace(0, 6.5, 40), R.standard_normal(40)))
+    ogg('explosion_far', hall(far + .6 * np.sin(2 * np.pi * 33 * t) * np.exp(-t * 1.5), 2.5, .5, 500))
+    parts = [(R.random() ** 1.5 * 1.5, (modes(.8, R.uniform(140, 2600, 7), R.uniform(9, 28, 7), R.random(7)) * 1.1 + bp(noise(.8), 250, 4200) * np.exp(-T(.8) * 17)) * R.uniform(.4, 1.3)) for _ in range(26)]
+    ogg('crash', hall(at(2.6, (0, lp(noise(1.2), 260) * np.exp(-T(1.2) * 6) * 9), *parts), 1.0, .25))
+    t = T(.62); f = 760 + 120 * np.sin(t * 34) - 260 * t
+    ogg('tyre', (np.sign(np.sin(2 * np.pi * np.cumsum(f) / SR)) * .35 + bp(noise(.62), 700, 3000)) * np.clip(t / .015, 0, 1) * np.exp(-t * 6.5))
+    ogg('eject', hall(at(2.2, (0, clunk(1.5)), (.03, bp(noise(2.1), 120, 5200) * (np.clip(T(2.1) / .03, 0, 1) * np.exp(-T(2.1) * 2.1)) * 3.2)), .8, .2))
+    t = T(.09); ogg('ping', np.sin(2 * np.pi * 1320 * t) * np.exp(-t * 34) * np.clip(t / .003, 0, 1), peak=.5)
+    t = T(.28); ogg('locked', np.sin(2 * np.pi * (1050 + 500 * (t > .1)) * t) * np.clip(np.minimum(t, .28 - t) / .006, 0, 1), peak=.6)
+    t = T(.16); ogg('beep', np.sign(np.sin(2 * np.pi * 930 * t)) * np.clip(np.minimum(t, .16 - t) / .005, 0, 1) * .5, peak=.45)
+    t = T(3.0); whoosh = (bp(noise(3.), 140, 3800) * 2.4 + lp(noise(3.), 180) * 7) * np.clip(t / .05, 0, 1) * (np.exp(-t * 1.25) + .25 * np.exp(-t * .5))
+    ogg('rocket_launch', hall(at(3.3, (0, clunk(.8)), (.06, whoosh)), 1.2, .22, 2600))
+    pop = lambda: np.concatenate([lp(noise(.16), 900) * np.exp(-T(.16) * 34) * 6, np.zeros(0)]); fizz = lambda: hp(noise(1.5), 2400) * np.clip(T(1.5) / .03, 0, 1) * np.exp(-T(1.5) * 2.6) * .8
+    ogg('decoys', hall(at(2.4, *[(d, pop()) for d in (.02, .17, .32)], *[(d + .03, fizz()) for d in (.02, .17, .32)]), .9, .2, 3200))
+    t = T(.11); ogg('alarm', np.sin(2 * np.pi * (1480 - 420 * (t > .055)) * t) * np.clip(np.minimum(t, .11 - t) / .004, 0, 1), peak=.6)
+    t = T(.07); ogg('switch', (bp(noise(.07), 900, 5000) * np.exp(-t * 90) + modes(.07, (2100, 3300), (70, 90), (.5, .4))), peak=.6)
+
+if __name__ == '__main__':
+    main(); fs = [f for f in os.listdir(OUT) if f.endswith('.ogg')]; print(len(fs), 'sounds', sum(os.path.getsize(f'{OUT}/{f}') for f in fs) // 1024, 'KB')

@@ -1,0 +1,307 @@
+package io.github.boyutov.b2.client.fx;
+
+import io.github.boyutov.b2.client.audio.Audio;
+import io.github.boyutov.b2.entity.B2Entity;
+import io.github.boyutov.b2.entity.DebrisEntity;
+import io.github.boyutov.b2.entity.DecoyEntity;
+import io.github.boyutov.b2.entity.ParachuteEntity;
+import io.github.boyutov.b2.entity.RocketEntity;
+import io.github.boyutov.b2.flight.FlightModel;
+import io.github.boyutov.b2.net.BlastPayload;
+import java.util.HashMap;
+import java.util.Map;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+
+/** Smoke, fire, vapour, dust and explosions. */
+public final class Effects {
+	private static final Puff.Sheet fireball = Puff.Sheet.FIRE, smoke = Puff.Sheet.SMOKE, vapor = Puff.Sheet.VAPOR, spark = Puff.Sheet.SPARK;
+
+	private static final class Wake {
+		Trails.Ribbon left, right, tipLeft, tipRight;
+		boolean wasOnGround = true;
+		long seen;
+	}
+
+	private static final Map<Integer, Wake> WAKES = new HashMap<>();
+	private static final Vec3 UP = new Vec3(0, 1, 0);
+	private static float shake;
+	private static long time;
+
+	private Effects() {
+	}
+
+	public static float shake() {
+		return shake;
+	}
+
+	public static void addShake(float amount) {
+		shake = Math.min(1.6F, shake + amount);
+	}
+
+	private static void add(ClientLevel level, Puff.Builder puff, Vec3 at) {
+		Minecraft.getInstance().particleEngine.add(puff.at(level, at));
+	}
+
+	private static Vec3 scatter(RandomSource r, double size) {
+		return new Vec3((r.nextDouble() - 0.5) * 2 * size, (r.nextDouble() - 0.5) * 2 * size, (r.nextDouble() - 0.5) * 2 * size);
+	}
+
+	public static void clear() {
+		WAKES.clear();
+		Trails.clear();
+		shake = 0;
+	}
+
+	public static void tick(ClientLevel level) {
+		time++;
+		shake *= 0.88F;
+		Trails.tick();
+		for (Entity e : level.entitiesForRendering()) {
+			if (e instanceof B2Entity aircraft) aircraft(level, aircraft);
+			else if (e instanceof DebrisEntity debris) debris(level, debris);
+			else if (e instanceof RocketEntity rocket) rocket(level, rocket);
+			else if (e instanceof DecoyEntity decoy) decoy(level, decoy);
+			else if (e instanceof ParachuteEntity seat && !seat.open() && seat.tickCount < 20) {
+				for (int i = 0; i < 3; i++) add(level, new Puff.Builder(smoke).size(0.4, 1.8).life(28).alpha(0.7).colour(0xE8E4DC).velocity(scatter(level.random, 1.5).add(0, -6, 0)), seat.position());
+				add(level, new Puff.Builder(fireball).flipbook().glow().size(0.7, 1).life(7).velocity(new Vec3(0, -8, 0)), seat.position());
+			}
+		}
+		if (time % 200 == 0) WAKES.values().removeIf(w -> time - w.seen > 200);
+	}
+
+	// ---- the aircraft -------------------------------------------------------------------------------------------------------
+
+	private static void aircraft(ClientLevel level, B2Entity a) {
+		RandomSource r = level.random;
+		Wake w = WAKES.computeIfAbsent(a.getId(), id -> new Wake());
+		w.seen = time;
+		Vec3 v = a.velocity();
+		double speed = v.length();
+		boolean dying = a.has(B2Entity.DYING), ground = a.has(B2Entity.GROUND);
+		float power = dying ? 0 : a.power();
+
+		// condensation: cold air high up, or a hard pull lower down
+		double altitude = a.getY() - level.getSeaLevel();
+		float cold = (float) Mth.clamp((altitude - 68) / 50, 0, 1) * (speed > 30 ? 1 : 0) * power;
+		if (cold > 0.05F) {
+			if (w.left == null || !Trails.alive(w.left)) {
+				w.left = new Trails.Ribbon(460, 0.45F, 0.011F, 0.72F);
+				w.right = new Trails.Ribbon(460, 0.45F, 0.011F, 0.72F);
+			}
+			if (a.engine(true) > 0.62F && !dying) w.left.add(a.toWorld(-4.04, 3.3, 10), cold);
+			if (a.engine(false) > 0.62F && !dying) w.right.add(a.toWorld(4.04, 3.3, 10), cold);
+		}
+		float pull = Mth.clamp((a.load() - 1.25F) / 0.7F, 0, 1);
+		if (!ground && speed > 24 && speed < 36 && a.gear < 0.5F) pull = Math.max(pull, 0.35F);
+		if (pull > 0.05F && speed > 22) {
+			if (w.tipLeft == null || !Trails.alive(w.tipLeft)) {
+				w.tipLeft = new Trails.Ribbon(34, 0.10F, 0.006F, 0.65F);
+				w.tipRight = new Trails.Ribbon(34, 0.10F, 0.006F, 0.65F);
+			}
+			w.tipLeft.add(a.toWorld(-26.1, 3.2, 8.4), pull);
+			w.tipRight.add(a.toWorld(26.1, 3.2, 8.4), pull);
+			if (a.load() > 1.75F) {
+				for (int i = 0; i < 4; i++) {
+					double x = (r.nextDouble() - 0.5) * 26;
+					add(level, new Puff.Builder(vapor).size(1.4, 2.6).life(6).alpha(0.34 * pull).velocity(v.scale(0.93)), a.toWorld(x, 4.4, -2 + Math.abs(x) * 0.4));
+				}
+			}
+		}
+
+		// smoke and fire of damaged engines; healthy ones leave nothing but the glow in the nozzles
+		for (int side = -1; side <= 1; side += 2) {
+			float health = a.engine(side < 0);
+			Vec3 nozzle = a.toWorld(side * 4.04, 3.35, 8.4), back = nozzle.subtract(a.toWorld(side * 4.04, 3.35, 4.4)).normalize();
+			boolean fire = a.has(side < 0 ? B2Entity.FIRE_LEFT : B2Entity.FIRE_RIGHT) || dying;
+			Vec3 intake = a.toWorld(side * 4.04, 4.3, 1.5);
+			if (fire) {
+				for (int i = 0; i < 3; i++) add(level, new Puff.Builder(fireball).flipbook().glow().size(0.9, 1.7).life(12).velocity(v.scale(0.72).add(scatter(r, 2)).add(0, 1.5, 0)), intake.add(scatter(r, 0.7)));
+				for (int i = 0; i < 2; i++) add(level, new Puff.Builder(smoke).size(1.0, dying ? 6.5 : 4.5).life(dying ? 130 : 75).delay(i).alpha(0.85).colour(0x1C1A19).rise(2.2).velocity(v.scale(0.3).add(scatter(r, 1.4))), nozzle.add(scatter(r, 0.6)));
+				if (r.nextInt(3) == 0) add(level, new Puff.Builder(spark).glow().still().size(0.10, 0.02).life(20).colour(0xFFC070).drag(0.99).velocity(v.scale(0.6).add(scatter(r, 6))), intake);
+			} else if (health < 0.62F && (power > 0.05F || speed > 5)) {
+				add(level, new Puff.Builder(smoke).size(0.7, 3.4).life(48).alpha(0.25 + 0.6 * (0.62 - health)).colour(health < 0.45F ? 0x2A2726 : 0x6E6A66).rise(1).velocity(v.scale(0.4).add(back.scale(6))), nozzle);
+			}
+		}
+		if (dying) {
+			// the torn wing burns too
+			double x = a.has(B2Entity.SPIN_LEFT) ? -9 - r.nextDouble() * 6 : 9 + r.nextDouble() * 6;
+			add(level, new Puff.Builder(fireball).flipbook().glow().size(1.3, 2.4).life(14).velocity(v.scale(0.7)), a.toWorld(x, 3.3, 3));
+			add(level, new Puff.Builder(smoke).size(1.4, 7).life(150).alpha(0.8).colour(0x181615).rise(2).velocity(v.scale(0.25)), a.toWorld(x, 3.5, 4));
+		} else if (a.hull() < 40 && r.nextInt(3) == 0) {
+			add(level, new Puff.Builder(smoke).size(0.6, 3).life(40).alpha(0.4).colour(0x3A3634).velocity(v.scale(0.35)), a.toWorld((r.nextDouble() - 0.5) * 18, 3.8, 3));
+		}
+
+		// dust and spray thrown up by the engines, smoke from the tyres
+		double height = a.getY() - Math.max(level.getMinY(), a.terrain.surface(a.getX(), a.getY() + 1, a.getZ(), 14));
+		if (power > 0.35F && height < 12) {
+			for (int i = 0; i < 2; i++) {
+				Vec3 p = a.toWorld((r.nextDouble() - 0.5) * 14, 0, 13 + r.nextDouble() * 9);
+				double top = a.terrain.surface(p.x, p.y + 2, p.z, 14);
+				if (top == FlightModel.Terrain.NONE) continue;
+				BlockState state = level.getBlockState(BlockPos.containing(p.x, top - 0.1, p.z));
+				Vec3 blow = a.toWorld(0, 0, 10).subtract(a.toWorld(0, 0, 0)).normalize().scale(9 + 9 * power);
+				if (!state.getFluidState().isEmpty()) add(level, new Puff.Builder(vapor).size(0.6, 3.2).life(26).alpha(0.5).rise(1.5).velocity(blow.add(scatter(r, 2)).add(0, 3, 0)), new Vec3(p.x, top + 0.2, p.z));
+				else {
+					int c = state.getMapColor(level, BlockPos.containing(p.x, top - 0.1, p.z)).col;
+					add(level, new Puff.Builder(smoke).size(0.7, 3.4).life(34).alpha(0.26 * power).colour(mix(c, 0xB8AC98)).rise(0.8).velocity(blow.add(scatter(r, 2)).add(0, 1.5, 0)), new Vec3(p.x, top + 0.3, p.z));
+				}
+			}
+		}
+		if (ground && !w.wasOnGround && speed > 18) {
+			for (double x : new double[] {-6.1, 6.1}) {
+				for (int i = 0; i < 9; i++) add(level, new Puff.Builder(smoke).size(0.4, 2.6).life(46).alpha(0.6).colour(0xD8D6D2).rise(1).velocity(v.scale(0.35).add(scatter(r, 2)).add(0, 1, 0)), a.toWorld(x, 0.3, 0.8).add(scatter(r, 0.6)));
+			}
+			Audio.play("tyre", a.toWorld(0, 0.5, 0), 1.2F, 0.95F + r.nextFloat() * 0.1F, 0);
+			if (a.isLocalPilot()) addShake(0.35F);
+		} else if (ground && speed > 9 && a.has(B2Entity.BRAKE) && r.nextInt(2) == 0) {
+			add(level, new Puff.Builder(smoke).size(0.3, 1.5).life(24).alpha(0.22).colour(0xCFCBC4).velocity(v.scale(0.3).add(0, 0.6, 0)), a.toWorld(r.nextBoolean() ? 6.1 : -6.1, 0.2, 1.3));
+		}
+		w.wasOnGround = ground;
+		if (a.has(B2Entity.GEAR_BROKEN) && ground && speed > 4) {
+			for (int i = 0; i < 5; i++) add(level, new Puff.Builder(spark).glow().still().size(0.09, 0.02).life(16).colour(0xFFD08A).drag(0.97).velocity(v.scale(0.55).add(scatter(r, 3)).add(0, 3.5, 0)), a.toWorld((r.nextDouble() - 0.5) * 5, 1.6, r.nextDouble() * 5));
+		}
+	}
+
+	/** A bright flame and a long white trail. */
+	private static void rocket(ClientLevel level, RocketEntity e) {
+		RandomSource r = level.random;
+		Vec3 to = e.position(), from = new Vec3(e.xo, e.yo, e.zo), step = to.subtract(from);
+		if (e.tickCount < 2 || step.lengthSqr() > 400) return;
+		Vec3 tail = to.subtract(step.normalize().scale(1.8));
+		for (int i = 0; i < 5; i++) {
+			add(level, new Puff.Builder(smoke).dense().size(0.45, 1.9 + r.nextDouble() * 0.7).life(56 + r.nextInt(16)).alpha(0.62).colour(0xF0EEEA).drag(0.9).rise(0.3).velocity(step.scale(2).add(scatter(r, 0.9))), tail.subtract(step.scale(i / 5.0)).add(scatter(r, 0.12)));
+		}
+		add(level, new Puff.Builder(fireball).flipbook().glow().size(0.55, 0.3).life(5).velocity(step.scale(12)), tail);
+		Trails.flash(tail, 7, 2, 0xFFC880);
+		Trails.flash(tail, 2.6F, 2, 0xFFFFFF);
+	}
+
+	/** Dazzling light, sparks and a smoke trail that hangs in the air. */
+	private static void decoy(ClientLevel level, DecoyEntity e) {
+		RandomSource r = level.random;
+		float k = Mth.clamp(1.15F - (float) e.tickCount / DecoyEntity.LIFE, 0, 1);
+		Vec3 at = e.position(), motion = new Vec3(e.getX() - e.xo, e.getY() - e.yo, e.getZ() - e.zo).scale(20);
+		if (motion.lengthSqr() > 200 * 200) return;
+		Trails.flash(at, 10 * k + 1 + r.nextFloat() * 2, 2, 0xFFD890);
+		Trails.flash(at, 4.5F * k + 0.6F + r.nextFloat(), 2, 0xFFFFFF);
+		add(level, new Puff.Builder(spark).glow().still().size(0.5 * k + 0.1, 0.1).life(3).colour(0xFFF6DC).velocity(motion), at);
+		for (int i = 0; i < 3; i++) add(level, new Puff.Builder(smoke).dense().size(0.3, 1.7 + r.nextDouble() * 0.6).life(70).alpha(0.55 * k).colour(0xF2F0EC).drag(0.9).rise(0.4).velocity(motion.scale(0.12).add(scatter(r, 0.4))), at.subtract(motion.scale(i / 60.0)));
+		if (r.nextInt(2) == 0) add(level, new Puff.Builder(spark).glow().still().size(0.08, 0.02).life(14).colour(0xFFCF80).rise(-9).velocity(motion.scale(0.6).add(scatter(r, 4))), at);
+	}
+
+	private static int mix(int a, int b) {
+		return (a & 0xFEFEFE) / 2 + (b & 0xFEFEFE) / 2;
+	}
+
+	private static void debris(ClientLevel level, DebrisEntity d) {
+		RandomSource r = level.random;
+		int age = d.tickCount;
+		boolean big = d.piece() < 4;
+		if (!d.landed()) {
+			add(level, new Puff.Builder(smoke).size(0.5, big ? 4.2 : 2.6).life(70).alpha(0.7).colour(0x1E1B1A).rise(1.4), d.position().add(scatter(r, 0.4)));
+			if (age < 90) add(level, new Puff.Builder(fireball).flipbook().glow().size(0.6, big ? 2.2 : 1.1).life(11), d.position().add(scatter(r, 0.3)));
+			return;
+		}
+		int burn = big ? 1300 : 620 + (d.getId() & 255);
+		if (age > burn) return;
+		float k = 1 - (float) age / burn;
+		if (age % (big ? 3 : 7) == 0) {
+			Vec3 at = d.position().add(scatter(r, big ? 2.6 : 0.6)).add(0, 0.6, 0);
+			add(level, new Puff.Builder(smoke).size(0.8, big ? 7.5 : 3.6).life(big ? 210 : 110).alpha(0.35 + 0.45 * k).colour(0x23201F).rise(1.5).drag(0.985).velocity(new Vec3(0.6, 2.2 + r.nextDouble(), 0.3)), at);
+			if (r.nextFloat() < k + 0.15F) add(level, new Puff.Builder(fireball).flipbook().glow().size(0.5, big ? 1.9 : 0.9).life(15).rise(4).velocity(new Vec3(0, 1.5, 0)), at);
+		}
+	}
+
+	// ---- explosions -----------------------------------------------------------------------------------------------------------
+
+	public static void blast(ClientLevel level, BlastPayload b) {
+		Vec3 at = new Vec3(b.x(), b.y(), b.z()), v = new Vec3(b.vx(), b.vy(), b.vz());
+		float s = b.scale();
+		Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().position();
+		double distance = camera.distanceTo(at);
+		switch (b.kind()) {
+			case BlastPayload.BOMB -> ground(level, at, 1.0F, 1, v);
+			case BlastPayload.CRASH -> ground(level, at, 1.75F * s, 1.8F, v.scale(0.4));
+			case BlastPayload.SECONDARY -> ground(level, at, 0.8F * s, 0.7F, v);
+			case BlastPayload.BURST -> burst(level, at, s, v);
+			case BlastPayload.ROCKET -> {
+				burst(level, at, 2.1F, v);
+				Trails.flash(at, 26, 7, 0xFFE0A8);
+				sparks(level, at, 40, 19, v);
+			}
+			case BlastPayload.EJECT -> {
+				RandomSource r = level.random;
+				for (int i = 0; i < 16; i++) add(level, new Puff.Builder(smoke).size(0.5, 2.6).life(40).alpha(0.7).colour(0xE8E2D8).velocity(v.scale(0.6).add(scatter(r, 4))), at);
+			}
+			default -> { }
+		}
+		Audio.blast(b.kind(), at, distance, s);
+		float power = switch (b.kind()) {
+			case BlastPayload.CRASH -> 1.5F * s;
+			case BlastPayload.BOMB -> 0.8F;
+			case BlastPayload.SECONDARY -> 0.45F * s;
+			case BlastPayload.BURST -> 0.3F * s;
+			case BlastPayload.ROCKET -> 0.9F;
+			default -> 0.25F;
+		};
+		addShake((float) Math.min(1.4, power * 26 / Math.max(14, distance)));
+	}
+
+	/** A detonation at ground level: flash, rolling fire, pressure wave, dust skirt, sparks and a tall column of smoke. */
+	private static void ground(ClientLevel level, Vec3 at, float size, float lasting, Vec3 drift) {
+		RandomSource r = level.random;
+		Trails.flash(at.add(0, 2 * size, 0), 34 * size, 5, 0xFFF1D6);
+		Trails.flash(at.add(0, 3 * size, 0), 22 * size, 16, 0xFFA64A);
+		Trails.ring(at.add(0, 0.6, 0), 26 * size, 13);
+		for (int i = 0; i < 15 * size; i++) {
+			Vec3 d = scatter(r, 1).normalize();
+			double out = r.nextDouble() * 2.6 * size;
+			add(level, new Puff.Builder(fireball).flipbook().glow().size(2.0 * size, (4.2 + r.nextDouble() * 2.6) * size).life((int) (24 + 14 * size)).delay(r.nextInt(5)).rise(5).drag(0.90)
+					.velocity(new Vec3(d.x * 11, Math.abs(d.y) * 13 + 2, d.z * 11).scale(size).add(drift)), at.add(d.x * out, Math.abs(d.y) * out + 0.8 * size, d.z * out));
+		}
+		int skirt = (int) (26 * size);
+		int dust = mix(level.getBlockState(BlockPos.containing(at.x, at.y - 0.8, at.z)).getMapColor(level, BlockPos.containing(at)).col, 0x9A8D7B);
+		for (int i = 0; i < skirt; i++) {
+			double a = Math.PI * 2 * i / skirt + r.nextDouble() * 0.2;
+			double k = (15 + r.nextDouble() * 9) * size;
+			add(level, new Puff.Builder(smoke).size(1.3 * size, 5.2 * size).life(62).alpha(0.62).colour(dust).drag(0.89).rise(0.5).velocity(new Vec3(Math.cos(a) * k, 1 + r.nextDouble() * 2, Math.sin(a) * k)), at.add(Math.cos(a) * 1.4, 0.5, Math.sin(a) * 1.4));
+		}
+		int column = (int) (34 * size * Math.min(1.5F, lasting));
+		for (int i = 0; i < column; i++) {
+			double h = r.nextDouble();
+			add(level, new Puff.Builder(smoke).size(2.4 * size, (6 + r.nextDouble() * 5) * size).life((int) ((120 + r.nextDouble() * 150) * lasting)).delay(3 + (int) (h * 16)).alpha(0.86).colour(h > 0.55 ? 0x262220 : 0x3A3431).rise(0.9).drag(0.955)
+					.velocity(new Vec3((r.nextDouble() - 0.5) * 5 * size, (4 + h * 15) * size, (r.nextDouble() - 0.5) * 5 * size).add(drift.scale(0.5))), at.add((r.nextDouble() - 0.5) * 3 * size, 1 + h * 3 * size, (r.nextDouble() - 0.5) * 3 * size));
+		}
+		sparks(level, at, (int) (46 * size), 21 * size, drift);
+		BlockState state = level.getBlockState(BlockPos.containing(at.x, at.y - 0.8, at.z));
+		if (!state.isAir()) {
+			for (int i = 0; i < 50 * size; i++) level.addParticle(new BlockParticleOption(ParticleTypes.BLOCK, state), true, true, at.x, at.y + 0.6, at.z, (r.nextDouble() - 0.5) * 1.6 * size, 0.4 + r.nextDouble() * 0.9 * size, (r.nextDouble() - 0.5) * 1.6 * size);
+		}
+	}
+
+	private static void burst(ClientLevel level, Vec3 at, float s, Vec3 v) {
+		RandomSource r = level.random;
+		Trails.flash(at, 9 * s, 5, 0xFFC880);
+		for (int i = 0; i < 5; i++) add(level, new Puff.Builder(fireball).flipbook().glow().size(1.2 * s, 3 * s).life(20).delay(r.nextInt(3)).velocity(v.scale(0.85).add(scatter(r, 5 * s))), at.add(scatter(r, 0.7 * s)));
+		for (int i = 0; i < 9; i++) add(level, new Puff.Builder(smoke).size(1.0 * s, 4.6 * s).life(80).alpha(0.75).colour(0x2A2624).velocity(v.scale(0.6).add(scatter(r, 5 * s)).add(UP)), at.add(scatter(r, 0.8 * s)));
+		sparks(level, at, (int) (16 * s), 11, v.scale(0.8));
+	}
+
+	private static void sparks(ClientLevel level, Vec3 at, int count, double speed, Vec3 drift) {
+		RandomSource r = level.random;
+		for (int i = 0; i < count; i++) {
+			Vec3 d = scatter(r, 1).normalize();
+			add(level, new Puff.Builder(spark).glow().still().size(0.10 + r.nextDouble() * 0.12, 0.02).life(26 + r.nextInt(26)).colour(r.nextBoolean() ? 0xFFD9A0 : 0xFFA14A).rise(-15).drag(0.985)
+					.velocity(new Vec3(d.x, Math.abs(d.y) + 0.25, d.z).scale(speed * (0.4 + r.nextDouble() * 0.8)).add(drift)), at.add(0, 0.6, 0));
+		}
+	}
+}

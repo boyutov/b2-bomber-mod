@@ -1,0 +1,983 @@
+package io.github.boyutov.b2.entity;
+
+import io.github.boyutov.b2.B2Registry;
+import io.github.boyutov.b2.flight.FlightModel;
+import io.github.boyutov.b2.flight.LevelTerrain;
+import io.github.boyutov.b2.net.ActionPayload;
+import io.github.boyutov.b2.net.BlastPayload;
+import io.github.boyutov.b2.net.ControlPayload;
+import io.github.boyutov.b2.net.Net;
+import io.github.boyutov.b2.net.RadarPayload;
+import io.github.boyutov.b2.net.VoicePayload;
+import io.github.boyutov.b2.world.Blasts;
+import io.github.boyutov.b2.world.Runway;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.function.Consumer;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.InterpolationHandler;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+
+/**
+ * The aircraft. The pilot's client flies it and reports every tick; the server owns everything that matters to others:
+ * damage, bombs, the radar and the crash. Without a pilot the server lets it glide.
+ */
+public class B2Entity extends Entity {
+	public static final float CG = (float) FlightModel.CG_HEIGHT;
+	public static final int BOMBS = 16;
+
+	/** Set by the pilot's client. */
+	public static final int GEAR = 1, BAY = 2, BRAKE = 4, ENGINES = 8, GROUND = 16, STALL = 32;
+	/** Set by the server. */
+	public static final int DYING = 64, GEAR_BROKEN = 128, HATCH = 256, FIRE_LEFT = 512, FIRE_RIGHT = 1024, SPIN_LEFT = 2048;
+	/** Flown by the game: an opponent for training. */
+	public static final int OPPONENT = 4096;
+	private static final int PILOT_FLAGS = GEAR | BAY | BRAKE | ENGINES | GROUND | STALL;
+
+	private static final EntityDataAccessor<Float> QX = SynchedEntityData.defineId(B2Entity.class, EntityDataSerializers.FLOAT);
+	private static final EntityDataAccessor<Float> QY = SynchedEntityData.defineId(B2Entity.class, EntityDataSerializers.FLOAT);
+	private static final EntityDataAccessor<Float> QZ = SynchedEntityData.defineId(B2Entity.class, EntityDataSerializers.FLOAT);
+	private static final EntityDataAccessor<Float> QW = SynchedEntityData.defineId(B2Entity.class, EntityDataSerializers.FLOAT);
+	private static final EntityDataAccessor<Float> POWER = SynchedEntityData.defineId(B2Entity.class, EntityDataSerializers.FLOAT);
+	private static final EntityDataAccessor<Float> LOAD = SynchedEntityData.defineId(B2Entity.class, EntityDataSerializers.FLOAT);
+	private static final EntityDataAccessor<Float> HULL = SynchedEntityData.defineId(B2Entity.class, EntityDataSerializers.FLOAT);
+	private static final EntityDataAccessor<Float> ENGINE_LEFT = SynchedEntityData.defineId(B2Entity.class, EntityDataSerializers.FLOAT);
+	private static final EntityDataAccessor<Float> ENGINE_RIGHT = SynchedEntityData.defineId(B2Entity.class, EntityDataSerializers.FLOAT);
+	private static final EntityDataAccessor<Float> WING_LEFT = SynchedEntityData.defineId(B2Entity.class, EntityDataSerializers.FLOAT);
+	private static final EntityDataAccessor<Float> WING_RIGHT = SynchedEntityData.defineId(B2Entity.class, EntityDataSerializers.FLOAT);
+	private static final EntityDataAccessor<Integer> FLAGS = SynchedEntityData.defineId(B2Entity.class, EntityDataSerializers.INT);
+	private static final EntityDataAccessor<Integer> STORES = SynchedEntityData.defineId(B2Entity.class, EntityDataSerializers.INT);
+	private static final EntityDataAccessor<Integer> STICKS = SynchedEntityData.defineId(B2Entity.class, EntityDataSerializers.INT);
+	/** Counts how often something other than the physics moved the aircraft, for example a teleport command. */
+	private static final EntityDataAccessor<Integer> MOVES = SynchedEntityData.defineId(B2Entity.class, EntityDataSerializers.INT);
+
+	/** Rockets in the low byte, bursts of decoys in the next one. */
+	private static final EntityDataAccessor<Integer> AMMO = SynchedEntityData.defineId(B2Entity.class, EntityDataSerializers.INT);
+	public static final int ROCKETS = 4, DECOYS = 8;
+
+	/** Rough boxes of the airframe in body axes, used for climbing aboard: x0 y0 z0 x1 y1 z1. */
+	private static final double[][] BOXES = {
+			{-4.6, 1.2, -10.2, 4.6, 5.3, 7}, {4.6, 2, -4.5, 14, 4.7, 8.5}, {-14, 2, -4.5, -4.6, 4.7, 8.5},
+			{14, 2.6, 1, 26.2, 3.7, 9}, {-26.2, 2.6, 1, -14, 3.7, 9}, {5.2, 0, -0.6, 7.1, 2.6, 2.1}, {-7.1, 0, -0.6, -5.2, 2.6, 2.1}, {-1.7, 0, -9.4, 0.7, 2.2, -5}
+	};
+
+	/** Runs the local pilot's controls; set by the client part of the mod. */
+	public static Consumer<B2Entity> localPilot = aircraft -> { };
+
+	public final FlightModel flight = new FlightModel();
+	public final LevelTerrain terrain;
+	private final FlightModel.Controls idle = new FlightModel.Controls();
+	private final InterpolationHandler interpolation = new InterpolationHandler(this, 3);
+	private int localFlags;
+
+	private final Quaternionf attitude = new Quaternionf(), attitudeOld = new Quaternionf(), attitudeTarget = new Quaternionf();
+	private boolean attitudeKnown;
+
+	/** Moving parts, 0..1, now and one tick ago. {@code gear} is 0 when the wheels are down. */
+	public float gear, gearOld, bay, bayOld, hatch, hatchOld, aux = 1, auxOld = 1, brake, brakeOld, wheels, wheelsOld, launcherLeft, launcherLeftOld, launcherRight, launcherRightOld;
+	public float pitchStick, pitchStickOld, rollStick, rollStickOld, yawStick, yawStickOld, steer, steerOld;
+	private boolean animated;
+
+	private int rocketPause, decoyPause;
+	private Opponent opponent;
+	private int silence, impactPause, dropPause, dyingTicks, fireLeft, fireRight, drowning;
+	private float worstImpact;
+	private Entity attacker;
+	private boolean gone;
+	/** Where the physics left the aircraft. */
+	private Vec3 own;
+
+	public B2Entity(EntityType<? extends B2Entity> type, Level level) {
+		super(type, level);
+		this.noPhysics = true;
+		this.terrain = new LevelTerrain(level);
+		this.idle.unmanned = true;
+	}
+
+	@Override
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+		builder.define(QX, 0F).define(QY, 0F).define(QZ, 0F).define(QW, 1F).define(POWER, 0F).define(LOAD, 1F).define(HULL, 100F)
+				.define(ENGINE_LEFT, 1F).define(ENGINE_RIGHT, 1F).define(WING_LEFT, 1F).define(WING_RIGHT, 1F)
+				.define(FLAGS, GEAR | GROUND | HATCH).define(STORES, 0xFFFF).define(STICKS, 0).define(MOVES, 0).define(AMMO, ROCKETS | DECOYS << 8);
+	}
+
+	// ---- state for everyone ------------------------------------------------------------------------------------------
+
+	public boolean has(int flag) {
+		return (flags() & flag) != 0;
+	}
+
+	public int flags() {
+		int synced = entityData.get(FLAGS);
+		return isLocalPilot() ? localFlags & PILOT_FLAGS | synced & ~PILOT_FLAGS : synced;
+	}
+
+	private void set(int flag, boolean on) {
+		int f = entityData.get(FLAGS);
+		entityData.set(FLAGS, on ? f | flag : f & ~flag);
+	}
+
+	/** Thrust of the engines, 0..1. */
+	public float power() {
+		return isLocalPilot() ? (float) flight.power : entityData.get(POWER);
+	}
+
+	public float load() {
+		return isLocalPilot() ? (float) flight.loadFactor : entityData.get(LOAD);
+	}
+
+	public float hull() {
+		return entityData.get(HULL);
+	}
+
+	public float engine(boolean left) {
+		return entityData.get(left ? ENGINE_LEFT : ENGINE_RIGHT);
+	}
+
+	public float wing(boolean left) {
+		return entityData.get(left ? WING_LEFT : WING_RIGHT);
+	}
+
+	/** Bit k: bomb k is aboard. 0-7 hang on the right launcher, 8-15 on the left one. */
+	public int stores() {
+		return entityData.get(STORES);
+	}
+
+	public int bombs() {
+		return Integer.bitCount(stores() & 0xFFFF);
+	}
+
+	public int rockets() {
+		return entityData.get(AMMO) & 0xFF;
+	}
+
+	/** Bursts of decoys that are left. */
+	public int decoys() {
+		return entityData.get(AMMO) >> 8 & 0xFF;
+	}
+
+	private void setAmmo(int rockets, int decoys) {
+		entityData.set(AMMO, Mth.clamp(rockets, 0, ROCKETS) | Mth.clamp(decoys, 0, DECOYS) << 8);
+	}
+
+	public boolean isLocalPilot() {
+		return level().isClientSide() && getFirstPassenger() instanceof Player player && player.isLocalPlayer();
+	}
+
+	public boolean isPilot(Entity entity) {
+		return getFirstPassenger() == entity;
+	}
+
+	/** Velocity in blocks per second. */
+	public Vec3 velocity() {
+		return isLocalPilot() || !level().isClientSide() ? new Vec3(flight.vx, flight.vy, flight.vz) : new Vec3((getX() - xo) * 20, (getY() - yo) * 20, (getZ() - zo) * 20);
+	}
+
+	public Quaternionf attitude(float partial) {
+		return new Quaternionf(attitudeOld).slerp(attitude, partial);
+	}
+
+	/** A point of the airframe (body axes, origin on the ground under the centre of gravity) in the world. */
+	public Vec3 toWorld(double x, double y, double z, float partial) {
+		Vector3f v = attitude(partial).transform(new Vector3f((float) x, (float) y - CG, (float) z));
+		return new Vec3(Mth.lerp(partial, xo, getX()) + v.x, Mth.lerp(partial, yo, getY()) + CG + v.y, Mth.lerp(partial, zo, getZ()) + v.z);
+	}
+
+	public Vec3 toWorld(double x, double y, double z) {
+		return toWorld(x, y, z, 1);
+	}
+
+	private Vec3 toBody(Vec3 p) {
+		Vector3f v = new Quaternionf(attitude).conjugate().transform(new Vector3f((float) (p.x - getX()), (float) (p.y - getY() - CG), (float) (p.z - getZ())));
+		return new Vec3(v.x, v.y + CG, v.z);
+	}
+
+	/** Distance from a point to the airframe. */
+	public double reach(Vec3 point) {
+		Vec3 p = toBody(point);
+		double best = Double.MAX_VALUE;
+		for (double[] b : BOXES) {
+			double dx = Math.max(Math.max(b[0] - p.x, p.x - b[3]), 0), dy = Math.max(Math.max(b[1] - p.y, p.y - b[4]), 0), dz = Math.max(Math.max(b[2] - p.z, p.z - b[5]), 0);
+			best = Math.min(best, dx * dx + dy * dy + dz * dz);
+		}
+		return Math.sqrt(best);
+	}
+
+	/** Distance along a line of sight to the airframe, or -1. */
+	public double pick(Vec3 from, Vec3 direction, double limit) {
+		Vec3 a = toBody(from), d = toBody(from.add(direction)).subtract(a);
+		double best = -1;
+		for (double[] b : BOXES) {
+			double t0 = 0, t1 = limit;
+			double[] o = {a.x, a.y, a.z}, r = {d.x, d.y, d.z};
+			for (int i = 0; i < 3 && t0 <= t1; i++) {
+				if (Math.abs(r[i]) < 1e-7) {
+					if (o[i] < b[i] || o[i] > b[i + 3]) t1 = -1;
+					continue;
+				}
+				double u = (b[i] - o[i]) / r[i], v = (b[i + 3] - o[i]) / r[i];
+				t0 = Math.max(t0, Math.min(u, v));
+				t1 = Math.min(t1, Math.max(u, v));
+			}
+			if (t0 <= t1 && (best < 0 || t0 < best)) best = t0;
+		}
+		return best;
+	}
+
+	// ---- every tick ---------------------------------------------------------------------------------------------------
+
+	@Override
+	public void tick() {
+		super.tick();
+		attitudeOld.set(attitude);
+		if (level() instanceof ServerLevel server) {
+			tickServer(server);
+		} else if (isLocalPilot()) {
+			localPilot.accept(this);
+			interpolation.cancel();
+		} else {
+			interpolation.interpolate();
+			attitudeTarget.set(entityData.get(QX), entityData.get(QY), entityData.get(QZ), entityData.get(QW));
+			if (attitudeKnown) {
+				attitude.slerp(attitudeTarget, 0.4F).normalize();
+			} else {
+				attitude.set(attitudeTarget);
+				attitudeOld.set(attitudeTarget);
+				attitudeKnown = true;
+			}
+			int s = entityData.get(STICKS);
+			flight.stickPitch = (byte) s / 127.0;
+			flight.stickRoll = (byte) (s >> 8) / 127.0;
+			flight.stickYaw = (byte) (s >> 16) / 127.0;
+			flight.steering = (byte) (s >> 24) / 127.0;
+		}
+		animate();
+	}
+
+	private void animate() {
+		gearOld = gear;
+		bayOld = bay;
+		hatchOld = hatch;
+		auxOld = aux;
+		brakeOld = brake;
+		launcherLeftOld = launcherLeft;
+		launcherRightOld = launcherRight;
+		wheelsOld = wheels;
+		pitchStickOld = pitchStick;
+		rollStickOld = rollStick;
+		yawStickOld = yawStick;
+		steerOld = steer;
+		boolean down = has(GEAR), ground = has(GROUND);
+		double speed = velocity().length();
+		float step = animated ? 1 : 1000;
+		gear = Mth.approach(gear, down ? 0 : 1, step / 90F);
+		bay = Mth.approach(bay, has(BAY) ? 1 : 0, step / 32F);
+		hatch = Mth.approach(hatch, has(HATCH) ? 1 : 0, step / 24F);
+		aux = Mth.approach(aux, down && speed < 42 && has(ENGINES) || ground ? 1 : 0, step / 22F);
+		brake = Mth.approach(brake, has(BRAKE) && !(ground && speed < 1) ? 1 : 0, step / 14F);
+		launcherRight = Mth.approach(launcherRight, 45 * Integer.numberOfTrailingZeros(stores() & 0xFF | 0x100) % 360, step * 5);
+		launcherLeft = Mth.approach(launcherLeft, 45 * Integer.numberOfTrailingZeros(stores() >> 8 & 0xFF | 0x100) % 360, step * 5);
+		if (ground) wheels += (float) (speed * 0.05 / 0.5);
+		pitchStick = (float) flight.stickPitch;
+		rollStick = (float) flight.stickRoll;
+		yawStick = (float) flight.stickYaw;
+		steer = (float) flight.steering;
+		if (!animated) {
+			animated = true;
+			animate();
+		}
+	}
+
+	/** The local pilot's client moved the aircraft. */
+	public void flown(int flags) {
+		localFlags = flags;
+		attitude.set((float) flight.qx, (float) flight.qy, (float) flight.qz, (float) flight.qw);
+		setPos(flight.x, flight.y - CG, flight.z);
+		face();
+	}
+
+	public ControlPayload report() {
+		return new ControlPayload(getId(), getX(), getY(), getZ(), (float) flight.vx, (float) flight.vy, (float) flight.vz, (float) flight.qx, (float) flight.qy, (float) flight.qz, (float) flight.qw,
+				(float) flight.power, (float) flight.loadFactor, localFlags, sticks(), (float) flight.wheelImpact, (float) flight.hullImpact, flight.hullPoint, moves());
+	}
+
+	public int moves() {
+		return entityData.get(MOVES);
+	}
+
+	private int sticks() {
+		return stick(flight.stickPitch) | stick(flight.stickRoll) << 8 | stick(flight.stickYaw) << 16 | stick(flight.steering) << 24;
+	}
+
+	private static int stick(double v) {
+		return (int) Math.round(Mth.clamp(v, -1, 1) * 127) & 0xFF;
+	}
+
+	private void face() {
+		setYRot((float) Math.toDegrees(flight.heading()));
+		setXRot((float) -Math.toDegrees(flight.pitch()));
+	}
+
+	/** Takes position, attitude and speed over into the physics; needed before this side starts to fly the aircraft. */
+	public void readyToFly() {
+		Vec3 at = position();
+		if (level().isClientSide()) {
+			localFlags = entityData.get(FLAGS);
+			// the newest place the server named, not the one the picture has got to
+			at = interpolation.position();
+			setPos(at.x, at.y, at.z);
+		}
+		flight.x = at.x;
+		flight.y = at.y + CG;
+		flight.z = at.z;
+		Quaternionf q = new Quaternionf(entityData.get(QX), entityData.get(QY), entityData.get(QZ), entityData.get(QW));
+		flight.qx = q.x;
+		flight.qy = q.y;
+		flight.qz = q.z;
+		flight.qw = q.w;
+		flight.gear = 1 - gear;
+		flight.bay = bay;
+		damageToFlight();
+	}
+
+	/** What the damage does to the handling. */
+	public void damageToFlight() {
+		flight.engineLeft = has(DYING) ? 0 : engineThrust(engine(true));
+		flight.engineRight = has(DYING) ? 0 : engineThrust(engine(false));
+		flight.wingLeft = 0.45 + 0.55 * wing(true);
+		flight.wingRight = 0.45 + 0.55 * wing(false);
+		flight.authority = has(DYING) ? 0 : hull() < 25 ? 0.65 : hull() < 50 ? 0.85 : 1;
+		flight.spinDirection = has(SPIN_LEFT) ? -1 : 1;
+		flight.gearBroken = has(GEAR_BROKEN);
+	}
+
+	private static double engineThrust(float health) {
+		return health <= 0 ? 0 : health < 0.5F ? 0.35 + health * 0.7 : 1;
+	}
+
+	// ---- server ----------------------------------------------------------------------------------------------------------
+
+	private void tickServer(ServerLevel level) {
+		if (gone) {
+			discard();
+			return;
+		}
+		if (movedByOthers()) {
+			// go on from there, and let the pilot's game do the same; a teleport takes the speed away, but not from an aircraft in the air
+			if (terrain.surface(getX(), getY() + 1, getZ(), 8) != FlightModel.Terrain.NONE) flight.stop();
+			setDeltaMovement(flight.vx / 20, flight.vy / 20, flight.vz / 20);
+			readyToFly();
+			entityData.set(MOVES, moves() + 1);
+		}
+		own = position();
+		ServerPlayer pilot = getFirstPassenger() instanceof ServerPlayer player ? player : null;
+		if (pilot == null) glide(level);
+		else if (++silence == 40) flight.stop();
+		attitude.set((float) flight.qx, (float) flight.qy, (float) flight.qz, (float) flight.qw).normalize();
+		entityData.set(QX, attitude.x);
+		entityData.set(QY, attitude.y);
+		entityData.set(QZ, attitude.z);
+		entityData.set(QW, attitude.w);
+		entityData.set(POWER, (float) flight.power);
+		entityData.set(LOAD, (float) flight.loadFactor);
+		entityData.set(STICKS, sticks());
+
+		double speed = velocity().length();
+		set(HATCH, pilot == null && has(GROUND) && speed < 0.3 && !has(DYING));
+		if (dropPause > 0) dropPause--;
+		if (rocketPause > 0) rocketPause--;
+		if (decoyPause > 0) decoyPause--;
+		if (tickCount % 40 == 0 && has(GROUND) && speed < 0.5 && (rockets() < ROCKETS || decoys() < DECOYS)) rearm(level, pilot);
+		if (impactPause > 0 && --impactPause == 0) worstImpact = 0;
+		if (speed > 5) brushAside(level);
+		burn(level);
+		if (level.getFluidState(BlockPos.containing(getX(), getY() - 0.2, getZ())).isEmpty()) drowning = 0;
+		else if (++drowning > 60 && drowning % 20 == 0) damage(level, 4, 0);
+		if (pilot != null && tickCount % 10 == 0) scan(level, pilot);
+	}
+
+	/** A command or another mod has put the aircraft somewhere else since the last tick. */
+	private boolean movedByOthers() {
+		return own != null && own.distanceToSqr(position()) > 1;
+	}
+
+	private void glide(ServerLevel level) {
+		silence = 0;
+		boolean competes = has(OPPONENT) && !has(DYING);
+		if (competes) {
+			if (opponent == null) opponent = new Opponent(this);
+			opponent.think(level);
+			if (tickCount % 600 == 0) setAmmo(rockets() + 1, decoys() + 1);
+		}
+		boolean still = has(GROUND) && flight.vx * flight.vx + flight.vy * flight.vy + flight.vz * flight.vz < 0.0025 && tickCount > 40;
+		if (still && tickCount % 20 != 0) return;   // parked: wake up once a second in case the ground was dug away
+		if (tickCount <= 1) readyToFly();
+		damageToFlight();
+		idle.gearDown = has(GEAR);
+		idle.bayOpen = false;
+		idle.throttle = 0;
+		flight.tick(competes ? opponent.controls : idle, terrain);
+		if (still && flight.onGround && Math.abs(flight.y - CG - getY()) < 0.01) {
+			flight.stop();
+			return;
+		}
+		set(BAY, false);
+		set(ENGINES, flight.power > 0.02);
+		set(BRAKE, false);
+		set(GROUND, flight.onGround);
+		set(STALL, flight.stalled);
+		setPos(flight.x, flight.y - CG, flight.z);
+		own = position();
+		face();
+		setDeltaMovement(flight.vx / 20, flight.vy / 20, flight.vz / 20);
+		if (has(OPPONENT)) LevelTerrain.keepGoing(level, this);
+		impact(level, (float) flight.wheelImpact, (float) flight.hullImpact, flight.hullPoint);
+	}
+
+	public void receive(ControlPayload p) {
+		if (!p.valid() || p.moves() != moves() || movedByOthers() || isRemoved() || gone || !(level() instanceof ServerLevel level) || distanceToSqr(p.x(), p.y(), p.z()) > 96 * 96) return;
+		silence = 0;
+		flight.x = p.x();
+		flight.y = p.y() + CG;
+		flight.z = p.z();
+		flight.vx = p.vx();
+		flight.vy = p.vy();
+		flight.vz = p.vz();
+		flight.qx = p.qx();
+		flight.qy = p.qy();
+		flight.qz = p.qz();
+		flight.qw = p.qw();
+		flight.power = Mth.clamp(p.power(), 0, 1);
+		flight.loadFactor = p.load();
+		flight.stickPitch = (byte) p.sticks() / 127.0;
+		flight.stickRoll = (byte) (p.sticks() >> 8) / 127.0;
+		flight.stickYaw = (byte) (p.sticks() >> 16) / 127.0;
+		flight.steering = (byte) (p.sticks() >> 24) / 127.0;
+		int f = entityData.get(FLAGS);
+		entityData.set(FLAGS, f & ~PILOT_FLAGS | p.flags() & PILOT_FLAGS);
+		setPos(p.x(), p.y(), p.z());
+		own = position();
+		face();
+		setDeltaMovement(p.vx() / 20, p.vy() / 20, p.vz() / 20);
+		impact(level, p.wheelImpact(), p.hullImpact(), p.hullPoint());
+	}
+
+	/** Touching the ground or something solid. */
+	private void impact(ServerLevel level, float wheel, float hull, int point) {
+		if (tickCount < 20 || impactPause > 0 && Math.max(wheel, hull) < worstImpact + 1) return;
+		boolean bad = false;
+		if (wheel > 5 && !has(GEAR_BROKEN)) {
+			if (wheel > 13) {
+				explode(level);
+				return;
+			}
+			bad = true;
+			damage(level, (wheel - 5) * 5, 0);
+			if (wheel > 8.5F) {
+				set(GEAR_BROKEN, true);
+				Net.blast(level, new BlastPayload(BlastPayload.BURST, toWorld(0, 0.5, 0), 0.6F, velocity().scale(0.3)));
+			}
+		}
+		if (hull > 2.2F) {
+			if (hull > 15 || has(DYING) && hull > 4) {
+				explode(level);
+				return;
+			}
+			bad = true;
+			double side = point >= 0 && point < FlightModel.HULL.length ? FlightModel.HULL[point][0] : 0;
+			damage(level, (hull - 2.2F) * 4.5F, side < -5 ? -1 : side > 5 ? 1 : 0);
+		}
+		if (bad) {
+			worstImpact = Math.max(wheel, hull);
+			impactPause = 10;
+			level.playSound(null, getX(), getY(), getZ(), B2Registry.sound("crash"), SoundSource.NEUTRAL, 3, 0.9F + random.nextFloat() * 0.2F);
+		}
+	}
+
+	/** Leaves and plants in the way of the wings are torn off. */
+	private void brushAside(ServerLevel level) {
+		for (double[] h : FlightModel.HULL) {
+			BlockPos at = BlockPos.containing(toWorld(h[0], h[1], h[2]));
+			for (int i = 0; i < 2; i++) {
+				BlockPos p = at.below(i);
+				BlockState state = level.getBlockState(p);
+				if (!state.isAir() && state.getFluidState().isEmpty() && LevelTerrain.yields(state)) level.destroyBlock(p, false, this);
+			}
+		}
+	}
+
+	private void burn(ServerLevel level) {
+		if (fireLeft > 0 && --fireLeft == 0) set(FIRE_LEFT, false);
+		if (fireRight > 0 && --fireRight == 0) set(FIRE_RIGHT, false);
+		if (has(FIRE_LEFT) && fireLeft == 0) fireLeft = 260;
+		if (has(FIRE_RIGHT) && fireRight == 0) fireRight = 260;
+		int fires = (fireLeft > 0 ? 1 : 0) + (fireRight > 0 ? 1 : 0);
+		if (fires > 0 && tickCount % 10 == 0 && !has(DYING)) damage(level, 0.6F * fires, 0);
+		if (!has(DYING)) return;
+		dyingTicks++;
+		// parts keep giving way on the way down
+		if (random.nextInt(16) == 0) {
+			Vec3 at = toWorld((random.nextDouble() - 0.5) * 26, 3.4, 1 + random.nextDouble() * 6);
+			Net.blast(level, new BlastPayload(BlastPayload.BURST, at, 0.5F + random.nextFloat() * 0.5F, velocity()));
+		}
+		if (has(GROUND) && dyingTicks > 50 || dyingTicks > 900) explode(level);
+	}
+
+	/** @param side -1 left wing, 1 right wing, 0 anywhere */
+	private void damage(ServerLevel level, float points, int side) {
+		if (points <= 0 || gone) return;
+		if (hasLuckyCrew()) points *= 0.6F;
+		float before = hull();
+		if (points > 1.5F && !has(DYING)) {
+			float share = points / 45 * (0.7F + random.nextFloat());
+			int part = side != 0 ? 4 : random.nextInt(7);
+			if (part == 4 || part == 5) hitWing(side != 0 ? side < 0 : random.nextBoolean(), share);
+			else if (part < 4) hitEngine(level, random.nextBoolean(), share * 1.5F);
+		}
+		entityData.set(HULL, Math.max(0, before - points));
+		if (hull() > 0 || has(DYING)) return;
+		if (points > 60 || has(GROUND) && velocity().length() < 8 && points > 25) {
+			explode(level);
+			return;
+		}
+		set(DYING, true);
+		set(SPIN_LEFT, wing(true) < wing(false) || wing(true) == wing(false) && random.nextBoolean());
+		hitEngine(level, true, 1);
+		hitEngine(level, false, 1);
+		Net.blast(level, new BlastPayload(BlastPayload.BURST, toWorld(has(SPIN_LEFT) ? -6 : 6, 3.6, 2), 1.6F, velocity()));
+	}
+
+	/** Creative players still want to see something: the aircraft of a creative pilot is a little tougher. */
+	private boolean hasLuckyCrew() {
+		return getFirstPassenger() instanceof Player player && player.getAbilities().instabuild;
+	}
+
+	private void hitWing(boolean left, float share) {
+		EntityDataAccessor<Float> key = left ? WING_LEFT : WING_RIGHT;
+		entityData.set(key, Math.max(0, entityData.get(key) - share));
+	}
+
+	private void hitEngine(ServerLevel level, boolean left, float share) {
+		EntityDataAccessor<Float> key = left ? ENGINE_LEFT : ENGINE_RIGHT;
+		float before = entityData.get(key), after = Math.max(0, before - share);
+		entityData.set(key, after);
+		if (after < 0.3F && before >= 0.3F) {
+			set(left ? FIRE_LEFT : FIRE_RIGHT, true);
+			Net.blast(level, new BlastPayload(BlastPayload.BURST, toWorld(left ? -4 : 4, 4, 4), 0.9F, velocity()));
+		}
+	}
+
+	@Override
+	public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+		if (isRemoved() || gone || isInvulnerableToBase(source)) return false;
+		if (source.getEntity() instanceof Player player && source.isDirect() && player.getAbilities().instabuild && player.isSecondaryUseActive()) {
+			discard();
+			return true;
+		}
+		if (source.getEntity() != null) attacker = source.getEntity();
+		float factor = source.is(DamageTypeTags.IS_EXPLOSION) ? 0.8F : source.is(DamageTypeTags.IS_PROJECTILE) ? 0.6F : 0.15F;
+		if (amount * factor > 0.4F) level.playSound(null, getX(), getY(), getZ(), SoundEvents.IRON_GOLEM_HURT, SoundSource.NEUTRAL, 1.5F, 0.6F);
+		damage(level, amount * factor, 0);
+		return true;
+	}
+
+	/** The end: the aircraft bursts, the fuel and the remaining bombs follow, wreckage flies. */
+	public void explode(ServerLevel level) {
+		if (gone) return;
+		gone = true;
+		List<Entity> crew = new ArrayList<>(getPassengers());
+		ejectPassengers();
+		Blasts.crash(level, this, attacker);
+		for (Entity e : crew) e.hurtServer(level, level.damageSources().explosion(this, attacker), 400);
+		discard();
+	}
+
+	private void scan(ServerLevel level, ServerPlayer pilot) {
+		List<RadarPayload.Contact> contacts = new ArrayList<>();
+		List<Entity> seen = level.getEntities(this, AABB.ofSize(position(), 520, 700, 520), e -> (e instanceof LivingEntity || e instanceof B2Entity) && e.isAlive() && !e.isSpectator() && e.getRootVehicle() != this
+				&& e.getY() > level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, e.getBlockX(), e.getBlockZ()) - 3);
+		seen.sort(Comparator.comparingDouble(e -> e.distanceToSqr(this)));
+		for (Entity e : seen) {
+			if (contacts.size() == RadarPayload.LIMIT) break;
+			int kind = e instanceof B2Entity ? RadarPayload.AIRCRAFT : e instanceof Player ? RadarPayload.PLAYER : e instanceof Enemy ? RadarPayload.HOSTILE : RadarPayload.NEUTRAL;
+			contacts.add(new RadarPayload.Contact(e.getId(), kind, (float) e.getX(), (float) e.getY(), (float) e.getZ()));
+		}
+		RadarPayload payload = new RadarPayload(contacts);
+		for (Entity e : getPassengers()) if (e instanceof ServerPlayer player) ServerPlayNetworking.send(player, payload);
+	}
+
+	public void release(ServerPlayer player, ActionPayload action) {
+		if (dropPause > 0 || bay < 0.85F || has(DYING) || !(level() instanceof ServerLevel level)) return;
+		int right = stores() & 0xFF, left = stores() >> 8 & 0xFF;
+		if (right == 0 && left == 0) return;
+		boolean fromRight = Integer.bitCount(right) >= Integer.bitCount(left);
+		int bit = Integer.numberOfTrailingZeros(fromRight ? right : left) + (fromRight ? 0 : 8);
+		entityData.set(STORES, stores() & ~(1 << bit));
+		dropPause = 7;
+		BombEntity bomb = new BombEntity(B2Registry.BOMB, level);
+		bomb.launch(this, player, toWorld(fromRight ? 1.26 : -1.26, 1.2, -0.8), velocity());
+		if (action.action() == ActionPayload.DROP_AT_ENTITY) bomb.aimAt(level.getEntity(action.target()));
+		else if (action.action() == ActionPayload.DROP_AT_POINT) bomb.aimAt(new Vec3(action.x(), action.y(), action.z()));
+		level.addFreshEntity(bomb);
+		level.playSound(null, getX(), getY(), getZ(), B2Registry.sound("bomb_release"), SoundSource.NEUTRAL, 1.6F, 1);
+	}
+
+	// ---- air combat --------------------------------------------------------------------------------------------------------
+
+	/** The rule for both sides: the target is in front, not too close and not too far away. */
+	public boolean mayShoot(Vec3 target) {
+		return inFront(target, 280, 0.34);
+	}
+
+	boolean mayShoot(B2Entity target) {
+		// a little generous: the pilot's game saw everything a moment earlier
+		return inFront(target.toWorld(0, 3, 0), 300, 0.25);
+	}
+
+	private boolean inFront(Vec3 target, double far, double cosine) {
+		Vec3 middle = toWorld(0, 3, 0), to = target.subtract(middle);
+		double distance = to.length();
+		return distance > 30 && distance < far && to.dot(toWorld(0, 3, -1).subtract(middle)) > distance * cosine;
+	}
+
+	/** The pilot pressed the key for a rocket. */
+	public void shoot(ServerPlayer by, int target) {
+		if (!(level().getEntity(target) instanceof B2Entity prey) || prey == this || !mayShoot(prey)) return;
+		if (prey.getFirstPassenger() instanceof Player other && !by.canHarmPlayer(other)) {
+			by.displayClientMessage(Component.translatable("b2.message.no_fight"), true);
+			return;
+		}
+		shoot(by, prey);
+	}
+
+	/** @param by the pilot, or null for the training opponent */
+	void shoot(ServerPlayer by, B2Entity prey) {
+		if (rockets() == 0 || rocketPause > 0 || has(DYING) || has(GROUND) || !(level() instanceof ServerLevel level)) return;
+		setAmmo(rockets() - 1, decoys());
+		rocketPause = 24;
+		RocketEntity rocket = new RocketEntity(B2Registry.ROCKET, level);
+		rocket.launch(this, by, prey, toWorld((rockets() & 1) == 0 ? -8.5 : 8.5, 1.6, -1), velocity());
+		level.addFreshEntity(rocket);
+		level.playSound(null, getX(), getY(), getZ(), B2Registry.sound("rocket_launch"), SoundSource.NEUTRAL, 6, 1);
+		// the rocket itself may still be too far away for the other pilot's game to know it
+		if (prey.getFirstPassenger() instanceof ServerPlayer pilot) ServerPlayNetworking.send(pilot, new VoicePayload("rocket", 0));
+	}
+
+	/** Six burning decoys to both sides; every rocket behind the aircraft may fall for one, more likely in a hard turn. */
+	public void throwDecoys() {
+		if (decoys() == 0 || decoyPause > 0 || has(DYING) || has(GROUND) || !(level() instanceof ServerLevel level)) return;
+		setAmmo(rockets(), decoys() - 1);
+		decoyPause = 18;
+		for (int i = 0; i < 6; i++) {
+			int n = i;
+			Blasts.later(level, 1 + i / 2 * 3, () -> {
+				if (!isRemoved()) toss(level, n);
+			});
+		}
+		level.playSound(null, getX(), getY(), getZ(), B2Registry.sound("decoys"), SoundSource.NEUTRAL, 5, 1);
+	}
+
+	private void toss(ServerLevel level, int n) {
+		int side = n % 2 == 0 ? -1 : 1;
+		DecoyEntity decoy = new DecoyEntity(B2Registry.DECOY, level);
+		Vec3 out = toWorld(side * (11 + random.nextDouble() * 6), -6 - random.nextDouble() * 3, 2).subtract(toWorld(0, 0, 0));
+		decoy.toss(toWorld(side * 5, 2.2, 6), velocity().scale(0.55).add(out));
+		level.addFreshEntity(decoy);
+		if (n != 1) return;
+		for (RocketEntity rocket : level.getEntitiesOfClass(RocketEntity.class, getBoundingBox().inflate(180), r -> r.prey() == getId())) rocket.tempt(decoy, load() > 1.3F ? 0.75F : 0.5F);
+	}
+
+	/** The nearest rocket that is after this aircraft, or null. */
+	RocketEntity pursuer(ServerLevel level) {
+		RocketEntity best = null;
+		for (RocketEntity r : level.getEntitiesOfClass(RocketEntity.class, getBoundingBox().inflate(320), r -> r.prey() == getId())) if (best == null || r.distanceToSqr(this) < best.distanceToSqr(this)) best = r;
+		return best;
+	}
+
+	/** A rocket found its way. Two or three of them bring the aircraft down. */
+	void struck(ServerLevel level, Vec3 at, ServerPlayer by) {
+		if (gone || isRemoved()) return;
+		if (by != null) attacker = by;
+		boolean flying = !has(DYING);
+		Component loser = getFirstPassenger() instanceof Player p ? p.getDisplayName() : Component.translatable(has(OPPONENT) ? "b2.message.opponent_name" : "entity.b2.b2");
+		double side = toBody(at).x;
+		float points = 46 + random.nextFloat() * 10;
+		// creative pilots are tougher against bumps, not against rockets
+		damage(level, hasLuckyCrew() ? points / 0.6F : points, side < -6 ? -1 : side > 6 ? 1 : 0);
+		if (!flying || !gone && !has(DYING)) return;
+		Component winner = by == null ? Component.translatable("b2.message.opponent_name") : by.getDisplayName();
+		level.getServer().getPlayerList().broadcastSystemMessage(Component.translatable("b2.message.shot_down", winner, loser), false);
+	}
+
+	/** Rockets and decoys come back while the aircraft stands on a runway. */
+	private void rearm(ServerLevel level, ServerPlayer pilot) {
+		if (level.getAttachedOrElse(B2Registry.RUNWAYS, List.<Runway>of()).stream().noneMatch(r -> r.contains(position()))) return;
+		setAmmo(rockets() + 1, decoys() + 1);
+		level.playSound(null, getX(), getY(), getZ(), SoundEvents.IRON_DOOR_CLOSE, SoundSource.NEUTRAL, 0.8F, 1.1F);
+		if (pilot != null && rockets() == ROCKETS && decoys() == DECOYS) ServerPlayNetworking.send(pilot, new VoicePayload("rearmed", 0));
+	}
+
+	/** Puts a training opponent into the air, already flying. */
+	public void sendOff(double x, double y, double z, float yaw) {
+		double r = Math.toRadians(yaw), speed = 42;
+		gear = gearOld = 1;
+		entityData.set(FLAGS, ENGINES | OPPONENT);
+		place(x, y, z, yaw);
+		flight.vx = -Math.sin(r) * speed;
+		flight.vy = 0;
+		flight.vz = Math.cos(r) * speed;
+		flight.power = 0.6;
+		flight.onGround = false;
+		setDeltaMovement(flight.vx / 20, 0, flight.vz / 20);
+	}
+
+	// ---- people ----------------------------------------------------------------------------------------------------------
+
+	@Override
+	public InteractionResult interact(Player player, InteractionHand hand) {
+		ItemStack stack = player.getItemInHand(hand);
+		boolean client = level().isClientSide();
+		if (stack.is(B2Registry.BOMB_ITEM)) {
+			if (!client) load(player, stack);
+			return InteractionResult.SUCCESS;
+		}
+		if (stack.is(Items.IRON_INGOT) || stack.is(Items.IRON_BLOCK)) {
+			if (!client) repair(player, stack);
+			return InteractionResult.SUCCESS;
+		}
+		if (player.isSecondaryUseActive()) {
+			if (!stack.isEmpty() || !getPassengers().isEmpty() || !has(GROUND)) return InteractionResult.PASS;
+			if (!client) {
+				if (hull() < 99) player.displayClientMessage(Component.translatable("b2.message.repair_first"), true);
+				else {
+					player.getInventory().placeItemBackInInventory(new ItemStack(B2Registry.AIRCRAFT_ITEM));
+					discard();
+				}
+			}
+			return InteractionResult.SUCCESS;
+		}
+		if (!client) board(player);
+		return InteractionResult.SUCCESS;
+	}
+
+	public void board(Player player) {
+		if (level().isClientSide() || player.isPassenger() || player.isSpectator() || !canAddPassenger(player)) return;
+		readyToFly();
+		player.startRiding(this);
+	}
+
+	private void load(Player player, ItemStack stack) {
+		if (!has(GROUND) || velocity().length() > 1) return;
+		int free = ~stores() & 0xFFFF;
+		if (free == 0) {
+			player.displayClientMessage(Component.translatable("b2.message.bombs_full"), true);
+			return;
+		}
+		int side = Integer.bitCount(free & 0xFF) >= Integer.bitCount(free >> 8) ? free & 0xFF : free & 0xFF00;
+		entityData.set(STORES, stores() | Integer.highestOneBit(side));
+		if (!player.getAbilities().instabuild) stack.shrink(1);
+		level().playSound(null, getX(), getY(), getZ(), SoundEvents.IRON_DOOR_CLOSE, SoundSource.NEUTRAL, 1, 0.8F);
+		player.displayClientMessage(Component.translatable("b2.message.bombs", bombs(), BOMBS), true);
+	}
+
+	private void repair(Player player, ItemStack stack) {
+		if (!has(GROUND) || has(DYING) || velocity().length() > 1) return;
+		boolean whole = hull() >= 100 && engine(true) >= 1 && engine(false) >= 1 && wing(true) >= 1 && wing(false) >= 1 && !has(GEAR_BROKEN);
+		if (whole) {
+			player.displayClientMessage(Component.translatable("b2.message.intact"), true);
+			return;
+		}
+		float points = stack.is(Items.IRON_BLOCK) ? 30 : 4;
+		entityData.set(HULL, Math.min(100, hull() + points));
+		for (EntityDataAccessor<Float> key : List.of(ENGINE_LEFT, ENGINE_RIGHT, WING_LEFT, WING_RIGHT)) entityData.set(key, hull() >= 100 ? 1 : Math.min(1, entityData.get(key) + points / 80));
+		if (hull() >= 60) set(GEAR_BROKEN, false);
+		fireLeft = fireRight = 0;
+		set(FIRE_LEFT, false);
+		set(FIRE_RIGHT, false);
+		if (!player.getAbilities().instabuild) stack.shrink(1);
+		level().playSound(null, getX(), getY(), getZ(), SoundEvents.ANVIL_USE, SoundSource.NEUTRAL, 0.8F, 1.2F);
+		if (level() instanceof ServerLevel level) level.sendParticles(ParticleTypes.CRIT, getX(), getY() + 2, getZ(), 12, 3, 1, 3, 0.2);
+		player.displayClientMessage(Component.translatable("b2.message.hull", Math.round(hull())), true);
+		if (hull() >= 100 && player instanceof ServerPlayer p) ServerPlayNetworking.send(p, new VoicePayload("repaired", 0));
+	}
+
+	@Override
+	protected boolean canAddPassenger(Entity passenger) {
+		return passenger instanceof Player && getPassengers().size() < 2 && !has(DYING) && !has(OPPONENT);
+	}
+
+	/** Where the camera of the pilot (left) or the copilot stands: leaning forward, so that the horizon is in the middle of the windscreen. */
+	public Vec3 view(int index, float partial) {
+		return toWorld(index == 0 ? -0.62 : 0.62, 4.25, -6.88, partial);
+	}
+
+	/** Eyes of the pilot (left seat) or the copilot as others see them: low enough for the square head to stay under the roof. */
+	public Vec3 seat(int index, float partial) {
+		return toWorld(index == 0 ? -0.62 : 0.62, 4.21, -6.36, partial);
+	}
+
+	@Override
+	protected void positionRider(Entity passenger, Entity.MoveFunction move) {
+		int index = getPassengers().indexOf(passenger);
+		if (index < 0) return;
+		Vec3 eye = seat(index, 1);
+		move.accept(passenger, eye.x, eye.y - passenger.getEyeHeight(), eye.z);
+		if (passenger instanceof LivingEntity living) {
+			living.setYBodyRot(getYRot());
+			living.resetFallDistance();
+		}
+	}
+
+	/** Leaving in the air needs a held key, so that nobody ejects by accident. */
+	public boolean mayLeave(int ticksHeld) {
+		return has(GROUND) && velocity().length() < 12 || ticksHeld > 12;
+	}
+
+	@Override
+	protected void removePassenger(Entity passenger) {
+		super.removePassenger(passenger);
+		if (level() instanceof ServerLevel level && passenger instanceof ServerPlayer player && !gone && !isRemoved() && !has(GROUND)) {
+			Vec3 up = toWorld(0, 8, 0).subtract(toWorld(0, 0, 0)).normalize();
+			Blasts.later(level, 1, () -> {
+				// a player who was teleported away does not need the ejection seat
+				if (player.level() == level && player.distanceToSqr(this) < 30 * 30) ParachuteEntity.eject(level, player, this, velocity(), up.y < 0.2 ? new Vec3(0, 1, 0) : up);
+			});
+		}
+	}
+
+	@Override
+	public Vec3 getDismountLocationForPassenger(LivingEntity passenger) {
+		if (!has(GROUND)) return toWorld(getPassengers().isEmpty() ? -0.62 : 0.62, 5.6, -6.36);
+		// in front of the wing: under the belly the head would be inside the hull
+		Vec3 beside = toWorld(getPassengers().isEmpty() ? -5.4 : 5.4, 0.3, -8.6);
+		double top = terrain.surface(beside.x, beside.y + 2, beside.z, 5);
+		return new Vec3(beside.x, top == FlightModel.Terrain.NONE ? beside.y : top + 0.05, beside.z);
+	}
+
+	// ---- plumbing ------------------------------------------------------------------------------------------------------------
+
+	@Override
+	protected void addAdditionalSaveData(ValueOutput out) {
+		out.putFloat("QX", entityData.get(QX));
+		out.putFloat("QY", entityData.get(QY));
+		out.putFloat("QZ", entityData.get(QZ));
+		out.putFloat("QW", entityData.get(QW));
+		out.putDouble("VX", flight.vx);
+		out.putDouble("VY", flight.vy);
+		out.putDouble("VZ", flight.vz);
+		out.putFloat("Hull", hull());
+		out.putFloat("EngineLeft", engine(true));
+		out.putFloat("EngineRight", engine(false));
+		out.putFloat("WingLeft", wing(true));
+		out.putFloat("WingRight", wing(false));
+		out.putInt("Stores", stores());
+		out.putInt("Ammo", entityData.get(AMMO));
+		out.putInt("Flags", entityData.get(FLAGS));
+	}
+
+	@Override
+	protected void readAdditionalSaveData(ValueInput in) {
+		entityData.set(QX, in.getFloatOr("QX", 0));
+		entityData.set(QY, in.getFloatOr("QY", 0));
+		entityData.set(QZ, in.getFloatOr("QZ", 0));
+		entityData.set(QW, in.getFloatOr("QW", 1));
+		flight.vx = in.getDoubleOr("VX", 0);
+		flight.vy = in.getDoubleOr("VY", 0);
+		flight.vz = in.getDoubleOr("VZ", 0);
+		entityData.set(HULL, in.getFloatOr("Hull", 100));
+		entityData.set(ENGINE_LEFT, in.getFloatOr("EngineLeft", 1));
+		entityData.set(ENGINE_RIGHT, in.getFloatOr("EngineRight", 1));
+		entityData.set(WING_LEFT, in.getFloatOr("WingLeft", 1));
+		entityData.set(WING_RIGHT, in.getFloatOr("WingRight", 1));
+		entityData.set(STORES, in.getIntOr("Stores", 0xFFFF));
+		int ammo = in.getIntOr("Ammo", ROCKETS | DECOYS << 8);
+		setAmmo(ammo & 0xFF, ammo >> 8);
+		entityData.set(FLAGS, in.getIntOr("Flags", GEAR | GROUND | HATCH));
+		gear = has(GEAR) ? 0 : 1;
+		readyToFly();
+	}
+
+	/** Puts a new aircraft on its wheels, nose towards {@code yaw} degrees. */
+	public void place(double x, double y, double z, float yaw) {
+		flight.setAttitude(Math.toRadians(yaw), 0, 0);
+		entityData.set(QX, (float) flight.qx);
+		entityData.set(QY, (float) flight.qy);
+		entityData.set(QZ, (float) flight.qz);
+		entityData.set(QW, (float) flight.qw);
+		attitude.set((float) flight.qx, (float) flight.qy, (float) flight.qz, (float) flight.qw);
+		attitudeOld.set(attitude);
+		snapTo(x, y, z, yaw, 0);
+		readyToFly();
+	}
+
+	@Override
+	public InterpolationHandler getInterpolation() {
+		return interpolation;
+	}
+
+	@Override
+	public boolean canUsePortal(boolean withPassengers) {
+		return false;
+	}
+
+	@Override
+	public boolean isPickable() {
+		return !isRemoved();
+	}
+
+	@Override
+	public boolean isPushable() {
+		return false;
+	}
+
+	@Override
+	public boolean isPushedByFluid() {
+		return false;
+	}
+
+	@Override
+	protected MovementEmission getMovementEmission() {
+		return MovementEmission.NONE;
+	}
+
+	@Override
+	public ItemStack getPickResult() {
+		return new ItemStack(B2Registry.AIRCRAFT_ITEM);
+	}
+
+	@Override
+	public boolean shouldRenderAtSqrDistance(double distance) {
+		return distance < 1400.0 * 1400.0;
+	}
+}

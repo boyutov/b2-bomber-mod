@@ -1,0 +1,78 @@
+package io.github.boyutov.b2.client.audio;
+
+import io.github.boyutov.b2.B2Registry;
+import io.github.boyutov.b2.entity.B2Entity;
+import io.github.boyutov.b2.net.BlastPayload;
+import java.util.HashMap;
+import java.util.Map;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
+
+/** Explosions that arrive with the speed of sound, engine loops and the noises of the mechanisms. */
+public final class Audio {
+	private static final double SPEED_OF_SOUND = 340;
+
+	/** What is sounding on one aircraft. */
+	private static final class Set {
+		final Map<LoopSound.Kind, LoopSound> loops = new HashMap<>();
+		boolean gear, bay, known;
+	}
+
+	private static final Map<Integer, Set> SETS = new HashMap<>();
+
+	private Audio() {
+	}
+
+	public static void play(String name, Vec3 at, float volume, float pitch, int delay) {
+		SimpleSoundInstance sound = new SimpleSoundInstance(B2Registry.sound(name), SoundSource.NEUTRAL, volume, pitch, SoundInstance.createUnseededRandom(), at.x, at.y, at.z);
+		if (delay <= 0) Minecraft.getInstance().getSoundManager().play(sound);
+		else Minecraft.getInstance().getSoundManager().playDelayed(sound, delay);
+	}
+
+	/** Near explosions crack, distant ones roll; both are heard after they are seen. */
+	public static void blast(int kind, Vec3 at, double distance, float scale) {
+		int delay = (int) (distance / SPEED_OF_SOUND * 20);
+		float pitch = 0.92F + (float) Math.random() * 0.16F;
+		if (kind == BlastPayload.EJECT) {
+			play("eject", at, 1.5F, 1, delay);
+			return;
+		}
+		boolean huge = kind == BlastPayload.CRASH;
+		float volume = kind == BlastPayload.BURST ? 0.7F : kind == BlastPayload.SECONDARY ? 0.9F : 1;
+		if (distance < 220) play(huge ? "explosion_huge" : "explosion_near", at, volume, kind == BlastPayload.BURST ? pitch * 1.25F : pitch, delay);
+		if (distance > 70 && kind != BlastPayload.BURST) play("explosion_far", at, volume, pitch, delay);
+	}
+
+	public static void clear() {
+		SETS.clear();
+	}
+
+	public static void tick(ClientLevel level) {
+		SETS.keySet().removeIf(id -> !(level.getEntity(id) instanceof B2Entity));
+		for (Entity e : level.entitiesForRendering()) {
+			if (!(e instanceof B2Entity a)) continue;
+			Set set = SETS.computeIfAbsent(a.getId(), id -> new Set());
+			for (LoopSound.Kind kind : LoopSound.Kind.values()) {
+				LoopSound loop = set.loops.get(kind);
+				if ((loop == null || loop.isStopped() || !Minecraft.getInstance().getSoundManager().isActive(loop) && loop.age() > 40) && LoopSound.volume(kind, a) > 0.01F) {
+					loop = new LoopSound(kind, a);
+					set.loops.put(kind, loop);
+					Minecraft.getInstance().getSoundManager().play(loop);
+				}
+			}
+			boolean gear = a.has(B2Entity.GEAR), bay = a.has(B2Entity.BAY);
+			if (set.known) {
+				if (gear != set.gear) play("gear_move", a.toWorld(0, 2, -3), 1, 1, 0);
+				if (bay != set.bay) play("bay_move", a.toWorld(0, 2, -1), 1, 1, 0);
+			}
+			set.gear = gear;
+			set.bay = bay;
+			set.known = true;
+		}
+	}
+}

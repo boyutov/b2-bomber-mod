@@ -1,0 +1,123 @@
+package io.github.boyutov.b2.client;
+
+import io.github.boyutov.b2.B2Mod;
+import io.github.boyutov.b2.B2Registry;
+import io.github.boyutov.b2.client.audio.Audio;
+import io.github.boyutov.b2.client.audio.Voice;
+import io.github.boyutov.b2.client.fx.Effects;
+import io.github.boyutov.b2.client.fx.Puff;
+import io.github.boyutov.b2.client.fx.PuffGroup;
+import io.github.boyutov.b2.client.fx.Trails;
+import io.github.boyutov.b2.client.hud.Hud;
+import io.github.boyutov.b2.client.model.B2Model;
+import io.github.boyutov.b2.client.render.B2Renderer;
+import io.github.boyutov.b2.client.render.BombRenderer;
+import io.github.boyutov.b2.client.render.DebrisRenderer;
+import io.github.boyutov.b2.client.render.ParachuteRenderer;
+import io.github.boyutov.b2.client.render.RocketRenderer;
+import io.github.boyutov.b2.entity.B2Entity;
+import io.github.boyutov.b2.net.ActionPayload;
+import io.github.boyutov.b2.net.BlastPayload;
+import io.github.boyutov.b2.net.RadarPayload;
+import io.github.boyutov.b2.net.VoicePayload;
+import java.util.List;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.event.client.player.ClientPreAttackCallback;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.entity.EntityRenderers;
+import net.minecraft.client.renderer.entity.NoopRenderer;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+
+public final class B2Client implements ClientModInitializer {
+	private static boolean usePressed;
+
+	@Override
+	public void onInitializeClient() {
+		Keys.init();
+		B2Entity.localPilot = PilotController::fly;
+
+		EntityRenderers.register(B2Registry.AIRCRAFT, B2Renderer::new);
+		EntityRenderers.register(B2Registry.BOMB, BombRenderer::new);
+		EntityRenderers.register(B2Registry.DEBRIS, DebrisRenderer::new);
+		EntityRenderers.register(B2Registry.PARACHUTE, ParachuteRenderer::new);
+		EntityRenderers.register(B2Registry.ROCKET, RocketRenderer::new);
+		// nothing but light and smoke, see Effects
+		EntityRenderers.register(B2Registry.DECOY, NoopRenderer::new);
+		PuffGroup.init();
+		WorldRenderEvents.BEFORE_ENTITIES.register(Trails::render);
+
+		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, B2Mod.id("cockpit"), Hud::render);
+		for (Identifier id : List.of(VanillaHudElements.HOTBAR, VanillaHudElements.CROSSHAIR, VanillaHudElements.HEALTH_BAR, VanillaHudElements.ARMOR_BAR, VanillaHudElements.FOOD_BAR, VanillaHudElements.AIR_BAR,
+				VanillaHudElements.INFO_BAR, VanillaHudElements.EXPERIENCE_LEVEL, VanillaHudElements.MOUNT_HEALTH, VanillaHudElements.HELD_ITEM_TOOLTIP)) {
+			HudElementRegistry.replaceElement(id, original -> (graphics, delta) -> {
+				if (Hud.aircraft() == null) original.render(graphics, delta);
+			});
+		}
+
+		ClientPlayNetworking.registerGlobalReceiver(BlastPayload.TYPE, (payload, context) -> {
+			if (context.client().level != null) Effects.blast(context.client().level, payload);
+		});
+		ClientPlayNetworking.registerGlobalReceiver(RadarPayload.TYPE, (payload, context) -> Sight.receive(payload));
+		ClientPlayNetworking.registerGlobalReceiver(VoicePayload.TYPE, (payload, context) -> Voice.say(payload.line(), 24, payload.count()));
+
+		ClientTickEvents.START_CLIENT_TICK.register(B2Client::climbAboard);
+		ClientTickEvents.END_CLIENT_TICK.register(game -> {
+			if (game.level == null || game.isPaused()) return;
+			Effects.tick(game.level);
+			Audio.tick(game.level);
+			Voice.tick();
+			Hud.tick();
+			if (Hud.aircraft() == null) Threats.clear();
+			else Threats.tick(game.level, game.player, Hud.aircraft());
+			if (Hud.aircraft() == null) {
+				PilotController.reset();
+				if (Sight.active()) Sight.reset();
+			}
+		});
+		// read the model behind the loading screen instead of at the first sight of an aircraft; a changed resource pack counts from here on
+		ClientPlayConnectionEvents.JOIN.register((handler, sender, game) -> game.execute(() -> {
+			B2Model.forget();
+			B2Model.get(game.getResourceManager());
+			Puff.load();
+		}));
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, game) -> game.execute(() -> {
+			Effects.clear();
+			Audio.clear();
+			Voice.clear();
+			Sight.reset();
+			PilotController.reset();
+		}));
+		// the attack button drops bombs, so it must not hit anything
+		ClientPreAttackCallback.EVENT.register((game, player, clicks) -> player.getVehicle() instanceof B2Entity);
+		B2Mod.LOG.info("B-2 is ready");
+	}
+
+	/** The vanilla hit box only covers the middle of the aircraft; this lets the player board from anywhere along the hull. */
+	private static void climbAboard(Minecraft game) {
+		LocalPlayer player = game.player;
+		boolean pressed = player != null && game.screen == null && game.options.keyUse.isDown();
+		if (pressed && !usePressed && !player.isPassenger() && !player.isSecondaryUseActive() && player.getMainHandItem().isEmpty() && !(game.hitResult != null && game.hitResult.getType() == HitResult.Type.ENTITY)) {
+			Vec3 eye = player.getEyePosition(), look = player.getViewVector(1);
+			double block = game.hitResult == null || game.hitResult.getType() == HitResult.Type.MISS ? 6 : game.hitResult.getLocation().distanceTo(eye) + 0.8;
+			for (Entity e : game.level.entitiesForRendering()) {
+				if (!(e instanceof B2Entity aircraft) || aircraft.distanceToSqr(player) > 50 * 50) continue;
+				double at = aircraft.pick(eye, look, Math.min(6, block));
+				if (at >= 0) {
+					ClientPlayNetworking.send(new ActionPayload(ActionPayload.BOARD, aircraft.getId(), 0, 0, 0));
+					break;
+				}
+			}
+		}
+		usePressed = pressed;
+	}
+}
