@@ -23,6 +23,7 @@ VOICE = {
  'rocket': ('Ракета! Уходи!', 'MISSILE! BREAK!'), 'use_decoys': ('Бросай ловушки!', 'Flares!'), 'aimed': ('Нас взяли на прицел', 'We are locked'), 'dodged': ('Ракета прошла мимо', 'Missile defeated'),
  'splash': ('Самолёт сбит!', 'Enemy down!'), 'rocket_away': ('Ракета пошла', 'Missile away'), 'no_rockets': ('Ракет больше нет', 'No missiles left'), 'no_decoys': ('Ловушек больше нет', 'No flares left'),
  'rearmed': ('Ракеты и ловушки на борту', 'Missiles and flares loaded'),
+ 'recover': ('Земля! Вывожу!', 'TERRAIN! RECOVERING!'),
 }
 for v in VOICE:
     for lang in ('ru', 'en'):
@@ -63,6 +64,8 @@ T = {
  'b2.message.repair_first': ('Сначала почини самолёт железными слитками', 'Repair the aircraft with iron ingots first'), 'b2.message.bombs_full': ('Бомболюк полон', 'The bomb bay is full'),
  'b2.message.bombs': ('Бомб на борту: %s из %s', 'Bombs aboard: %s of %s'), 'b2.message.intact': ('Самолёт цел', 'The aircraft is intact'), 'b2.message.hull': ('Прочность корпуса: %s%%', 'Hull: %s%%'),
  'b2.message.lock_aircraft': ('Сначала захвати самолёт: %s', 'Lock an aircraft first: %s'), 'b2.message.not_ahead': ('Цель должна быть впереди, не дальше 280 метров', 'The target has to be ahead, within 280 metres'),
+ 'b2.message.too_low': ('Для бочки низко, поднимись выше', 'Too low for a roll, climb first'),
+ 'b2.message.wheels_first': ('Хочешь трюки? Сначала убери шасси: %s', 'For stunts raise the landing gear first: %s'),
  'b2.message.no_fight': ('В этого игрока стрелять нельзя', 'You cannot shoot at this player'), 'b2.message.opponent': ('Учебный противник в воздухе', 'Training opponent in the air'), 'b2.message.opponent_name': ('Учебный противник', 'Training opponent'),
  'b2.message.shot_down': ('%s сбивает самолёт: %s', '%s shot down an aircraft: %s'),
  'b2.message.no_room': ('Самолёт не помещается: нужна ровная площадка 55 на 25 блоков', 'No room for the aircraft: it needs a flat area of 55 by 25 blocks'), 'b2.message.open_bay': ('Сначала открой бомболюк: %s', 'Open the bomb bay first: %s'),
@@ -78,9 +81,12 @@ T = {
  'b2.hud.down': ('выпущено', 'down'), 'b2.hud.up': ('убрано', 'up'), 'b2.hud.shut': ('закрыты', 'shut'), 'b2.hud.open': ('открыты', 'open'),
  'b2.hud.runway': ('ПОЛОСА %s   %s м', 'RUNWAY %s   %s m'), 'b2.hud.flat': ('ПЛОЩАДКА РОВНАЯ, МОЖНО САДИТЬСЯ', 'FLAT GROUND, CLEAR TO LAND'), 'b2.hud.rough': ('ЗДЕСЬ НЕ САДИСЬ: ПЕРЕПАД %s', 'DO NOT LAND: UNEVEN BY %s'),
  'b2.hud.terrain': ('мир впереди ещё загружается', 'terrain ahead is still loading'), 'b2.hud.start': ('Держи %s, чтобы дать тягу', 'Hold %s for thrust'), 'b2.hud.rotate': ('ПОДНИМАЙ НОС', 'ROTATE'),
- 'b2.help.mouse': ('мышь', 'mouse'), 'b2.help.throttle': ('тяга больше / меньше', 'more / less thrust'), 'b2.help.steer': ('куда лететь', 'where to fly'), 'b2.help.roll': ('крен, на земле руль', 'roll, steering on the ground'),
- 'b2.help.brake': ('тормоз', 'brakes'), 'b2.help.gear': ('шасси', 'landing gear'), 'b2.help.bay': ('створки бомболюка', 'bomb bay doors'), 'b2.help.drop': ('сбросить бомбу', 'drop a bomb'),
+ 'b2.help.mouse': ('мышь', 'mouse'), 'b2.help.thrust': ('больше тяги', 'more thrust'), 'b2.help.pull': ('нос вверх: свеча, петля', 'nose up: climb, loop'), 'b2.help.steer': ('куда лететь', 'where to fly'), 'b2.help.roll': ('бочка, на земле руль', 'barrel roll, steering on the ground'),
+ 'b2.help.brake': ('тормоз и меньше тяги', 'brake and less thrust'), 'b2.help.gear': ('шасси', 'landing gear'), 'b2.help.bay': ('створки бомболюка', 'bomb bay doors'), 'b2.help.drop': ('сбросить бомбу', 'drop a bomb'),
  'b2.help.sight': ('прицел: обзор, зум, выкл', 'sight: wide, zoom, off'), 'b2.help.lock': ('захват цели / следующая', 'lock target / next one'), 'b2.help.look': ('осмотреться', 'look around'),
+ 'b2.figure.roll': ('Бочка', 'Barrel roll'), 'b2.figure.rolls': ('Бочка ×%s', 'Barrel roll ×%s'), 'b2.figure.loop': ('Мёртвая петля', 'Loop'), 'b2.figure.climb': ('Свеча вверх', 'Vertical climb'),
+ 'b2.figure.circle': ('Крутой вираж', 'Full circle'), 'b2.figure.dive': ('Пике', 'Dive'), 'b2.figure.inverted': ('Полёт вверх ногами', 'Inverted flight'), 'b2.figure.knife': ('Полёт на ребре', 'Knife edge'),
+ 'b2.hud.back': ('Двинь мышью, и самолёт выровняется', 'Move the mouse to level out'),
  'b2.help.rocket': ('ракета по самолёту', 'missile at an aircraft'), 'b2.help.decoys': ('бросить ловушки', 'drop flares'),
  'b2.help.camera': ('вид из кабины / снаружи', 'cockpit / outside view'), 'b2.help.eject': ('держать: катапульта', 'hold: eject'), 'b2.help.help': ('скрыть подсказку', 'hide this help'),
  'b2.voice.hit.count': ('Цель поражена: %s', 'Targets destroyed: %s'), 'b2.voice.repaired.count': ('Ремонт завершён', 'Repair complete'),

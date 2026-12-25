@@ -63,7 +63,9 @@ public class B2Entity extends Entity {
 	public static final int DYING = 64, GEAR_BROKEN = 128, HATCH = 256, FIRE_LEFT = 512, FIRE_RIGHT = 1024, SPIN_LEFT = 2048;
 	/** Flown by the game: an opponent for training. */
 	public static final int OPPONENT = 4096;
-	private static final int PILOT_FLAGS = GEAR | BAY | BRAKE | ENGINES | GROUND | STALL;
+	/** Set by the pilot's client: aerobatics, everything is allowed. */
+	public static final int STUNT = 8192;
+	private static final int PILOT_FLAGS = GEAR | BAY | BRAKE | ENGINES | GROUND | STALL | STUNT;
 
 	private static final EntityDataAccessor<Float> QX = SynchedEntityData.defineId(B2Entity.class, EntityDataSerializers.FLOAT);
 	private static final EntityDataAccessor<Float> QY = SynchedEntityData.defineId(B2Entity.class, EntityDataSerializers.FLOAT);
@@ -345,7 +347,8 @@ public class B2Entity extends Entity {
 	}
 
 	private void face() {
-		setYRot((float) Math.toDegrees(flight.heading()));
+		// straight up or down there is no heading, so the last one is kept
+		if (Math.abs(flight.pitch()) < Math.toRadians(80)) setYRot((float) Math.toDegrees(flight.heading()));
 		setXRot((float) -Math.toDegrees(flight.pitch()));
 	}
 
@@ -455,6 +458,7 @@ public class B2Entity extends Entity {
 		set(BAY, false);
 		set(ENGINES, flight.power > 0.02);
 		set(BRAKE, false);
+		set(STUNT, competes && opponent.controls.free);
 		set(GROUND, flight.onGround);
 		set(STALL, flight.stalled);
 		setPos(flight.x, flight.y - CG, flight.z);
@@ -715,7 +719,12 @@ public class B2Entity extends Entity {
 		decoy.toss(toWorld(side * 5, 2.2, 6), velocity().scale(0.55).add(out));
 		level.addFreshEntity(decoy);
 		if (n != 1) return;
-		for (RocketEntity rocket : level.getEntitiesOfClass(RocketEntity.class, getBoundingBox().inflate(180), r -> r.prey() == getId())) rocket.tempt(decoy, load() > 1.3F ? 0.75F : 0.5F);
+		for (RocketEntity rocket : level.getEntitiesOfClass(RocketEntity.class, getBoundingBox().inflate(180), r -> r.prey() == getId())) rocket.tempt(decoy, dodges() ? 0.75F : 0.5F);
+	}
+
+	/** Whether the aircraft is hard to follow: in a hard turn, or turning quickly about its nose. */
+	public boolean dodges() {
+		return load() > 1.3F || has(STUNT) && 2 * Math.acos(Math.min(1, Math.abs(attitudeOld.dot(attitude)))) > Math.toRadians(3.5);
 	}
 
 	/** The nearest rocket that is after this aircraft, or null. */

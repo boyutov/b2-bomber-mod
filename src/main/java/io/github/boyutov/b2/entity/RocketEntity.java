@@ -126,9 +126,9 @@ public final class RocketEntity extends Entity {
 		else heading = angle <= TURN ? wanted : heading.lerp(wanted, TURN / angle).normalize();
 	}
 
-	/** A hard turn shakes a near rocket off, most easily when it leads across the rocket's path. About every second one, if the pilot turns in time. */
+	/** A hard turn or a barrel roll shakes a near rocket off, most easily when it leads across the rocket's path. About every second one, if the pilot begins in time. */
 	private boolean shakenOff(B2Entity aircraft, double distance) {
-		if (distance > 100 || aircraft.load() < 1.3F) return false;
+		if (distance > 100 || !aircraft.dodges()) return false;
 		double across = 1 - Math.abs(aircraft.velocity().normalize().dot(heading));
 		return random.nextFloat() < 0.028F + 0.06F * across;
 	}

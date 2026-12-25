@@ -5,6 +5,7 @@ import io.github.boyutov.b2.B2Registry;
 import io.github.boyutov.b2.client.Keys;
 import io.github.boyutov.b2.client.PilotController;
 import io.github.boyutov.b2.client.Sight;
+import io.github.boyutov.b2.client.Stunts;
 import io.github.boyutov.b2.client.Threats;
 import io.github.boyutov.b2.client.audio.Voice;
 import io.github.boyutov.b2.entity.B2Entity;
@@ -72,7 +73,8 @@ public final class Hud {
 		float radius = Math.min(46, h * 0.19F);
 		RadarScope.draw(g, a, 9 + radius, h - 9 - radius, radius, partial);
 		status(g, a, w, h, pilot);
-		if (pilot) landing(g, a, w, h, v, ground);
+		if (pilot && !Stunts.active()) landing(g, a, w, h, v, ground);
+		if (pilot && !sight) stunts(g, a, w, h, partial);
 		if (help > 0 && !sight) help(g, w);
 		messages(g, a, w, h, ground);
 	}
@@ -80,31 +82,76 @@ public final class Hud {
 	// ---- attitude --------------------------------------------------------------------------------------------------------
 
 	private static void ladder(GuiGraphics g, B2Entity a, double speed, Vec3 v, boolean ground, float partial) {
-		boolean first = Minecraft.getInstance().options.getCameraType().isFirstPerson();
-		Vec3 nose = a.toWorld(0, 0, -10, partial).subtract(a.toWorld(0, 0, 0, partial)).normalize();
-		float yaw = (float) (Mth.atan2(-nose.x, nose.z) * Mth.RAD_TO_DEG);
-		if (first) {
-			for (int p = -40; p <= 40; p += 10) {
-				float in = p == 0 ? 3 : 5, out = p == 0 ? 17 : 10;
-				int colour = p == 0 ? 0xC07CFFB2 : 0x707CFFB2;
-				for (int s = -1; s <= 1; s += 2) {
-					float[] m = Draw.direction(g, Vec3.directionFromRotation(-p, yaw + s * in)), n = Draw.direction(g, Vec3.directionFromRotation(-p, yaw + s * out));
-					if (m == null || n == null) continue;
-					Draw.line(g, m[0], m[1], n[0], n[1], colour);
-					if (p != 0) Draw.text(g, String.valueOf(Math.abs(p)), n[0], n[1] - 3, 0.6F, s < 0 ? 2 : 0, colour);
-				}
-			}
-		}
+		Vec3 middle = a.toWorld(0, 0, 0, partial), nose = a.toWorld(0, 0, -10, partial).subtract(middle).normalize();
+		if (Minecraft.getInstance().options.getCameraType().isFirstPerson()) rungs(g, nose, a.toWorld(0, 10, 0, partial).subtract(middle).normalize(), a.has(B2Entity.STUNT));
 		float[] n = Draw.direction(g, nose);
 		if (n != null) Draw.symbol(g, Draw.NOSE, n[0], n[1], 22, 0, Draw.GREEN);
 		if (speed > 8 && !ground) {
 			float[] path = Draw.direction(g, v);
 			if (path != null) Draw.symbol(g, Draw.PATH, path[0], path[1], 20, 0, Draw.GREEN);
 		}
-		if (a.isLocalPilot()) {
+		if (a.isLocalPilot() && (!Stunts.active() || Stunts.steering())) {
 			float[] aim = Draw.direction(g, PilotController.aim());
 			if (aim != null) Draw.symbol(g, Draw.AIM, aim[0], aim[1], 19, 0, 0xD0FFFFFF);
 		}
+	}
+
+	/** Lines of equal height in the upright plane of the nose. @param round all the way round, for aerobatics */
+	private static void rungs(GuiGraphics g, Vec3 nose, Vec3 roof, boolean round) {
+		// close to the vertical the roof tells better than the nose where "ahead" is
+		Vec3 ahead = (Math.abs(nose.y) < 0.8 ? new Vec3(nose.x, 0, nose.z) : new Vec3(roof.x, 0, roof.z).scale(nose.y > 0 ? -1 : 1)).normalize(), right = new Vec3(-ahead.z, 0, ahead.x);
+		for (int p = round ? -170 : -40; p <= (round ? 180 : 40); p += 10) {
+			double r = Math.toRadians(p);
+			Vec3 middle = ahead.scale(Math.cos(r)).add(0, Math.sin(r), 0);
+			int angle = Math.abs(p) > 90 ? 180 - Math.abs(p) : Math.abs(p);
+			if (angle == 90) {
+				float[] m = Draw.direction(g, middle);
+				if (m != null) Draw.symbol(g, Draw.DOT, m[0], m[1], 12, 0, 0xC07CFFB2);
+				continue;
+			}
+			double in = Math.toRadians(angle == 0 ? 3 : 5), out = Math.toRadians(angle == 0 ? 17 : 10);
+			int colour = angle == 0 ? 0xC07CFFB2 : 0x707CFFB2;
+			for (int s = -1; s <= 1; s += 2) {
+				float[] m = Draw.direction(g, middle.add(right.scale(s * Math.tan(in)))), n = Draw.direction(g, middle.add(right.scale(s * Math.tan(out))));
+				if (m == null || n == null) continue;
+				Draw.line(g, m[0], m[1], n[0], n[1], colour);
+				if (angle != 0) Draw.text(g, String.valueOf(angle), n[0], n[1] - 3, 0.6F, n[0] < m[0] ? 2 : 0, colour);
+			}
+		}
+	}
+
+	// ---- aerobatics --------------------------------------------------------------------------------------------------------
+
+	/** An artificial horizon, the name of what was flown, and a word for a pilot who hangs on one wing. */
+	private static void stunts(GuiGraphics g, B2Entity a, int w, int h, float partial) {
+		Component feat = Stunts.feat();
+		if (feat != null) Draw.text(g, feat, w / 2F, 37, 1.35F, 1, Draw.alpha(Draw.AMBER, Math.max(0.05F, Stunts.featFresh(partial))));
+		if (!Stunts.active()) return;
+		horizon(g, a, w / 2F, h - 30, 21, partial);
+		if (Stunts.waiting()) Draw.text(g, Component.translatable("b2.hud.back"), w / 2F, h - 63, 0.75F, 1, Draw.WHITE);
+	}
+
+	/** Sky and ground as the pilot would see them, for the moments when there is only blue in the window. */
+	private static void horizon(GuiGraphics g, B2Entity a, float cx, float cy, float r, float partial) {
+		Vec3 middle = a.toWorld(0, 0, 0, partial), nose = a.toWorld(0, 0, -1, partial).subtract(middle), roof = a.toWorld(0, 1, 0, partial).subtract(middle), wing = a.toWorld(1, 0, 0, partial).subtract(middle);
+		float bank = (float) Mth.atan2(-wing.y, roof.y), down = (float) (Math.asin(Mth.clamp(nose.y, -1, 1)) / (Math.PI / 2)) * r;
+		g.pose().pushMatrix();
+		g.pose().translate(cx, cy);
+		g.pose().rotate(-bank);
+		g.pose().scale(0.5F, 0.5F);
+		int n = Math.round(r * 2);
+		for (int i = -n - 2; i < n + 2; i++) {
+			int rim = Math.round(Mth.sqrt(Math.max(0, (n + 2.5F) * (n + 2.5F) - (i + 0.5F) * (i + 0.5F)))), half = Math.round(Mth.sqrt(Math.max(0, (float) n * n - (i + 0.5F) * (i + 0.5F))));
+			g.fill(-rim, i, rim, i + 1, 0x90000000);
+			if (half > 0) g.fill(-half, i, half, i + 1, i < down * 2 ? 0xE04C93DE : 0xE0805A34);
+		}
+		int line = Math.round(down * 2), half = Math.round(Mth.sqrt(Math.max(0, n * n - line * line)));
+		g.fill(-half, line - 1, half, line + 1, 0xFFFFFFFF);
+		// a mark at the top of the sky
+		g.fill(-1, -n, 1, -n + 7, 0xFFFFFFFF);
+		g.pose().popMatrix();
+		for (int s = -1; s <= 1; s += 2) Draw.line(g, cx + s * 4, cy, cx + s * 12, cy, Draw.AMBER);
+		g.fill((int) cx - 1, (int) cy - 1, (int) cx + 1, (int) cy + 1, Draw.AMBER);
 	}
 
 	/** Target, impact point of the bombs. */
@@ -362,7 +409,7 @@ public final class Hud {
 
 	private static void help(GuiGraphics g, int w) {
 		var o = Minecraft.getInstance().options;
-		Object[][] rows = {{"throttle", o.keyUp, o.keyDown}, {"steer"}, {"roll", o.keyLeft, o.keyRight}, {"brake", o.keyJump}, {"gear", Keys.GEAR}, {"bay", Keys.BAY}, {"drop", o.keyAttack}, {"sight", Keys.SIGHT}, {"lock", Keys.LOCK}, {"rocket", Keys.ROCKET}, {"decoys", Keys.DECOYS}, {"look", Keys.LOOK},
+		Object[][] rows = {{"steer"}, {"thrust", o.keyUp}, {"pull", o.keyDown}, {"roll", o.keyLeft, o.keyRight}, {"brake", o.keyJump}, {"gear", Keys.GEAR}, {"bay", Keys.BAY}, {"drop", o.keyAttack}, {"sight", Keys.SIGHT}, {"lock", Keys.LOCK}, {"rocket", Keys.ROCKET}, {"decoys", Keys.DECOYS}, {"look", Keys.LOOK},
 				{"camera", o.keyTogglePerspective}, {"eject", o.keyShift}, {"help", Keys.HELP}};
 		float x = 5, y = 5, row = 6.2F;
 		g.fill(2, 2, 126, (int) (y + rows.length * row), 0x78000000);

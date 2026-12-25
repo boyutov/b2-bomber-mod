@@ -1,5 +1,7 @@
 package io.github.boyutov.b2.flight;
 
+import static io.github.boyutov.b2.flight.Vectors.*;
+
 /**
  * Flight physics of the aircraft: a rigid body with lift, drag, thrust, sprung landing gear and a fly-by-wire
  * controller that turns "fly where I look" into bank, pitch and yaw rates.
@@ -30,6 +32,16 @@ public final class FlightModel {
 	private static final double THRUST = 5.2;
 	private static final double THRUST_ZERO_SPEED = 112.0;
 	private static final double REFERENCE_SPEED = 45.0;
+
+	// ---- aerobatics: a real bomber could not do this, so its wing, engines and rudders get stronger while it does ------
+	private static final double STUNT_LIFT = 0.5, STUNT_THRUST = 6.5, STUNT_SIDE = 5.0;
+	private static final double STUNT_LOAD = 4.4, STUNT_PUSH = -2.2;
+	/** How fast the flying path turns to the aim: rate = gain * angle. */
+	public static final double STUNT_GAIN = 2.4;
+	/** Fastest roll, rad/s. */
+	public static final double STUNT_ROLL = 2.5;
+	/** The extra thrust fades away between these heights, so that a vertical climb ends by itself. */
+	private static final double STUNT_CEILING = 620, STUNT_HEIGHT = 400;
 
 	/** Speed in level flight at which the wing stalls, m/s. */
 	public static final double STALL_SPEED = 25.0;
@@ -80,6 +92,11 @@ public final class FlightModel {
 		public boolean bayOpen;
 		/** No pilot and no power: glide. */
 		public boolean unmanned;
+		/** Aerobatics: the flying path follows the aim and the roof points to "up", without any limits. */
+		public boolean free;
+		public double upX, upY = 1, upZ;
+		/** Speed at which "up" is turning about the aim, rad/s, positive to the right. */
+		public double rolling;
 	}
 
 	// ---- state --------------------------------------------------------------------------------------------------
@@ -93,6 +110,8 @@ public final class FlightModel {
 	public double gear = 1;
 	public double bay;
 	public double airbrake;
+	/** 0 in normal flight, 1 in aerobatics. */
+	public double stunt;
 
 	// ---- damage, set from outside ---------------------------------------------------------------------------------
 	public double engineLeft = 1, engineRight = 1;
@@ -132,6 +151,7 @@ public final class FlightModel {
 		gear = approach(gear, c.gearDown ? 1 : 0, 1 / 90.0);
 		bay = approach(bay, c.bayOpen ? 1 : 0, 1 / 32.0);
 		airbrake = approach(airbrake, c.brake ? 1 : 0, 1 / 14.0);
+		stunt = approach(stunt, c.free ? 1 : 0, 1 / 10.0);
 		if (!c.hold) holdAltitude = Double.NaN;
 		else if (Double.isNaN(holdAltitude)) holdAltitude = y;
 		for (int i = 0; i < steps; i++) step(dt, c, terrain);
@@ -156,7 +176,7 @@ public final class FlightModel {
 		double over = Math.abs(alpha) - ALPHA_STALL;
 		if (over > 0) cd += 1.5 * Math.sin(over) * Math.sin(over) + 0.25 * over;
 		cd += (2 - wingLeft - wingRight) * 0.03;
-		double lift = q * cl * wings;
+		double lift = q * cl * wings * (1 + STUNT_LIFT * stunt);
 		// ground effect softens the landing
 		double height = y - CG_HEIGHT - groundBelow(terrain);
 		if (height < 12) {
@@ -170,8 +190,9 @@ public final class FlightModel {
 
 		double ca = Math.cos(alpha), sa = Math.sin(alpha);
 		double thrust = THRUST * power * Math.max(0, 1 - Math.max(0, forward) / THRUST_ZERO_SPEED);
+		if (stunt > 0) thrust += STUNT_THRUST * stunt * power * clamp((60 - forward) / 15, 0, 1) * clamp((STUNT_CEILING - y) / (STUNT_CEILING - STUNT_HEIGHT), 0, 1);
 		double thrustLeft = thrust * 0.5 * engineLeft, thrustRight = thrust * 0.5 * engineRight;
-		double ax = -SIDE_FORCE * v * v * beta;
+		double ax = -SIDE_FORCE * (1 + STUNT_SIDE * stunt) * v * v * beta;
 		double ay = lift * ca;
 		double az = -lift * sa - thrustLeft - thrustRight;
 		toWorld(ax, ay, az);
@@ -182,6 +203,8 @@ public final class FlightModel {
 		loadFactor += (loadNow - loadFactor) * Math.min(1, dt * 8);
 		if (v > 0.01) {
 			double d = q * cd / v;
+			// a vertical dive must not outrun the world
+			if (stunt > 0) d += stunt * Math.max(0, v - 66) * 0.6 / v;
 			fx -= vx * d;
 			fy -= vy * d;
 			fz -= vz * d;
@@ -191,7 +214,8 @@ public final class FlightModel {
 		tx = ty = tz = 0;
 		contacts(c, terrain, dt);
 
-		control(c, dt, q, thrustLeft, thrustRight, height);
+		if (c.free && authority > 0) aerobatics(c, dt, q, ax, thrustLeft, thrustRight);
+		else control(c, dt, q, thrustLeft, thrustRight, height);
 
 		vx += fx * dt;
 		vy += fy * dt;
@@ -293,6 +317,46 @@ public final class FlightModel {
 		stickRoll = approach(stickRoll, clamp((rollRate + wz) * 1.6 + bankRate * 0.6, -1, 1), dt * 3.5);
 		stickPitch = approach(stickPitch, clamp((pitchRate - wx) * 2.2 + wanted * 1.8, -1, 1), dt * 3.5);
 		stickYaw = approach(stickYaw, clamp(yawRate * 1.5, -1, 1), dt * 3);
+	}
+
+	/** Aerobatics: any attitude is allowed. Wing and rudders bend the path to the aim, the ailerons turn the roof to "up". */
+	private void aerobatics(Controls c, double dt, double q, double sideNow, double thrustLeft, double thrustRight) {
+		double v = Math.max(airspeed, 8);
+		double[] right = axis(0), roof = axis(1), path = path(), aim = {c.aimX, c.aimY, c.aimZ}, up = {c.upX, c.upY, c.upZ};
+
+		// acceleration across the path: towards the aim, and against gravity
+		double[] across = plus(aim, path, -dot(aim, path));
+		double turn = Math.min(STUNT_GAIN * angle(aim, path), 1.5) * v / Math.max(length(across), 1e-6);
+		double[] pull = {across[0] * turn - G * path[0] * path[1], across[1] * turn + G * (1 - path[1] * path[1]), across[2] * turn - G * path[2] * path[1]};
+
+		// the wing pulls towards the roof, the rudders push sideways
+		double[] lift = square(roof, path), side = cross(path, lift);
+		double load = clamp(dot(pull, lift) / G, STUNT_PUSH, STUNT_LOAD), push = clamp(dot(pull, side) / G, -1.15, 1.15);
+		double wing = Math.max(0.05, q * (1 + STUNT_LIFT * stunt) * 0.5 * (wingLeft + wingRight) / G);
+		double wantedAlpha = clamp((load / wing - CL0) / CL_ALPHA, Math.toRadians(-11), ALPHA_LIMIT);
+		double wantedBeta = clamp(-push * G / (SIDE_FORCE * (1 + STUNT_SIDE * stunt) * v * v), Math.toRadians(-11), Math.toRadians(11));
+
+		// roll until the roof points where it should
+		double cos = dot(up, roof), sin = dot(up, right), rolling = -wz, off = cos * cos + sin * sin < 0.01 ? 0 : Math.atan2(sin, cos);
+		// upside down both ways are equally long: go on in the direction that was begun
+		if (Math.abs(off) > 2.4 && off * rolling < 0 && Math.abs(rolling) > 0.25) off = -off;
+		double rollRate = clamp(4.2 * off + c.rolling, -STUNT_ROLL, STUNT_ROLL);
+		// the nose has to follow the path that bends under it; a roll about the nose turns one angle into the other
+		double pitchRate = clamp(4 * (wantedAlpha - alpha) + G * (loadNow - lift[1]) / v + rolling * beta, -1.5, 1.7);
+		double yawRate = clamp(4.5 * (beta - wantedBeta) + (sideNow - G * side[1]) / v + rolling * alpha, -1, 1);
+
+		// damage as in normal flight
+		yawRate += (thrustLeft - thrustRight) * 0.03;
+		rollRate += (wingLeft - wingRight) * 0.45;
+		double grip = clamp(0.4 + 0.6 * airspeed * airspeed / (REFERENCE_SPEED * REFERENCE_SPEED), 0.4, 1) * authority;
+		wz += clamp((-rollRate - wz) * 8, -7.5, 7.5) * grip * dt;
+		wx += clamp((pitchRate - wx) * 7, -5, 5) * grip * dt;
+		wy += clamp((-yawRate - wy) * 8, -4.5, 4.5) * grip * dt;
+
+		steering -= steering * Math.min(1, dt * 5);
+		stickRoll = approach(stickRoll, clamp((rollRate + wz) * 0.9 + rollRate * 0.35, -1, 1), dt * 6);
+		stickPitch = approach(stickPitch, clamp((pitchRate - wx) * 1.2 + wantedAlpha * 3.2, -1, 1), dt * 6);
+		stickYaw = approach(stickYaw, clamp(yawRate * 1.2 - wantedBeta * 2, -1, 1), dt * 5);
 	}
 
 	/** Moves the body rates towards the wanted roll (right), pitch (up) and yaw (right) rates. */
@@ -474,6 +538,52 @@ public final class FlightModel {
 
 	public void stop() {
 		vx = vy = vz = wx = wy = wz = 0;
+	}
+
+	/** Direction of an axis of the airframe in the world: 0 right wing, 1 roof, 2 nose. */
+	public double[] axis(int which) {
+		toWorld(which == 0 ? 1 : 0, which == 1 ? 1 : 0, which == 2 ? -1 : 0);
+		return new double[] {tmp[0], tmp[1], tmp[2]};
+	}
+
+	/** Direction of the flight; almost standing still, the nose counts instead. */
+	public double[] path() {
+		double[] v = {vx, vy, vz};
+		double k = clamp((length(v) - 8) / 10, 0, 1);
+		return k == 0 ? axis(2) : unit(plus(unit(v), axis(2), (1 - k) / k));
+	}
+
+	/** Takes over the state of another aircraft, to try out what would happen to it. */
+	public void copy(FlightModel o) {
+		x = o.x;
+		y = o.y;
+		z = o.z;
+		vx = o.vx;
+		vy = o.vy;
+		vz = o.vz;
+		qx = o.qx;
+		qy = o.qy;
+		qz = o.qz;
+		qw = o.qw;
+		wx = o.wx;
+		wy = o.wy;
+		wz = o.wz;
+		power = o.power;
+		gear = o.gear;
+		bay = o.bay;
+		airbrake = o.airbrake;
+		stunt = o.stunt;
+		engineLeft = o.engineLeft;
+		engineRight = o.engineRight;
+		wingLeft = o.wingLeft;
+		wingRight = o.wingRight;
+		authority = o.authority;
+		gearBroken = o.gearBroken;
+		airspeed = o.airspeed;
+		loadFactor = o.loadFactor;
+		loadNow = o.loadNow;
+		alpha = o.alpha;
+		beta = o.beta;
 	}
 
 	static double clamp(double v, double lo, double hi) {

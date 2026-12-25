@@ -1,5 +1,7 @@
 package io.github.boyutov.b2.entity;
 
+import io.github.boyutov.b2.flight.Aerobatics;
+import io.github.boyutov.b2.flight.Aerobatics.Figure;
 import io.github.boyutov.b2.flight.FlightModel;
 import io.github.boyutov.b2.flight.LevelTerrain;
 import net.minecraft.server.level.ServerLevel;
@@ -13,10 +15,11 @@ import net.minecraft.world.phys.Vec3;
 final class Opponent {
 	private final B2Entity me;
 	final FlightModel.Controls controls = new FlightModel.Controls();
+	private final Aerobatics stunts = new Aerobatics();
 	/** Ticks until it may shoot again; long at first, to give the player time to look around. */
 	private int reload = 300;
 	private int alarm, reaction = 20, alone;
-	private boolean dodges;
+	private boolean dodges, rolls;
 	private double side = 1;
 
 	Opponent(B2Entity me) {
@@ -32,6 +35,7 @@ final class Opponent {
 			if (foe == null || a.distanceToSqr(me) < foe.distanceToSqr(me)) foe = a;
 		}
 		RocketEntity danger = me.pursuer(level);
+		controls.free = controls.brake = false;
 		Vec3 wanted;
 		if (danger != null) {
 			// turn away across the rocket's path, and think of the decoys a moment later
@@ -39,6 +43,12 @@ final class Opponent {
 				reaction = 16 + random.nextInt(40);
 				side = random.nextBoolean() ? 1 : -1;
 				dodges = random.nextBoolean();
+				rolls = random.nextInt(5) < 2;
+			}
+			// a barrel roll at the right moment is as good as a turn
+			if (rolls && danger.distanceToSqr(me) < 110 * 110) {
+				rolls = false;
+				perform(random.nextBoolean() ? Figure.ROLL_LEFT : Figure.ROLL_RIGHT);
 			}
 			Vec3 to = danger.position().subtract(at);
 			wanted = dodges ? new Vec3(-to.z * side, 0, to.x * side).normalize() : ahead;
@@ -58,6 +68,8 @@ final class Opponent {
 					me.shoot(null, foe);
 					reload = 260 + random.nextInt(220);
 				}
+				// somebody sits behind: over the top and down on him
+				if (distance < 180 && random.nextInt(200) == 0 && foe.mayShoot(me.toWorld(0, 3, 0))) perform(random.nextBoolean() ? Figure.LOOP : Figure.TURN_BACK);
 			} else if (player != null && player.distanceToSqr(me) > 150 * 150) {
 				wanted = new Vec3(player.getX() - at.x, 0, player.getZ() - at.z).normalize();
 			} else {
@@ -76,8 +88,17 @@ final class Opponent {
 		controls.aimX = wanted.x;
 		controls.aimZ = wanted.z;
 		controls.aimY = Mth.clamp((height - at.y) * 0.012, -0.25, 0.4);
+		// nobody to fight with: a little air show
+		if (foe == null && danger == null && random.nextInt(500) == 0) perform(Figure.values()[random.nextInt(Figure.values().length)]);
 		// slow aircraft turn tighter
 		controls.throttle = motion.length() < 35 ? 1 : wanted.x * ahead.x + wanted.z * ahead.z < 0.6 ? 0.25 : 0.66;
+		if (!stunts.active()) return;
+		stunts.guard(me.flight, me.terrain);
+		stunts.tick(me.flight, controls, 0, false);
+	}
+
+	private void perform(Figure figure) {
+		if (!stunts.active() && me.hull() > 40 && Aerobatics.fits(me.flight, figure, me.terrain)) stunts.fly(me.flight, figure);
 	}
 
 	private static Vec3 turned(Vec3 v, double degrees) {

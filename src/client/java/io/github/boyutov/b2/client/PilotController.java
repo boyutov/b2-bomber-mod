@@ -24,7 +24,7 @@ public final class PilotController {
 	private static boolean gearDown, bayOpen, looking;
 	private static float lookYaw, lookPitch;
 	private static Vec3 aim = new Vec3(0, 0, 1);
-	private static int dropPause, rocketPause, decoyPause, ticks;
+	private static int dropPause, rocketPause, decoyPause, ticks, tilted;
 	/** Ground speed is held back because the world ahead is not loaded yet. */
 	public static boolean waiting;
 	/** -1 unknown, 0 rough, 1 flat: the ground where the aircraft would touch down. */
@@ -41,7 +41,7 @@ public final class PilotController {
 
 	/** Direction the pilot wants to fly to. */
 	public static Vec3 aim() {
-		return aim;
+		return Stunts.active() ? Stunts.aim() : aim;
 	}
 
 	public static void reset() {
@@ -50,6 +50,7 @@ public final class PilotController {
 		landing = -1;
 		leaving = 0;
 		waiting = false;
+		Stunts.reset();
 	}
 
 	/** Called for every tick of the aircraft that the local player flies. */
@@ -63,21 +64,37 @@ public final class PilotController {
 		Options o = game.options;
 		boolean ground = f.onGround;
 
+		// wheels up and in the air nothing is forbidden: the key that takes thrust away raises the nose there, and the brake does its work
+		boolean clean = !ground && !gearDown && a.gear == 1 && !Sight.active() && !a.has(B2Entity.DYING), pull = clean && o.keyDown.isDown();
 		if (o.keyUp.isDown()) throttle = Math.min(1, throttle + 0.02F);
-		if (o.keyDown.isDown()) throttle = Math.max(0, throttle - 0.025F);
+		if ((clean ? o.keyJump : o.keyDown).isDown()) throttle = Math.max(0, throttle - 0.025F);
 		CONTROLS.roll = (o.keyRight.isDown() ? 1 : 0) - (o.keyLeft.isDown() ? 1 : 0);
 		CONTROLS.brake = o.keyJump.isDown();
 		while (Keys.GEAR.consumeClick()) {
-			if (ground || a.has(B2Entity.GEAR_BROKEN)) Audio.play("beep", player.position(), 1, 0.7F, 0);
-			else gearDown = !gearDown;
+			if (ground || a.has(B2Entity.GEAR_BROKEN)) {
+				Audio.play("beep", player.position(), 1, 0.7F, 0);
+				continue;
+			}
+			gearDown = !gearDown;
+			if (gearDown) Stunts.finish(a);
 		}
-		while (Keys.BAY.consumeClick()) bayOpen = !bayOpen;
-		while (Keys.SIGHT.consumeClick()) Sight.toggle(player, a);
+		while (Keys.BAY.consumeClick()) {
+			// nothing may hang out of the aircraft while it stands on its head
+			if (Stunts.active()) Audio.play("beep", player.position(), 1, 0.7F, 0);
+			else bayOpen = !bayOpen;
+		}
+		while (Keys.SIGHT.consumeClick()) {
+			Stunts.finish(a);
+			Sight.toggle(player, a);
+		}
 		while (Keys.LOCK.consumeClick()) Sight.lockNext(player, a);
 		while (Keys.ROCKET.consumeClick()) shoot(a, player);
 		while (Keys.DECOYS.consumeClick()) decoys(a);
 
-		boolean look = Keys.LOOK.isDown();
+		// a pilot who wants more than the wheels allow
+		tilted = !ground && gearDown && (CONTROLS.roll != 0 || player.getXRot() < -45) && height(a) > 25 ? tilted + 1 : 0;
+		if (tilted % 100 == 14) player.displayClientMessage(Component.translatable("b2.message.wheels_first", Keys.GEAR.getTranslatedKeyMessage()), true);
+		boolean stunts = Stunts.begin(a, player, clean, CONTROLS.roll, pull, Keys.LOOK.isDown()), look = Keys.LOOK.isDown() && !stunts;
 		if (look && !looking) {
 			lookYaw = player.getYRot();
 			lookPitch = player.getXRot();
@@ -85,31 +102,39 @@ public final class PilotController {
 			Sight.turn(player, lookYaw, lookPitch);
 		}
 		looking = look;
-		if (!look && !Sight.active()) aim = player.getViewVector(1);
+		if (!look && !stunts && !Sight.active()) aim = player.getViewVector(1);
+		CONTROLS.free = false;
 		CONTROLS.hold = Sight.active() && CONTROLS.roll == 0 && !ground;
 		CONTROLS.aimX = aim.x;
 		CONTROLS.aimY = aim.y;
 		CONTROLS.aimZ = aim.z;
 		CONTROLS.throttle = throttle;
+		if (stunts) {
+			bayOpen = false;
+			Stunts.controls(a, CONTROLS, CONTROLS.roll, pull);
+		}
 		CONTROLS.gearDown = gearDown;
 		CONTROLS.bayOpen = bayOpen;
 
-		// do not outrun the world: slow down until the chunks ahead have arrived
+		// do not outrun the world: slow down until the chunks ahead have arrived, but never on the way up or down in a figure, where every bit of speed counts
 		double speed = f.airspeed;
-		waiting = !ground && speed > 31 && !loaded(a, f, 2.3);
+		boolean steep = stunts && (pull || Stunts.levelling() || Math.abs(f.path()[1]) > 0.3);
+		waiting = !ground && speed > 31 && !steep && !loaded(a, f, stunts ? 1.5 : 2.3);
 		if (waiting) {
 			double k = loaded(a, f, 1.1) ? 0.992 : 0.97;
 			if (speed * k > 29) {
 				f.vx *= k;
 				f.vz *= k;
 			}
-			CONTROLS.throttle = Math.min(throttle, 0.45);
+			CONTROLS.throttle = Math.min(CONTROLS.throttle, 0.45);
 		}
 
 		a.damageToFlight();
 		f.tick(CONTROLS, a.terrain);
-		int flags = (gearDown ? B2Entity.GEAR : 0) | (bayOpen ? B2Entity.BAY : 0) | (CONTROLS.brake ? B2Entity.BRAKE : 0) | (f.power > 0.02 || throttle > 0 ? B2Entity.ENGINES : 0) | (f.onGround ? B2Entity.GROUND : 0) | (f.stalled ? B2Entity.STALL : 0);
+		int flags = (gearDown ? B2Entity.GEAR : 0) | (bayOpen ? B2Entity.BAY : 0) | (CONTROLS.brake ? B2Entity.BRAKE : 0) | (f.power > 0.02 || throttle > 0 ? B2Entity.ENGINES : 0) | (f.onGround ? B2Entity.GROUND : 0) | (f.stalled ? B2Entity.STALL : 0) | (stunts ? B2Entity.STUNT : 0);
 		a.flown(flags);
+		Stunts.follow(a, player, CONTROLS.roll != 0 || pull);
+		if (stunts && !Stunts.active() && !Sight.active()) aim = player.getViewVector(1);
 		ClientPlayNetworking.send(a.report());
 
 		if (f.wheelImpact > 3) Effects.addShake((float) f.wheelImpact * 0.09F);
@@ -129,6 +154,7 @@ public final class PilotController {
 	private static void begin(B2Entity a, LocalPlayer player) {
 		current = a.getId();
 		moves = a.moves();
+		Stunts.reset();
 		a.readyToFly();
 		// the server knows the speed when the flight was begun by someone else or before the world was left
 		Vec3 motion = a.getDeltaMovement().scale(20);
@@ -272,7 +298,9 @@ public final class PilotController {
 		}
 		double height = height(a);
 		if (f.stalled) Voice.say("stall", 50, null);
-		else if (f.airspeed < 28.5 && height > 7) Voice.say("low_speed", 90, null);
+		// in aerobatics everything else is meant to be so, and the ground is watched by the aircraft itself
+		if (Stunts.active()) return;
+		if (!f.stalled && f.airspeed < 28.5 && height > 7) Voice.say("low_speed", 90, null);
 		if (Math.abs(f.roll()) > 1.1) Voice.say("bank", 90, null);
 		boolean approach = a.has(B2Entity.GEAR) && f.vy > -6.5 && f.airspeed < 46;
 		if (!approach && ticks % 3 == 0 && willHit(a, f)) Voice.say("pull_up", 42, null);

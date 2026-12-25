@@ -45,6 +45,7 @@ LINES = {
  'no_rockets': (0, 'Ракет больше нет.', 'No missiles left.'),
  'no_decoys': (1, 'Ловушек больше нет.', 'No flares left.'),
  'rearmed': (0, 'Ракеты и ловушки на борту.', 'Missiles and flares loaded.'),
+ 'recover': (2, 'Земля! Вывожу!', 'Terrain! Recovering!'),
 }
 if len(sys.argv) > 3: LINES = {k: LINES[k] for k in sys.argv[3:]}
 os.makedirs(OUT, exist_ok=True)

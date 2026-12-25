@@ -565,5 +565,15 @@
 		"sounds": [
 			"b2:voice/rearmed_en"
 		]
+	},
+	"voice.recover.ru": {
+		"sounds": [
+			"b2:voice/recover_ru"
+		]
+	},
+	"voice.recover.en": {
+		"sounds": [
+			"b2:voice/recover_en"
+		]
 	}
 }

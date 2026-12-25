@@ -82,6 +82,8 @@ public final class B2Client implements ClientModInitializer {
 			if (Hud.aircraft() == null) {
 				PilotController.reset();
 				if (Sight.active()) Sight.reset();
+			} else if (!Hud.aircraft().isLocalPilot()) {
+				Stunts.ride(Hud.aircraft(), game.player);
 			}
 		});
 		// read the model behind the loading screen instead of at the first sight of an aircraft; a changed resource pack counts from here on

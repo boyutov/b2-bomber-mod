@@ -17,7 +17,8 @@ public final class Voice {
 			line("engine_left", 32, 2), line("engine_right", 34, 2), line("low_speed", 25, 2), line("bank", 23, 1), line("gear", 24, 1), line("damage", 30, 1), line("gear_broken", 31, 1), line("ground_bad", 31, 1),
 			line("gear_down", 20, 0), line("gear_up", 16, 0), line("bay_open", 20, 0), line("bay_closed", 21, 0), line("lock", 18, 0), line("lost", 16, 0), line("in_range", 30, 0), line("bomb_away", 16, 0),
 			line("hit", 21, 0), line("no_bombs", 19, 0), line("contact", 22, 0), line("ground_ok", 24, 0), line("engines", 24, 0), line("repaired", 19, 0),
-			line("rocket", 31, 3), line("use_decoys", 33, 2), line("aimed", 30, 2), line("dodged", 24, 1), line("splash", 17, 1), line("rocket_away", 19, 0), line("no_rockets", 22, 0), line("no_decoys", 29, 1), line("rearmed", 29, 0));
+			line("rocket", 31, 3), line("use_decoys", 33, 2), line("aimed", 30, 2), line("dodged", 24, 1), line("splash", 17, 1), line("rocket_away", 19, 0), line("no_rockets", 22, 0), line("no_decoys", 29, 1), line("rearmed", 29, 0),
+			line("recover", 37, 3));
 
 	private static Map.Entry<String, int[]> line(String id, int ticks, int urgency) {
 		return Map.entry(id, new int[] {ticks, urgency});

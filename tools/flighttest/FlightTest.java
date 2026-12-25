@@ -4,7 +4,7 @@ import java.util.function.*;
 /**
  * Runs the flight physics without the game: take-off, climb, turns, stall, landing, engine loss, crash.
  * <pre>
- * javac -d out src/main/java/io/github/boyutov/b2/flight/FlightModel.java tools/flighttest/FlightTest.java
+ * javac -d out src/main/java/io/github/boyutov/b2/flight/{FlightModel,Vectors,Aerobatics}.java tools/flighttest/FlightTest.java
  * java -cp out FlightTest
  * </pre>
  */

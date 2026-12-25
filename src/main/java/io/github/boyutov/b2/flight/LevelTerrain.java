@@ -10,10 +10,11 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** The Minecraft world as the flight physics sees it. Leaves and plants give way, water carries like ground. */
-public final class LevelTerrain implements FlightModel.Terrain {
+public final class LevelTerrain implements FlightModel.Terrain, Aerobatics.Ground {
 	private final Level level;
 	private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 
@@ -41,6 +42,12 @@ public final class LevelTerrain implements FlightModel.Terrain {
 			if (top > y && top <= yTop && top >= bottom) return top;
 		}
 		return NONE;
+	}
+
+	@Override
+	public double height(double x, double z) {
+		int bx = Mth.floor(x), bz = Mth.floor(z);
+		return loaded(level, bx, bz) ? level.getHeight(Heightmap.Types.MOTION_BLOCKING, bx, bz) : NONE;
 	}
 
 	@Override

@@ -26,9 +26,9 @@ public final class Effects {
 	private static final Puff.Sheet fireball = Puff.Sheet.FIRE, smoke = Puff.Sheet.SMOKE, vapor = Puff.Sheet.VAPOR, spark = Puff.Sheet.SPARK;
 
 	private static final class Wake {
-		Trails.Ribbon left, right, tipLeft, tipRight;
+		Trails.Ribbon left, right, tipLeft, tipRight, smokeLeft, smokeRight;
 		boolean wasOnGround = true;
-		long seen;
+		long seen, smoked;
 	}
 
 	private static final Map<Integer, Wake> WAKES = new HashMap<>();
@@ -100,6 +100,18 @@ public final class Effects {
 			if (a.engine(true) > 0.62F && !dying) w.left.add(a.toWorld(-4.04, 3.3, 10), cold);
 			if (a.engine(false) > 0.62F && !dying) w.right.add(a.toWorld(4.04, 3.3, 10), cold);
 		}
+		// a white line from each wing tip draws the figure into the sky; a moment without it does not tear the line
+		if (a.has(B2Entity.STUNT) && !ground && !dying) {
+			if (w.smokeLeft == null || !Trails.alive(w.smokeLeft)) {
+				w.smokeLeft = new Trails.Ribbon(300, 0.34F, 0.0065F, 0.86F);
+				w.smokeRight = new Trails.Ribbon(300, 0.34F, 0.0065F, 0.86F);
+			}
+			w.smokeLeft.add(a.toWorld(-26, 3.2, 8.6), 1);
+			w.smokeRight.add(a.toWorld(26, 3.2, 8.6), 1);
+			w.smoked = time;
+		} else if (w.smokeLeft != null && time - w.smoked > 12) {
+			w.smokeLeft = w.smokeRight = null;
+		}
 		float pull = Mth.clamp((a.load() - 1.25F) / 0.7F, 0, 1);
 		if (!ground && speed > 24 && speed < 36 && a.gear < 0.5F) pull = Math.max(pull, 0.35F);
 		if (pull > 0.05F && speed > 22) {
@@ -110,9 +122,11 @@ public final class Effects {
 			w.tipLeft.add(a.toWorld(-26.1, 3.2, 8.4), pull);
 			w.tipRight.add(a.toWorld(26.1, 3.2, 8.4), pull);
 			if (a.load() > 1.75F) {
-				for (int i = 0; i < 4; i++) {
-					double x = (r.nextDouble() - 0.5) * 26;
-					add(level, new Puff.Builder(vapor).size(1.4, 2.6).life(6).alpha(0.34 * pull).velocity(v.scale(0.93)), a.toWorld(x, 4.4, -2 + Math.abs(x) * 0.4));
+				// the harder the pull, the more of the wing disappears in a cloud
+				float hard = Mth.clamp((a.load() - 1.75F) / 2.5F, 0, 1);
+				for (int i = 0; i < 4 + 10 * hard; i++) {
+					double x = (r.nextDouble() - 0.5) * (26 + 12 * hard);
+					add(level, new Puff.Builder(vapor).size(1.4 + 0.6 * hard, 2.6 + 1.6 * hard).life(6).alpha(0.34 * pull).velocity(v.scale(0.93)), a.toWorld(x, 4.4, -2 + Math.abs(x) * 0.4));
 				}
 			}
 		}
