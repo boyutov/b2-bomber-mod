@@ -20,6 +20,8 @@ public record BlastPayload(int kind, double x, double y, double z, float scale, 
 	public static final int FLAK = 6;
 	/** A column of smoke that stands for a minute or two. */
 	public static final int PLUME = 7;
+	/** A round of a cannon hits an aircraft. */
+	public static final int STRIKE = 8;
 	public static final Type<BlastPayload> TYPE = new Type<>(B2Mod.id("blast"));
 	public static final StreamCodec<RegistryFriendlyByteBuf, BlastPayload> CODEC = CustomPacketPayload.codec(BlastPayload::write, BlastPayload::new);
 

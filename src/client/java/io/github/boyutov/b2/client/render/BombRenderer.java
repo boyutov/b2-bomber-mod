@@ -11,6 +11,7 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.CameraRenderState;
+import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 
 public final class BombRenderer extends EntityRenderer<BombEntity, BombRenderer.State> {
@@ -25,6 +26,11 @@ public final class BombRenderer extends EntityRenderer<BombEntity, BombRenderer.
 	@Override
 	public State createRenderState() {
 		return new State();
+	}
+
+	@Override
+	protected int getSkyLightLevel(BombEntity e, BlockPos at) {
+		return B2Renderer.sky(e, at, super.getSkyLightLevel(e, at));
 	}
 
 	@Override

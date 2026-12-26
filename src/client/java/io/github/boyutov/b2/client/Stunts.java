@@ -24,8 +24,6 @@ import org.joml.Vector3f;
  * flies level again. Here are the mouse that goes on over the zenith, a camera that can stand on its head, and the names of the figures.
  */
 public final class Stunts {
-	/** Looking up further than this leaves normal flight, degrees. */
-	private static final float STEEP = 40;
 	/** The picture runs ahead of the aircraft no further than this: it should be seen from behind, and the cockpit has a roof. Radians. */
 	private static final float AHEAD = 11 * Mth.DEG_TO_RAD;
 	private static final Aerobatics WISH = new Aerobatics();
@@ -68,6 +66,11 @@ public final class Stunts {
 
 	private static boolean byHand() {
 		return WISH.mode == Mode.BY_HAND;
+	}
+
+	/** How often the roll keys have taken turns. */
+	static int swings() {
+		return WISH.swings();
 	}
 
 	/** Levelling out, by wish or because the ground came near. */
@@ -123,12 +126,27 @@ public final class Stunts {
 		// too near to the ground for a roll the keys only bank the aircraft, as they always did
 		if (roll != 0 && !blocked && asked % 8 == 0 && Aerobatics.fits(a.flight, roll < 0 ? Figure.ROLL_LEFT : Figure.ROLL_RIGHT, a.terrain) || pull) start(a, player, true);
 		else if (roll != 0 && !blocked && asked == 20 && told++ < 3) player.displayClientMessage(Component.translatable("b2.message.too_low"), true);
-		else if (!look && player.getXRot() < -STEEP && a.flight.airspeed > 26 && Vectors.angle(a.flight.path(), array(player.getViewVector(1))) < 1.05) start(a, player, false);
+		else if (!look && player.getXRot() < -Math.toDegrees(a.flight.frame.steep) && a.flight.airspeed > 26 && Vectors.angle(a.flight.path(), array(player.getViewVector(1))) < 1.05) start(a, player, false);
 		return active();
+	}
+
+	/** For aircraft that may be steered straight down: pulls out in the last moment. @return whether that was necessary */
+	static boolean save(B2Entity a, LocalPlayer player) {
+		if (active() || !WISH.rescue(a.flight, a.terrain)) return false;
+		look(a, player, true);
+		Voice.say("recover", 30, null);
+		return true;
 	}
 
 	/** Everything goes on from the present picture. */
 	private static void start(B2Entity a, LocalPlayer player, boolean keys) {
+		double[][] v = look(a, player, keys);
+		WISH.byHand(a.flight, v[0], v[1]);
+		most = Math.max(AHEAD, (float) Vectors.angle(a.flight.path(), WISH.aim));
+	}
+
+	/** Takes the camera over. @return where the pilot looks and what is up in his picture */
+	private static double[][] look(B2Entity a, LocalPlayer player, boolean keys) {
 		Quaternionf view = CameraRig.level(player.getYRot(), player.getXRot());
 		if (share == 0) {
 			outside.set(view);
@@ -144,12 +162,12 @@ public final class Stunts {
 			look = path;
 			top = new double[] {0, 1, 0};
 		}
-		WISH.byHand(a.flight, look, top);
-		most = Math.max(AHEAD, (float) Vectors.angle(path, WISH.aim));
+		most = Math.max(AHEAD, (float) Vectors.angle(path, look));
 		rolled = circled = steepest = deepest = 0;
 		rolls = still = straight = 0;
 		Arrays.fill(kept, 0);
 		pathBefore = null;
+		return new double[][] {look, top};
 	}
 
 	/** Back to level flight and to the normal controls. */
@@ -164,6 +182,8 @@ public final class Stunts {
 			blocked = true;
 		}
 		WISH.tick(a.flight, c, roll, pull);
+		// over before the camera was here at all: the pilot must not look at the ground again
+		if (!active() && share < 1) giveBack(Minecraft.getInstance().player);
 	}
 
 	/** After the physics: moves the camera, and gives the view back when everything is over. */
@@ -309,7 +329,7 @@ public final class Stunts {
 		if (kept[which] == enough) name(Component.translatable("b2.figure." + name));
 	}
 
-	private static void name(Component name) {
+	static void name(Component name) {
 		feat = name;
 		featAge = 0;
 		Audio.play("ping", Minecraft.getInstance().player.position(), 0.5F, 1.5F, 0);

@@ -4,7 +4,7 @@ import java.util.function.*;
 /**
  * Runs the flight physics without the game: take-off, climb, turns, stall, landing, engine loss, crash.
  * <pre>
- * javac -d out src/main/java/io/github/boyutov/b2/flight/{FlightModel,Vectors,Aerobatics}.java tools/flighttest/FlightTest.java
+ * javac -d out src/main/java/io/github/boyutov/b2/flight/{FlightModel,Airframe,Vectors,Aerobatics}.java tools/flighttest/FlightTest.java
  * java -cp out FlightTest
  * </pre>
  */
@@ -45,6 +45,10 @@ public class FlightTest {
 		FlightModel e = flying(45, 100);
 		run("left engine lost", e, FLAT, 20, 4, (c, t) -> { e.engineLeft = 0; e.authority = .7; c.throttle = 1; c.gearDown = false; aim(c, 0, 2); }, x -> false);
 		FlightModel d = flying(48, 160);
+		for (int k = 0; k < 2; k++) {
+			FlightModel w = flying(48, 95); double torn = k == 0 ? .45 : .75;
+			run("half a circle with a torn wing, " + torn + " of it left", w, FLAT, 40, 4, (c, t) -> { w.wingRight = torn; w.wingLeft = .95; w.authority = .85; c.throttle = .85; c.gearDown = false; aim(c, t < 1 ? 0 : 170, 0); }, x -> x.hullImpact > 0);
+		}
 		run("control lost", d, FLAT, 25, 1.5, (c, t) -> { d.authority = 0; d.engineLeft = d.engineRight = 0; d.wingLeft = .7; c.gearDown = false; aim(c, 0, 5); }, x -> x.hullImpact > 0);
 		FlightModel.Terrain bumps = new FlightModel.Terrain() {
 			double top(double x, double z) { long k = Math.floorDiv((long) Math.floor(z), 7L); return 64 + ((k * 2654435761L >> 7 & 3) == 0 && z > 12 ? 1 : 0); }

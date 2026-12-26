@@ -1,4 +1,5 @@
-"""The interceptor of the missions, an invented aircraft: the mesh with its moving parts, a simple version for the distance, the texture and its light-emitting pixels.
+"""The fighter BK-52, an invented aircraft: the mesh with its moving parts, a simple version for the distance, the texture and its light-emitting pixels.
+The cockpit has a mesh and a texture of its own, see make_cockpit.py.
 
 Axes as in the game: +x right wing, +y up, -z nose, the wheels stand on y = 0. Needs numpy, scipy, Pillow, opencv, cairocffi and embreex.
 """
@@ -9,12 +10,15 @@ from scipy.interpolate import PchipInterpolator
 from scipy.ndimage import distance_transform_edt
 
 A = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../src/main/resources/assets/b2/')
+LOOSE = ('gear', 'glass', 'canopy', 'brake', 'marks')          # parts that throw no shade on the others
 W, H, S = 2048, 1024, 44          # texture size, pixels per block
 Z0, X0, YT = -11.6, -7.6, 4.75     # corner of the plan views, top of the side views
 TOP, BOTTOM, LEFT, RIGHT = (8, 8), (980, 8), (8, 690), (980, 690)
 FIN = {(-1, 1): (8, 850), (-1, -1): (234, 850), (1, 1): (460, 850), (1, -1): (686, 850)}   # (side, outer or inner face)
 PIPE, INSIDE = (920, 850, 200, 74), (920, 932, 200, 84)
-SWATCH = {n: (1150 + i % 8 * 44, 850 + i // 8 * 44) for i, n in enumerate(('dark', 'metal', 'tyre', 'leg', 'seat', 'suit', 'helmet', 'visor', 'tub', 'frame', 'glass', 'red', 'green', 'white', 'door', 'lip'))}
+NUMBER, NAME = (1520, 856, 230, 124), (1520, 988, 230, 32)     # what is written on the nose and on the fins
+OPEN = (-7.45, -4.8, 5, 10)        # the hole for the cockpit: from, to, first and last of the 32 corners of a ring that lie at its edge
+SWATCH = {n: (1150 + i % 8 * 44, 850 + i // 8 * 44) for i, n in enumerate(('dark', 'metal', 'tyre', 'leg', 'seat', 'suit', 'helmet', 'visor', 'tub', 'frame', 'glass', 'red', 'green', 'white', 'door', 'lip', 'mirror'))}
 
 
 class Mesh:
@@ -30,6 +34,14 @@ class Mesh:
         c = q.mean(1)
         if n.sum(0) @ np.asarray(towards) < 0 if towards is not None else ((n * (c - c.mean(0))).sum() < 0) != inside: q = q[:, ::-1]
         self.parts.setdefault(part, []).append((q, island))
+
+    def place(self, part, points, at, towards):
+        """A grid of points with a given place on the texture for each of them."""
+        p, at = np.asarray(points, float), np.asarray(at, float)
+        cells = lambda r: np.stack([r[:-1, :-1], r[1:, :-1], r[1:, 1:], r[:-1, 1:]], 2).reshape(-1, 4, r.shape[-1])
+        q, t = cells(p), cells(at)
+        if np.cross(q[:, 2] - q[:, 0], q[:, 3] - q[:, 1]).sum(0) @ np.asarray(towards) < 0: q, t = q[:, ::-1], t[:, ::-1]
+        for a, b in zip(q, t): self.parts.setdefault(part, []).append((a[None], ('at', b)))
 
     def loft(self, part, rings, island, closed=True, inside=False, caps='', towards=None):
         r = np.asarray(rings, float)
@@ -63,6 +75,47 @@ class Mesh:
         self.loft(part, [q + r * (np.cos(t)[:, None] * u + np.sin(t)[:, None] * v) for q, r in zip(p, radii)], island, caps=caps)
 
 
+def skin(z, t):
+    """A ring of the fuselage at z: x and y at the angles t, a quarter turn is the top."""
+    half = curve(z, (-11, .015), (-10.3, .26), (-9, .56), (-7.5, .80), (-6, .93), (-4, 1.02), (0, 1.05), (3.6, .95), (5.6, .72), (7.4, .40), (9.2, .15))
+    top = curve(z, (-11, 2.60), (-10.3, 2.80), (-9, 3.10), (-7.5, 3.36), (-6, 3.50), (-4, 3.60), (0, 3.66), (4, 3.50), (7, 3.18), (9.2, 2.86))
+    bottom = curve(z, (-11, 2.57), (-10.3, 2.38), (-9, 2.14), (-7.5, 1.99), (-6, 1.91), (-4, 1.88), (0, 1.88), (4, 1.96), (7, 2.14), (9.2, 2.44))
+    middle = curve(z, (-11, 2.585), (-9, 2.63), (-6, 2.72), (-3, 2.82), (4, 2.80), (9.2, 2.66))
+    sharp = curve(z, (-11, .8), (-7, .78), (-3, .9), (0, 1), (9.2, 1))
+    c, s = np.cos(t), np.sin(t)
+    return half * np.sign(c) * np.abs(c) ** sharp, middle + np.where(s > 0, top - middle, middle - bottom) * np.sign(s) * np.abs(s) ** (1 / sharp)
+
+
+def on_top(z, x):
+    """Height of the fuselage at a distance from the middle."""
+    t = np.linspace(0, math.pi / 2, 200)
+    a, b = skin(z, t)
+    return np.interp(x, a[::-1], b[::-1])
+
+
+def beside(z, y):
+    """Half width of the fuselage at a height."""
+    t = np.linspace(-math.pi / 2, math.pi / 2, 400)
+    a, b = skin(z, t)
+    return np.interp(y, b, a)
+
+
+def spine(z, t, lift=0.):
+    """The back behind the canopy: x and y at the angles t from the right to the left."""
+    half = curve(z, (-5.1, .49), (-4, .48), (-1.5, .40), (2.5, .30), (6.2, .10)) + lift
+    top = curve(z, (-5.1, 4.18), (-4.6, 4.18), (-3, 4.10), (0, 3.94), (3, 3.72), (6.2, 3.32)) + lift
+    return half * np.cos(t) * (1.2 - .2 * np.sin(t)), 3.15 + (top - 3.15) * np.sin(t) ** .8
+
+
+def canopy(z, t, lift=0.):
+    """The glass over the cockpit: x and y at the angles t from the right to the left. It stands on the fuselage."""
+    half = curve(z, (-8.5, .04), (-8.2, .27), (-7.9, .39), (-7.45, .485), (-7, .525), (-6, .56), (-5.2, .575), (-4.55, .555))
+    top = curve(z, (-8.5, 3.23), (-8.2, 3.52), (-7.9, 3.79), (-7.45, 4.12), (-7, 4.34), (-6.3, 4.49), (-5.6, 4.48), (-5, 4.36), (-4.55, 4.20))
+    foot = on_top(z, half) - .02
+    c, s = np.cos(t), np.clip(np.sin(t), 0, 1)
+    return (half + lift) * np.sign(c) * np.abs(c) ** .72 * (1 + .10 * np.abs(np.sin(2 * t))), foot + (top + lift - foot) * s ** .86
+
+
 def curve(z, *points):
     a = np.array(points, float)
     return PchipInterpolator(a[:, 0], a[:, 1])(z)
@@ -94,19 +147,23 @@ def build(detail):
     fine = detail > .7
     n = lambda k: max(6, int(round(k * detail / 2)) * 2)
 
-    # fuselage, with a soft edge along the nose
-    z = np.array([-11, -10.75, -10.3, -9.6, -8.8, -7.9, -7, -6, -5, -4, -3, -1.6, 0, 1.8, 3.6, 5.2, 6.8, 8.2, 9.2]) if fine else np.array([-11, -10.3, -9, -7, -5, -2, 2, 5.2, 9.2])
-    half = curve(z, (-11, .015), (-10.3, .26), (-9, .56), (-7.5, .80), (-6, .93), (-4, 1.02), (0, 1.05), (3.6, .95), (5.6, .72), (7.4, .40), (9.2, .15))
-    top = curve(z, (-11, 2.60), (-10.3, 2.80), (-9, 3.10), (-7.5, 3.36), (-6, 3.50), (-4, 3.60), (0, 3.66), (4, 3.50), (7, 3.18), (9.2, 2.86))
-    bottom = curve(z, (-11, 2.57), (-10.3, 2.38), (-9, 2.14), (-7.5, 1.99), (-6, 1.91), (-4, 1.88), (0, 1.88), (4, 1.96), (7, 2.14), (9.2, 2.44))
-    middle = curve(z, (-11, 2.585), (-9, 2.63), (-6, 2.72), (-3, 2.82), (4, 2.80), (9.2, 2.66))
-    sharp = curve(z, (-11, .8), (-7, .78), (-3, .9), (0, 1), (9.2, 1))
-    m.loft('body', [np.stack([*oval(n(32), half[i], top[i], bottom[i], middle[i], sharp[i], 1 / sharp[i]), np.full(n(32), z[i])], 1) for i in range(len(z))], 'hull', caps='ab')
+    # fuselage, with a soft edge along the nose and a hole for the cockpit
+    z = np.array([-11, -10.75, -10.3, -9.6, -8.8, -8.1, -7.45, -6.7, -6, -5.4, -4.8, -4, -3, -1.6, 0, 1.8, 3.6, 5.2, 6.8, 8.2, 9.2]) if fine else np.array([-11, -10.3, -9, -7, -5, -2, 2, 5.2, 9.2])
+    k = n(32)
+    t = (np.arange(k + 1) + .5) * 2 * math.pi / k
+    r = np.array([np.stack([*skin(a, t), np.full(k + 1, a)], 1) for a in z])
+    q = np.stack([r[:-1, :-1], r[1:, :-1], r[1:, 1:], r[:-1, 1:]], 2)
+    solid = np.ones(q.shape[:2], bool)
+    if fine: solid[np.ix_((z[:-1] > OPEN[0] - .01) & (z[1:] < OPEN[1] + .01), (np.arange(k) >= OPEN[2]) & (np.arange(k) < OPEN[3]))] = False
+    m.add('body', q[solid], 'hull')
+    m.lid('body', r[0], (0, 0, -1), 'hull')
+    m.lid('body', r[-1], (0, 0, 1), 'hull')
     # spine behind the canopy
     z = np.array([-5.1, -4.6, -4, -3, -1.5, .5, 2.5, 4.5, 6.2]) if fine else np.array([-5.1, -4, -1.5, 2, 6.2])
-    half = curve(z, (-5.1, .47), (-4, .47), (-1.5, .40), (2.5, .30), (6.2, .10))
-    top = curve(z, (-5.1, 4.16), (-4.6, 4.17), (-3, 4.10), (0, 3.94), (3, 3.72), (6.2, 3.32))
-    m.loft('body', [np.stack([half[i] * np.cos(t) * (1.2 - .2 * np.sin(t)), 3.15 + (top[i] - 3.15) * np.sin(t) ** .8, np.full(len(t), z[i])], 1) for t in [np.linspace(0, math.pi, n(16) + 1)] for i in range(len(z))], 'hull', closed=False, caps='a')
+    if fine: z[0] = -4.72
+    m.loft('body', [np.stack([*spine(a, t), np.full(len(t), a)], 1) for t in [np.linspace(0, math.pi, n(16) + 1)] for a in z], 'hull', closed=False)
+    ring = np.stack([*spine(z[0], np.linspace(0, math.pi, n(16) + 1)), np.full(n(16) + 1, z[0])], 1)
+    m.lid('body', np.concatenate([ring, ring[:1]]), (0, 0, -1), 'tub')
 
     for side in (-1, 1):
         # intake and engine: square lips in front, round nozzle behind
@@ -186,7 +243,9 @@ def build(detail):
     m.tube('body', [(0, 2.585, -10.95), (0, 2.585, -12.0)], (.022, .012), 5, 'metal')
     m.tube('light_tail', [(0, 2.66, 10.28), (0, 2.66, 10.4)], (.05, .03), 6, 'white')
     if fine:
-        cockpit(m)
+        roof(m)
+        brake(m)
+        marks(m)
         m.tube('gear_nose', [(0, 2.35, -6.2), (0, .95, -6.35)], (.085, .08), 10, 'leg')
         m.tube('gear_nose', [(0, 1.1, -6.33), (0, .38, -6.4)], (.05, .05), 8, 'metal')
         m.tube('gear_nose', [(0, 1.95, -5.4), (0, 1.05, -6.3)], (.04, .04), 6, 'leg')
@@ -194,7 +253,7 @@ def build(detail):
         m.box('gear_nose', (.32, 1.62, -6.3), (.03, .5, 1.3), 'door')
         m.box('gear_nose', (0, 1.28, -6.47), (.13, .13, .07), 'white')
     else:
-        glass(m, 'body', 6, 'glass')
+        glass(m, 'body', 6, 'glass', np.linspace(-8.5, -4.6, 5))
     return m
 
 
@@ -203,31 +262,81 @@ def wheel(m, part, x, y, z, r, w):
     m.tube(part, [(x + w * a, y, z) for a in (-1.06, 1.06)], (r * .52, r * .52), 10, 'metal')
 
 
-def glass(m, part, n, island, lift=0., span=None, inside=False):
-    z = np.linspace(-8.45, -4.55, 14 if n > 8 else 5) if span is None else np.array(span)
-    half = curve(z, (-8.45, .10), (-7.9, .38), (-7, .52), (-6, .55), (-5, .51), (-4.55, .47)) + lift
-    top = curve(z, (-8.45, 3.24), (-7.7, 3.72), (-6.8, 4.18), (-6, 4.32), (-5.2, 4.28), (-4.55, 4.17)) + lift
-    sill = curve(z, (-8.45, 3.18), (-7, 3.30), (-5, 3.42), (-4.55, 3.44)) - .03
+def glass(m, part, n, island, z):
     t = np.linspace(0, math.pi, n + 1)
-    m.loft(part, [np.stack([half[i] * np.sign(np.cos(t)) * np.abs(np.cos(t)) ** .8, sill[i] + (top[i] - sill[i]) * np.sin(t) ** .85, np.full(n + 1, z[i])], 1) for i in range(len(z))], island, closed=False, inside=inside)
+    m.loft(part, [np.stack([*canopy(a, t), np.full(n + 1, a)], 1) for a in z], island, closed=False)
 
 
-def cockpit(m):
-    glass(m, 'glass', 14, 'glass')
-    for span in ((-7.22, -7.13), (-4.72, -4.55), (-8.42, -8.3)):
-        for inside in (False, True): glass(m, 'body', 14, 'frame', .014, span, inside)
-    # a dark tub with a seat and its pilot
-    floor = [[(-x, y, z), (x, y, z)] for z, x, y in ((-8.2, .10, 3.36), (-7.8, .28, 3.44), (-7, .42, 3.46), (-6, .46, 3.47), (-4.6, .40, 3.50))]
-    m.add('body', [[a[0], b[0], b[1], a[1]] for a, b in zip(floor, floor[1:])], 'tub')
-    m.box('body', (0, 3.56, -7.3), (.44, .24, .36), 'tub')
-    m.box('body', (0, 3.68, -7.1), (.36, .18, .10), 'visor')
-    m.box('body', (0, 3.82, -5.28), (.5, .86, .2), 'seat')
-    m.box('body', (0, 4.06, -5.34), (.34, .24, .2), 'seat')
-    m.box('body', (0, 3.72, -5.52), (.44, .5, .26), 'suit')
-    for x in (-.27, .27): m.box('body', (x, 3.68, -5.72), (.12, .13, .52), 'suit')
-    a, b = np.linspace(0, math.pi, 7), np.arange(10) * math.pi / 5
-    m.loft('body', [np.stack([.135 * math.sin(k) * np.cos(b), 4.05 + .15 * math.cos(k) * np.ones(10), -5.56 + .15 * math.sin(k) * np.sin(b)], 1) for k in a], 'helmet')
-    m.loft('body', [np.stack([.143 * math.sin(k) * np.cos(b), 4.05 + .155 * math.cos(k) * np.ones(len(b)), -5.565 + .158 * math.sin(k) * np.sin(b)], 1) for k in np.linspace(1.15, 1.9, 4) for b in [np.linspace(-2.5, -.64, 7)]], 'visor', closed=False)
+def frame(m, part, z, t, thick=(.014, -.030)):
+    """A strip of the frame of the canopy: outside, inside and its four edges."""
+    z, t = np.asarray(z, float), np.asarray(t, float)
+    out, into = (np.array([np.stack([*canopy(a, t, lift), np.full(len(t), a)], 1) for a in z]) for lift in thick)
+    middle = np.array([0, 3.6, z.mean()])
+    grid = lambda r: np.stack([r[:-1, :-1], r[1:, :-1], r[1:, 1:], r[:-1, 1:]], 2).reshape(-1, 4, 3)
+    up = (out[len(z) // 2, len(t) // 2] - middle) * (1, 1, 0)
+    if len(t) > 6: m.loft(part, out, 'frame', closed=False); m.loft(part, into, 'frame', closed=False, inside=True)
+    else: m.add(part, grid(out), 'frame', towards=up); m.add(part, grid(into), 'frame', towards=-up)
+    for i, d in ((0, -1), (-1, 1)): m.add(part, np.stack([out[i, :-1], out[i, 1:], into[i, 1:], into[i, :-1]], 1), 'frame', towards=(0, 0, d))
+    for i in (0, -1):
+        if len(t) < 7: m.add(part, np.stack([out[:-1, i], out[1:, i], into[1:, i], into[:-1, i]], 1), 'frame', towards=out[0, i] - out[0, -1 - i])
+
+
+ARCH, HINGE = -6.92, -4.55
+
+
+def roof(m):
+    """The windscreen, and the part of the canopy that opens."""
+    glass(m, 'glass', 14, 'glass', np.linspace(-8.5, ARCH, 9))
+    glass(m, 'canopy_glass', 14, 'glass', np.linspace(ARCH + .01, HINGE, 11))
+    round_ = np.linspace(0, math.pi, 21)
+    frame(m, 'body', (ARCH - .055, ARCH - .004), round_)
+    frame(m, 'canopy', (ARCH + .004, ARCH + .062), round_)
+    frame(m, 'canopy', (HINGE - .16, HINGE), round_)
+    foot = np.array([0, .035, .075])
+    for a in (foot, math.pi - foot):
+        frame(m, 'body', np.linspace(-8.45, ARCH - .03, 9), a)
+        frame(m, 'canopy', np.linspace(ARCH + .03, HINGE - .08, 9), a)
+    # three mirrors under the arch
+    for x, turn in ((0, 0), (-.27, .5), (.27, -.5)):
+        a = math.pi / 2 - x * 1.95
+        p = np.array([*(np.array(canopy(ARCH + .03, np.array([a]), -.066)).ravel()), ARCH + .05])
+        m.box('canopy', p, (.13, .055, .03), 'frame')
+        m.box('canopy', p + (0, 0, .017), (.115, .042, .008), 'mirror')
+
+
+def brake(m):
+    """The air brake on the back: hinged in front."""
+    z, t = np.linspace(-3.45, -1.0, 7), np.linspace(math.pi * .27, math.pi * .73, 9)
+    out, into = (np.array([np.stack([*spine(a, t, lift), np.full(len(t), a)], 1) for a in z]) for lift in (.016, -.02))
+    grid = lambda r: np.stack([r[:-1, :-1], r[1:, :-1], r[1:, 1:], r[:-1, 1:]], 2).reshape(-1, 4, 3)
+    m.add('brake', grid(out), 'hull', towards=(0, 1, 0))
+    m.add('brake', grid(into), 'door', towards=(0, -1, 0))
+    for i, d in ((0, -1), (-1, 1)): m.add('brake', np.stack([out[i, :-1], out[i, 1:], into[i, 1:], into[i, :-1]], 1), 'door', towards=(0, 0, d))
+    for i, d in ((0, 1), (-1, -1)): m.add('brake', np.stack([out[:-1, i], out[1:, i], into[1:, i], into[:-1, i]], 1), 'door', towards=(d, 0, 0))
+    m.tube('brake', [(0, 3.98, -2.2), (0, 4.02, -1.6)], (.03, .03), 6, 'metal')
+
+
+def marks(m):
+    """The number on the nose and the name on the fins, a hair above the paint. Every corner carries its place on the texture."""
+    for side in (-1, 1):
+        zz, yy = np.linspace(-9.0, -7.95, 7), np.linspace(2.46, 3.02, 6)
+        p = np.array([[(side * (beside(z, y) + .007), y, z) for y in yy] for z in zz])
+        # read from outside, the letters run backwards on the left and forwards on the right
+        u, v = np.linspace(0, 1, 7) if side < 0 else np.linspace(1, 0, 7), np.linspace(1, 0, 6)
+        at = np.array([[(NUMBER[0] + 2 + a * (NUMBER[2] - 4), NUMBER[1] + 2 + b * (NUMBER[3] - 4)) for b in v] for a in u])
+        m.place('marks', p, at, (side, 0, 0))
+        a, root = math.radians(24), np.array([side * 1.62, 3.0, 0])
+        up, out = np.array([side * math.sin(a), math.cos(a), 0]), np.array([side * math.cos(a), -math.sin(a), 0])
+        zz, ss = np.linspace(5.9, 7.25, 4), np.array([.30, .49])
+        half = lambda z, s: (.13 - .028 * s) * np.interp((z - np.interp(s, (0, .5, 2.6, 2.85), (3.6, 4.55, 6.55, 7.0))) / (np.interp(s, (0, 2.85), (7.9, 8.55)) - np.interp(s, (0, .5, 2.6, 2.85), (3.6, 4.55, 6.55, 7.0))), CHORD, THICK)
+        p = np.array([[root + up * s + out * (half(z, s) + .010) + (0, 0, z) for s in ss] for z in zz])
+        u = np.linspace(0, 1, 4) if side < 0 else np.linspace(1, 0, 4)
+        at = np.array([[(NAME[0] + 1 + a * (NAME[2] - 2), NAME[1] + 1 + b * (NAME[3] - 2)) for b in (1, 0)] for a in u])
+        m.place('marks', p, at, out)
+
+
+CHORD = (1 - np.cos(np.linspace(0, math.pi, 41))) / 2
+THICK = 2.6 * np.sqrt(CHORD) * (1 - CHORD) ** 1.05 / 1.02
 
 
 # ---- normals and places on the texture ------------------------------------------------------------------------------------
@@ -250,6 +359,7 @@ def shade(quads, limit=38):
 
 def place(q, island):
     """Pixels of the four corners."""
+    if isinstance(island, tuple) and island[0] == 'at': return island[1]
     if isinstance(island, tuple):
         _, side, root, up, out = island
         n = np.cross(q[2] - q[0], q[3] - q[1])
@@ -395,6 +505,34 @@ def tail(c, side, outside):
     if outside: badge(c, 2.55, 1.75, 1.05)
 
 
+LETTERS = {'5': [[(1, 0), (0, 0), (0, .7), (.75, .7), (1, .95), (1, 1.35), (.75, 1.6), (.25, 1.6), (0, 1.4)]], '2': [[(0, .25), (.25, 0), (.75, 0), (1, .25), (1, .55), (0, 1.6), (1, 1.6)]],
+           'Б': [[(.95, 0), (0, 0), (0, 1.6), (.7, 1.6), (1, 1.35), (1, .95), (.7, .7), (0, .7)]], 'К': [[(0, 0), (0, 1.6)], [(1, 0), (0, .88)], [(.32, .62), (1, 1.6)]], '-': [[(.1, .8), (.9, .8)]]}
+
+
+def write_on(text, w, h, strokes, gap=.62):
+    """Slanted block letters on a clear ground. @param strokes: widths and colours, from the edge to the middle"""
+    s = cairo.ImageSurface(cairo.FORMAT_ARGB32, w, h)
+    c = cairo.Context(s)
+    edge = strokes[0][0]
+    k = min(h / (1.6 + edge), w / (len(text) * (1 + gap) - gap + .22 + edge))
+    c.translate((w - k * (len(text) * (1 + gap) - gap - .22)) / 2, (h - 1.6 * k) / 2)
+    c.transform(cairo.Matrix(k, 0, -.14 * k, k, 0, 0))
+    c.set_line_join(cairo.LINE_JOIN_MITER)
+    c.set_line_cap(cairo.LINE_CAP_SQUARE)
+    for width, colour in strokes:
+        c.set_source_rgb(*colour)
+        c.set_line_width(width)
+        for i, letter in enumerate(text):
+            for p in LETTERS[letter]:
+                c.move_to(p[0][0] + i * (1 + gap), p[0][1])
+                for q in p[1:]: c.line_to(q[0] + i * (1 + gap), q[1])
+                c.stroke()
+    a = np.frombuffer(s.get_data(), np.uint8).reshape(h, w, 4).astype(float)
+    # clear pixels take the colour of the edge, so that nothing dark is mixed in
+    full = a[..., 3:] / 255
+    return np.concatenate([a[..., 2::-1] + (1 - full) * np.array(strokes[0][1]) * 255, a[..., 3:]], -1).round().astype(np.uint8)
+
+
 def pixels(s):
     return np.frombuffer(s.get_data(), np.uint8).reshape(H, W, 4)[..., 2::-1].astype(np.float32) / 255
 
@@ -436,7 +574,7 @@ def paint(points):
     c.rectangle(x - 6, y - 4, w + 12, h + 8); c.set_source_rgb(.13, .115, .11); c.fill()
     for k in range(21): c.rectangle(x + k * w / 20 - .7, y, 1.4, h); c.set_source_rgb(.05, .045, .04); c.fill()
     colours = dict(dark=(.045, .05, .055), metal=(.40, .42, .44), tyre=(.065, .065, .07), leg=(.80, .81, .80), seat=(.10, .105, .11), suit=(.36, .41, .30), helmet=(.97, .97, .95), visor=(.05, .06, .09), tub=(.12, .13, .14), frame=(.21, .24, .27), glass=(.16, .22, .27),
-                   red=(1, .12, .10), green=(.10, 1, .35), white=(.95, .95, .93), door=(.62, .655, .69), lip=(.30, .33, .36))
+                   red=(1, .12, .10), green=(.10, 1, .35), white=(.95, .95, .93), door=(.62, .655, .69), lip=(.30, .33, .36), mirror=(.62, .74, .84))
     for name, (x, y) in SWATCH.items(): c.rectangle(x, y, 40, 40); c.set_source_rgb(*colours[name]); c.fill()
     c.rectangle(SWATCH['white'][0], SWATCH['white'][1] + 44, 40, 40); c.set_source_rgb(.10, .08, .07); c.fill()
     return pixels(s)
@@ -446,7 +584,7 @@ def surface(mesh):
     """For every pixel of the texture the point and the normal of the surface that uses it."""
     points, normals, used = np.zeros((H, W, 3), np.float32), np.zeros((H, W, 3), np.float32), np.zeros((H, W), bool)
     for part, chunks in mesh.parts.items():
-        if part.startswith(('gear', 'glass')): continue
+        if part.startswith(LOOSE): continue
         quads = np.concatenate([c[0] for c in chunks])
         n, i = shade(quads), 0
         for chunk, island in chunks:
@@ -476,7 +614,7 @@ def shadow(mesh, points, normals, used, near, rays=48, reach=1.6):
     """How open the surface is, 0..1: crevices are darker."""
     from embreex import rtcore_scene as rs
     from embreex.mesh_construction import TriangleMesh
-    solid = np.concatenate([c[0] for part, chunks in mesh.parts.items() if not part.startswith(('gear', 'glass')) for c in chunks])
+    solid = np.concatenate([c[0] for part, chunks in mesh.parts.items() if not part.startswith(LOOSE) for c in chunks])
     scene = rs.EmbreeScene()
     TriangleMesh(scene, np.concatenate([solid[:, [0, 1, 2]], solid[:, [0, 2, 3]]]).astype(np.float32))
     yy, xx = np.nonzero(used)
@@ -513,10 +651,17 @@ def main():
     alpha = np.full((H, W, 1), 255, np.uint8)
     x, y = SWATCH['glass']
     alpha[y:y + 42, x:x + 42] = 96
-    Image.fromarray(np.concatenate([im, alpha], -1)).save(A + 'textures/entity/fighter.png')
+    im = np.concatenate([im, alpha], -1)
+    x, y, w, h = NUMBER
+    im[y - 4:y + h + 4, x - 4:x + w + 4] = (238, 238, 232, 0)
+    im[y:y + h, x:x + w] = write_on('52', w, h, ((.50, (.93, .93, .91)), (.30, RED)))
+    x, y, w, h = NAME
+    im[y - 4:y + h + 4, x - 4:x + w + 4] = (238, 238, 232, 0)
+    im[y:y + h, x:x + w] = write_on('БК-52', w, h, ((.26, (.93, .93, .91)),))
+    Image.fromarray(im).save(A + 'textures/entity/fighter.png')
     # its shadow on the ground, 20 blocks wide and 26 long
     m = np.zeros((512, 512), np.uint8)
-    for chunk in (c[0] for part, chunks in near.parts.items() if not part.startswith('gear') for c in chunks):
+    for chunk in (c[0] for part, chunks in near.parts.items() if not part.startswith(('gear', 'marks')) for c in chunks):
         for q in chunk: cv2.fillConvexPoly(m, np.round(np.stack([(q[:, 0] + 10) / 20 * 512, (q[:, 2] + 13) / 26 * 512], 1) * 16).astype(np.int32), 255, cv2.LINE_AA, 4)
     m = cv2.resize(cv2.GaussianBlur(m, (0, 0), 6), (256, 256), interpolation=cv2.INTER_AREA)
     Image.fromarray(np.dstack([m * 0, m * 0, m * 0, m])).save(A + 'textures/effect/shadow_fighter.png')

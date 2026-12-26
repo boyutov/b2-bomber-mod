@@ -41,7 +41,8 @@ public final class Briefing {
 	public static void receive(MissionPayload payload) {
 		// a target that was destroyed is no longer worth a bomb
 		for (MissionPayload.Target t : payload.targets()) if (!t.standing()) Sight.forget(middle(t));
-		if (!payload.alarm() || payload.stage() < 0) alarmFor = 0;
+		// the siren also wails when somebody comes back and the fighters take off again
+		if (!payload.alarm() || payload.stage() < 0 || payload.hunters() > 0 && state.hunters() == 0) alarmFor = 0;
 		if (payload.stage() < 0 || payload.stage() == Mission.Stage.PLANNING.ordinal()) near = false;
 		state = payload;
 		age = 0;

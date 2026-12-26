@@ -14,8 +14,11 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
@@ -43,6 +46,11 @@ public final class B2Renderer extends EntityRenderer<B2Entity, B2RenderState> {
 	@Override
 	protected AABB getBoundingBoxForCulling(B2Entity entity) {
 		return entity.getBoundingBox().inflate(28, 28, 28);
+	}
+
+	@Override
+	protected int getSkyLightLevel(B2Entity e, BlockPos at) {
+		return sky(e, at, super.getSkyLightLevel(e, at));
 	}
 
 	@Override
@@ -119,6 +127,11 @@ public final class B2Renderer extends EntityRenderer<B2Entity, B2RenderState> {
 				if (front > 0.05F) halo(pose, buffer, new Vector3f(-0.27F, 1.3F, -8.9F), facing, (1.4F + s.distance * 0.02F) * front, 0xFFF6E0, front);
 			}
 		});
+	}
+
+	/** Light of the sky on something in the air. Above land that has not arrived yet the game knows of none, and the aircraft would be black. */
+	static int sky(Entity e, BlockPos at, int known) {
+		return known < 15 && e.level().dimensionType().hasSkyLight() && at.getY() > e.level().getHeight(Heightmap.Types.MOTION_BLOCKING, at.getX(), at.getZ()) ? 15 : known;
 	}
 
 	public static void halo(PoseStack.Pose pose, VertexConsumer out, Vector3f at, Quaternionf facing, float size, int rgb, float alpha) {

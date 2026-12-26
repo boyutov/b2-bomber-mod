@@ -3,6 +3,7 @@
 	"package": "io.github.boyutov.b2.client.optional",
 	"compatibilityLevel": "JAVA_21",
 	"client": [
+		"LevelRendererMixin",
 		"ReloadableTextureMixin"
 	],
 	"injectors": {

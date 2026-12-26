@@ -6,6 +6,8 @@ import java.util.List;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 
 /** Everything the radar sees; the server scans, because it knows about creatures the player's game does not. */
 public record RadarPayload(List<Contact> contacts) implements CustomPacketPayload {
@@ -16,12 +18,18 @@ public record RadarPayload(List<Contact> contacts) implements CustomPacketPayloa
 	public static final int AIRCRAFT = 3;
 	/** An aircraft flown by the enemy. */
 	public static final int FIGHTER = 4;
+	/** The fighter of a player. */
+	public static final int JET = 5;
 	public static final Type<RadarPayload> TYPE = new Type<>(B2Mod.id("radar"));
 	public static final StreamCodec<RegistryFriendlyByteBuf, RadarPayload> CODEC = CustomPacketPayload.codec(RadarPayload::write, RadarPayload::new);
 
-	public record Contact(int id, int kind, float x, float y, float z) {
+	public record Contact(int id, int kind, float x, float y, float z, float yaw) {
 		public boolean flies() {
-			return kind == AIRCRAFT || kind == FIGHTER;
+			return kind >= AIRCRAFT;
+		}
+
+		public double distance(Vec3 from) {
+			return from.distanceTo(new Vec3(x, y, z));
 		}
 	}
 
@@ -32,7 +40,7 @@ public record RadarPayload(List<Contact> contacts) implements CustomPacketPayloa
 	private static List<Contact> readContacts(RegistryFriendlyByteBuf b) {
 		int n = Math.min(b.readVarInt(), LIMIT);
 		List<Contact> list = new ArrayList<>(n);
-		for (int i = 0; i < n; i++) list.add(new Contact(b.readVarInt(), b.readByte(), b.readFloat(), b.readFloat(), b.readFloat()));
+		for (int i = 0; i < n; i++) list.add(new Contact(b.readVarInt(), b.readByte(), b.readFloat(), b.readFloat(), b.readFloat(), Mth.unpackDegrees(b.readByte())));
 		return list;
 	}
 
@@ -44,6 +52,7 @@ public record RadarPayload(List<Contact> contacts) implements CustomPacketPayloa
 			b.writeFloat(c.x);
 			b.writeFloat(c.y);
 			b.writeFloat(c.z);
+			b.writeByte(Mth.packDegrees(c.yaw));
 		}
 	}
 

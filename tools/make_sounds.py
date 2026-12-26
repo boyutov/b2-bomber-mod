@@ -81,7 +81,26 @@ def main():
     ogg('decoys', hall(at(2.4, *[(d, pop()) for d in (.02, .17, .32)], *[(d + .03, fizz()) for d in (.02, .17, .32)]), .9, .2, 3200))
     t = T(.11); ogg('alarm', np.sin(2 * np.pi * (1480 - 420 * (t > .055)) * t) * np.clip(np.minimum(t, .11 - t) / .004, 0, 1), peak=.6)
     t = T(.07); ogg('switch', (bp(noise(.07), 900, 5000) * np.exp(-t * 90) + modes(.07, (2100, 3300), (70, 90), (.5, .4))), peak=.6)
-    mission()
+    mission(); fighter()
+
+def round_off(x):
+    """Whatever hangs over the end of a loop goes on at its beginning."""
+    n = int(SR * 1.2); y = x[:n].copy(); y[:x.size - n] += x[n:]; return y
+
+def fighter():
+    # the cannon: 25 rounds a second, each a crack, a thump and the clatter of the action
+    n = 30; shot = lambda: (bp(noise(.30), 500, 6500) * np.exp(-T(.30) * 70) * 2.6 + lp(noise(.30), 260) * np.exp(-T(.30) * 26) * 9 + np.sin(2 * np.pi * (64 + 70 * np.exp(-T(.30) * 60)) * T(.30)) * np.exp(-T(.30) * 22) * 2.2 + modes(.30, (940, 1730, 2650), (60, 75, 90), (.35, .3, .2))) * R.uniform(.85, 1.1)
+    ogg('cannon', np.tanh(round_off(at(1.2 + .4, *[(k * .04, shot()) for k in range(n)])) * .8))
+    ogg('cannon_end', hall(at(.5, (0, np.tanh(shot() * .8))), 1.3, .55, 1500), peak=.8)
+    # afterburners: a deep roar that tears
+    s = 5.; tear = np.maximum(loop_noise(s, band(14, 90, .3), 31), 0) ** 1.8
+    ogg('burner', loop_noise(s, band(22, 240, .7), 32) * (.55 + .7 * tear) + .5 * loop_noise(s, band(180, 1400, .8), 33) * (.35 + tear))
+    # the speed of sound: two claps, one right after the other, and thunder behind them
+    t = T(3.4); clap = lambda: lp(noise(1.1), 240) * np.exp(-T(1.1) * 9) * 10 + bp(noise(1.1), 240, 1500) * np.exp(-T(1.1) * 26) * 2
+    ogg('boom', hall(at(3.4, (0, clap()), (.13, clap() * .9), (.1, lp(noise(3.2), 120) * np.clip(T(3.2) / .1, 0, 1) * np.exp(-T(3.2) * 1.6) * 7)), 2.6, .4, 700))
+    # a round on metal, and one that goes into the ground
+    ogg('strike', at(.32, (0, bp(noise(.3), 900, 7000) * np.exp(-T(.3) * 60) * 2.2), (0, modes(.3, (610, 1190, 1930, 3120, 4400), (16, 21, 26, 36, 50), (.9, .8, .6, .4, .3)))), peak=.75)
+    ogg('impact', at(.5, (0, lp(noise(.4), 700) * np.exp(-T(.4) * 24) * 7), (.01, bp(noise(.45), 900, 4200) * np.exp(-T(.45) * 13) * .8)), peak=.75)
 
 def mission():
     # siren of the enemy base: a horn that climbs, holds and dies away, heard across a valley

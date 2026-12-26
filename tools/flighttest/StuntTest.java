@@ -1,4 +1,5 @@
 import io.github.boyutov.b2.flight.Aerobatics;
+import io.github.boyutov.b2.flight.Airframe;
 import io.github.boyutov.b2.flight.FlightModel;
 import java.util.Locale;
 import java.util.Random;
@@ -7,7 +8,7 @@ import java.util.Random;
  * Flies the tricks without the game: what thrust, nose and roll keys do, the ready-made figures of the training opponent,
  * and a pilot who moves mouse and keys at random close to the ground.
  * <pre>
- * javac -d out src/main/java/io/github/boyutov/b2/flight/{FlightModel,Vectors,Aerobatics}.java tools/flighttest/StuntTest.java
+ * javac -d out src/main/java/io/github/boyutov/b2/flight/{FlightModel,Airframe,Vectors,Aerobatics}.java tools/flighttest/StuntTest.java
  * java -cp out StuntTest
  * </pre>
  */
@@ -75,6 +76,40 @@ public class StuntTest {
 			load = Math.max(load, m.loadFactor);
 		}
 		System.out.printf(Locale.ROOT, "%-10s from %2.0f m/s: %4.1f s, height %+4.0f to %+4.0f, ends at %+4.0f with %2.0f m/s, load up to %.1f%n", figure, speed, t / 20.0, low, high, m.y - 200, m.airspeed, load);
+	}
+
+	/** One roll key for some time and then the other one at once: the aircraft must turn back, whether the wings rock or the pilot rolls the other way. */
+	static void otherWay(Airframe frame) {
+		int wrong = 0, tried = 0;
+		double widest = 0;
+		for (int first = 1; first < 40; first++) {
+			for (int second = 12; second < 24; second += 4) {
+				FlightModel m = flying(frame == Airframe.FIGHTER ? 80 : 50, 200);
+				m.frame = frame;
+				Aerobatics wish = new Aerobatics();
+				FlightModel.Controls c = new FlightModel.Controls();
+				c.gearDown = false;
+				wish.byHand(m, m.path(), SKY);
+				double least = Double.MAX_VALUE, turned = 0;
+				for (int t = 0; t < first + second; t++) {
+					c.throttle = 0.6;
+					wish.tick(m, c, t < first ? -1 : 1, false);
+					double before = bank(m);
+					m.tick(c, AIR);
+					turned += Math.IEEEremainder(bank(m) - before, 2 * Math.PI);
+					least = Math.min(least, turned);
+				}
+				tried++;
+				// a quick roll does not stop at once, but it must not go round because of the other key
+				if (turned < least + 0.02) wrong++;
+				if (first <= 4) widest = Math.max(widest, -least);
+			}
+		}
+		System.out.printf(Locale.ROOT, "%s: %d times the other roll key at once, %d times the wrong way, a short touch banks up to %.0f degrees%n", frame == Airframe.FIGHTER ? "fighter" : "bomber", tried, wrong, Math.toDegrees(widest));
+	}
+
+	static double bank(FlightModel m) {
+		return Math.atan2(-m.axis(0)[1], m.axis(1)[1]);
 	}
 
 	/** Rolls broken off at every moment, as the wheels or the ground do it. The next figure must know nothing of them. */
@@ -163,6 +198,8 @@ public class StuntTest {
 		System.out.println("== figures of the training opponent");
 		for (Aerobatics.Figure f : Aerobatics.Figure.values()) for (double speed : new double[] {32, 45, 60}) figure(f, speed);
 		brokenOff();
+		otherWay(Airframe.BOMBER);
+		otherWay(Airframe.FIGHTER);
 		System.out.println("== close to the ground");
 		for (double hills : new double[] {0, 14, 30}) wild(hills, 500);
 	}

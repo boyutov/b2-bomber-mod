@@ -26,13 +26,14 @@ public final class BasePlan {
 	static final int MIDDLE = 26;
 
 	public enum Kind {
-		TANK(1), RADAR(1), DEPOT(1), HANGAR(2), STAFF(2), GUN(1);
+		TANK(1, 14), RADAR(1, 14), DEPOT(1, 28), HANGAR(2, 45), STAFF(2, 45), GUN(1, 10);
 
-		/** Bombs it takes. */
-		final int tough;
+		/** Bombs it takes, or rounds of a cannon. */
+		final int tough, thick;
 
-		Kind(int tough) {
+		Kind(int tough, int thick) {
 			this.tough = tough;
+			this.thick = thick;
 		}
 	}
 

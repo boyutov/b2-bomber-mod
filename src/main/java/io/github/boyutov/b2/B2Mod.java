@@ -1,6 +1,7 @@
 package io.github.boyutov.b2;
 
 import io.github.boyutov.b2.entity.B2Entity;
+import io.github.boyutov.b2.entity.Cannon;
 import io.github.boyutov.b2.net.Net;
 import io.github.boyutov.b2.world.Blasts;
 import io.github.boyutov.b2.world.Mission;
@@ -28,11 +29,13 @@ public final class B2Mod implements ModInitializer {
 		Net.init();
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			Blasts.tick();
+			Cannon.tick();
 			RunwayBuilder.tick();
 			Mission.tick();
 		});
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
 			Blasts.clear();
+			Cannon.clear();
 			RunwayBuilder.clear();
 			Mission.clear();
 		});

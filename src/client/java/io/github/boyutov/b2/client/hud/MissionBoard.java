@@ -83,7 +83,8 @@ final class MissionBoard {
 			y += 8;
 		}
 		Draw.symbol(g, Draw.PLANE, x + 3, y + 2.5F, 8, 0, m.hunters() > 0 ? Draw.RED : Draw.DIM);
-		Draw.text(g, Component.translatable("b2.mission.fighters", m.hunters(), m.down(), m.fighters()), x + 10, y, 0.7F, 0, m.hunters() > 0 ? Draw.WHITE : Draw.DIM);
+		boolean waiting = m.hunters() == 0 && m.guards() > 0;
+		Draw.text(g, Component.translatable(waiting ? "b2.mission.guards" : "b2.mission.fighters", waiting ? m.guards() : m.hunters(), m.down(), m.fighters()), x + 10, y, 0.7F, 0, m.hunters() > 0 ? Draw.WHITE : Draw.DIM);
 	}
 
 	private static String clock(int seconds) {

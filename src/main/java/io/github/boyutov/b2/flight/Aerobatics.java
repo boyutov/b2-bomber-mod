@@ -28,8 +28,10 @@ public final class Aerobatics {
 	private static final double MARGIN = 12;
 	/** Land that has not arrived yet is taken to be this much higher than the land below the aircraft. */
 	private static final double HILL = 15;
-	/** Speed at which the figures look best, the pull of a barrel roll and its speed. */
-	private static final double SPEED = 47, BARREL = 12, ROLL = 2.3;
+	/** Bank to each side when the wings rock. */
+	private static final double ROCK = 0.68;
+	/** The pull of a barrel roll. */
+	private static final double BARREL = 12;
 
 	public Mode mode = Mode.OFF;
 	public Figure figure;
@@ -55,6 +57,12 @@ public final class Aerobatics {
 	/** Where a roll will come to rest after the key was let go, and how far the key has turned the aircraft. */
 	private double resting, swept;
 	private boolean rollKey;
+	/** The last roll key, ticks since it was let go or for which it is held, and how often the other one has followed at once. */
+	private double lastKey;
+	private int idle, held, swings;
+	/** Rocking the wings: the side of the present swing, or 0, and how many are still to come. */
+	private double swing;
+	private int more;
 
 	// ---- the running figure
 	private double[] ahead = {0, 0, 1};
@@ -81,7 +89,8 @@ public final class Aerobatics {
 		head = square(top, aim);
 		up = square(f.axis(1), aim);
 		rolling = steered = lean = resting = swept = 0;
-		steady = 0;
+		steady = swings = more = 0;
+		lastKey = swing = 0;
 		pulling = falling = snap = caught = rollKey = false;
 		upright = true;
 	}
@@ -118,8 +127,8 @@ public final class Aerobatics {
 
 	private void hand(FlightModel f, FlightModel.Controls c, double roll, boolean pull) {
 		// no more speed than a round loop needs, least of all on the way down
-		c.throttle = Math.min(c.throttle, FlightModel.clamp((63 - f.airspeed + 17 * path[1]) / 13, 0, 1));
-		c.brake |= f.airspeed > 47 && path[1] < -0.3;
+		c.throttle = Math.min(c.throttle, FlightModel.clamp((f.frame.handSpeed - f.airspeed + 17 * path[1]) / 13, 0, 1));
+		c.brake |= f.airspeed > f.frame.figureSpeed && path[1] < -0.3;
 		steered *= 0.88;
 		steady++;
 
@@ -144,7 +153,7 @@ public final class Aerobatics {
 		if (lead > VIEW) carry(towards(aim, path, Math.min(lead - VIEW, Math.toRadians(8))));
 		// without speed the nose falls, whatever the pilot wants; with new speed the aircraft catches itself
 		boolean fell = falling;
-		falling = f.airspeed < (falling ? 31 : 17);
+		falling = f.airspeed < f.frame.stall * (falling ? 1.24 : 0.68);
 		caught = !falling && (fell || caught && Math.abs(aim[1]) > 0.02 && !pull);
 		if (falling || caught) {
 			carry(towards(aim, unit(plus(level(f, path), SKY, falling ? -0.55 : 0)), Math.toRadians(2.4)));
@@ -153,13 +162,27 @@ public final class Aerobatics {
 
 		// ---- the bank: the roll keys turn the aircraft for as long as they are held
 		boolean flat = Math.abs(aim[1]) < 0.7;
-		if (roll != 0) {
-			rolling = FlightModel.approach(rolling, roll * ROLL, 9 * DT);
+		double stop = lean + rolling * Math.abs(rolling) / (16 / 9.0 * f.frame.handSpool);
+		// whoever has already rolled beyond the back and presses the other key wants to roll back
+		rock(roll, flat && (swing != 0 || (Math.rint(stop / (4 * QUARTER)) * 4 * QUARTER + roll * ROCK - lean) * roll > 0));
+		if (swing != 0) {
+			double base = Math.rint(lean / (4 * QUARTER)) * 4 * QUARTER, off = base + swing * ROCK - lean;
+			rolling = FlightModel.approach(rolling, Math.copySign(Math.min(f.frame.handRoll, Math.sqrt(11 / 9.0 * f.frame.handSpool * Math.abs(off))), off), f.frame.handSpool * DT);
+			lean += rolling * DT;
+			resting = base;
+			steered = swept = 0;
+			if (off * swing < 0.3 * ROCK && more > 0) {
+				more--;
+				swing = -swing;
+			} else if (off * swing < 0.1 * ROCK && roll == 0) {
+				swing = 0;
+			}
+		} else if (roll != 0) {
+			rolling = FlightModel.approach(rolling, roll * f.frame.handRoll, f.frame.handSpool * DT);
 			lean += rolling * DT;
 			swept = rollKey ? swept + Math.abs(rolling) * DT : 0;
 			steered = 0;
 		} else {
-			double stop = lean + rolling * Math.abs(rolling) / 16;
 			if (rollKey) resting = flat ? rest(stop, rolling >= 0, swept > 5) : stop;
 			// the hand on the mouse wants to fly on normally: roll upright
 			if (steered > Math.toRadians(5)) resting = Math.rint(stop / (4 * QUARTER)) * 4 * QUARTER;
@@ -169,11 +192,11 @@ public final class Aerobatics {
 				lean = resting = Math.IEEEremainder(resting, 4 * QUARTER);
 				if (Math.abs(lean) < 0.01) lean = resting = 0;
 			} else {
-				rolling = FlightModel.approach(rolling, Math.copySign(Math.min(ROLL, Math.sqrt(11 * Math.abs(off))), off), 9 * DT);
+				rolling = FlightModel.approach(rolling, Math.copySign(Math.min(f.frame.handRoll, Math.sqrt(11 / 9.0 * f.frame.handSpool * Math.abs(off))), off), f.frame.handSpool * DT);
 				lean += rolling * DT;
 			}
 		}
-		rollKey = roll != 0;
+		rollKey = roll != 0 && swing == 0;
 
 		// ---- the horizon in the eyes of the pilot
 		double tilt = bank(aim, head);
@@ -207,6 +230,30 @@ public final class Aerobatics {
 		up = turned(head, aim, lean + into);
 	}
 
+	/** One roll key right after the other, more than once or not: every touch is a swing of the wings to its side, and afterwards they are level again. */
+	private void rock(double roll, boolean may) {
+		if (roll == 0) {
+			held = 0;
+			if (++idle > 12 && swing == 0) lastKey = swings = 0;
+			return;
+		}
+		if (roll == -lastKey && idle <= 12 && may) {
+			swings++;
+			held = 0;
+			if (swing == 0) swing = roll;
+			else if (more < 4) more++;
+		}
+		lastKey = roll;
+		idle = 0;
+		// whoever holds the key wants to roll
+		if (++held > 13 && more == 0) swing = 0;
+	}
+
+	/** How often the roll keys have taken turns by now. */
+	public int swings() {
+		return mode == Mode.BY_HAND ? swings : 0;
+	}
+
 	/** The way ahead without its height; from straight up over the belly, from straight down towards the roof. */
 	private static double[] level(FlightModel f, double[] way) {
 		if (Math.abs(way[1]) < 0.94) return unit(new double[] {way[0], 0, way[2]});
@@ -225,7 +272,7 @@ public final class Aerobatics {
 
 	/** Whether the aircraft and the view are back in the range of normal flight. */
 	public boolean ordinary(FlightModel f) {
-		return mode == Mode.BY_HAND && !pulling && !falling && !caught && lean == 0 && rolling == 0 && Math.abs(aim[1]) < 0.53 && Math.abs(bank(aim, head)) < 0.03
+		return mode == Mode.BY_HAND && !pulling && !falling && !caught && swing == 0 && lean == 0 && rolling == 0 && Math.abs(aim[1]) < 0.53 && Math.abs(bank(aim, head)) < 0.03
 				&& Math.abs(path[1]) < 0.57 && Math.abs(bank(path, f.axis(1))) < 0.9 && Math.abs(f.loadFactor - 1) < 0.9;
 	}
 
@@ -279,16 +326,16 @@ public final class Aerobatics {
 
 	/** One turn about the nose while the path winds once around a straight line, like on the inside of a barrel. */
 	private void barrel(FlightModel f, FlightModel.Controls c) {
-		double left = whole - done;
-		rolling = Math.min(FlightModel.approach(rolling, ROLL, 9 * DT), Math.sqrt(2 * 7 * Math.max(0, left)) + 0.05);
+		double left = whole - done, fastest = f.frame.handRoll;
+		rolling = Math.min(FlightModel.approach(rolling, fastest, f.frame.handSpool * DT), Math.sqrt(2 * 7 * Math.max(0, left)) + 0.05);
 		done = Math.min(whole, done + rolling * DT);
 		double[] line = unit(plus(ahead, SKY, 0.035)), wing = cross(line, square(SKY, line)), roof = cross(wing, line);
-		double turn = 2 * Math.PI * done / whole, v = Math.max(30, f.airspeed), r = BARREL / ROLL, g = BARREL / FlightModel.STUNT_GAIN;
+		double turn = 2 * Math.PI * done / whole, v = Math.max(30, f.airspeed), r = BARREL / fastest, g = BARREL / f.frame.stuntGain;
 		double[] wish = plus(plus(new double[] {line[0] * v, line[1] * v, line[2] * v}, wing, side() * (r * (1 - Math.cos(turn)) + g * Math.sin(turn))), roof, r * Math.sin(turn) + g * Math.cos(turn));
 		aim = unit(left > 0 ? wish : line);
 		up = square(turned(roof, line, side() * (angle + done)), aim);
 		c.rolling = left > 0 ? side() * rolling : 0;
-		c.throttle = hold(f, SPEED + 1);
+		c.throttle = hold(f, f.frame.figureSpeed + 1);
 		if (left <= 0 && Math.abs(bank(path, f.axis(1))) < Math.toRadians(6) && ++calm > 3 || ticks > 160) over(f);
 	}
 
@@ -297,8 +344,8 @@ public final class Aerobatics {
 		angle += FlightModel.wrap(now - angle);
 		double v = f.airspeed, half = Math.PI / 2;
 		// tighter and slower on the way down, so that a loop ends above the place where it began
-		double lead = FlightModel.clamp(v / (angle < Math.PI ? 58 : 42) / FlightModel.STUNT_GAIN, 0.25, LEAD);
-		c.throttle = angle < 1.9 ? 1 : angle < 5.6 ? hold(f, SPEED - 6) : hold(f, SPEED + 3);
+		double lead = FlightModel.clamp(v / (angle < Math.PI ? 58 : 42) / f.frame.stuntGain, 0.25, LEAD);
+		c.throttle = angle < 1.9 ? 1 : angle < 5.6 ? hold(f, f.frame.figureSpeed - 6) : hold(f, f.frame.figureSpeed + 3);
 		c.brake = v > 43 && angle > 2.8 && angle < 5.6;
 		if (phase == 0) {
 			// a figure needs speed
@@ -404,8 +451,8 @@ public final class Aerobatics {
 		aim = towards(path, goal, LEAD);
 		if (below && angle(path, goal) < 1.2) below = false;
 		up = head = below ? square(goal, aim) : Math.abs(aim[1]) < 0.96 ? square(SKY, aim) : square(f.axis(1), aim);
-		c.throttle = path[1] < -0.3 ? 0.1 : hold(f, SPEED);
-		c.brake = f.airspeed > 52 && path[1] < 0;
+		c.throttle = path[1] < -0.3 ? 0.1 : hold(f, f.frame.figureSpeed);
+		c.brake = f.airspeed > f.frame.figureSpeed + 5 && path[1] < 0;
 		if (angle(path, goal) < Math.toRadians(6) && Math.abs(bank(path, f.axis(1))) < Math.toRadians(8) || ticks > 220) {
 			if (rise > 0.2) {
 				// away from the ground: nose down again
@@ -415,6 +462,45 @@ public final class Aerobatics {
 			if (next != null) begin(f, next);
 			else over(f);
 		}
+	}
+
+	// ---- a clean turn, for aircraft that need no limits in normal flight either ------------------------------------------------
+
+	/** How far the aim may run ahead, and how much of a small error to the side is turned into bank; the rudders do the rest. */
+	private static final double AHEAD = Math.toRadians(38), LEAN = 1.2;
+	/** Seconds by which the end of a turn is seen coming, because the pull does not stop at once. */
+	private static final double FORESIGHT = 0.24;
+
+	/** Fills in the controls so that the path bends towards a direction, on the level way round, with the bank and the pull of a clean turn. */
+	public static void turn(FlightModel f, FlightModel.Controls c, double[] wish) {
+		double[] path = f.path(), side = Math.abs(path[1]) > 0.985 ? square(f.axis(0), path) : unit(cross(path, SKY)), top = cross(side, path);
+		double v = Math.max(20, f.airspeed), climb = Math.asin(FlightModel.clamp(path[1], -1, 1)), flat = Math.cos(climb);
+		double[] ahead = unit(new double[] {path[0], 0, path[2]});
+		double right = Math.hypot(wish[0], wish[2]) < 0.06 ? 0 : flat * Math.atan2(dot(wish, side), wish[0] * ahead[0] + wish[2] * ahead[2]), up = Math.asin(FlightModel.clamp(wish[1], -1, 1)) - climb;
+
+		// the path goes on bending for a moment
+		double weight = FlightModel.G * flat;
+		double[] pull = f.axis(1);
+		right -= FORESIGHT * f.loadFactor * FlightModel.G * dot(pull, side) / v;
+		up -= FORESIGHT * (f.loadFactor * FlightModel.G * dot(pull, top) - weight) / v;
+
+		// what the turn needs to the side and upwards, as much of it as the wing can give beyond the weight
+		double gain = f.frame.stuntGain, sideways = LEAN * v * right, upwards = gain * v * FlightModel.clamp(up, -AHEAD, AHEAD), wing = FlightModel.G * Math.max(1.05, Math.min(f.frame.stuntLoad, f.mostLoad()));
+		double a = sideways * sideways + upwards * upwards, b = weight * upwards, over = weight * weight - wing * wing;
+		double share = a < 1e-6 ? 1 : Math.min(1, (-b + Math.sqrt(Math.max(0, b * b - a * over))) / a), bank = Math.atan2(share * sideways, weight + share * upwards);
+		// for something below, the nose is pushed; only if it lies to the side as well does the aircraft roll past the upright wing
+		if (weight + share * upwards < 0) bank = FlightModel.clamp(bank, -2.1, 2.1) * FlightModel.clamp(-2 * Math.abs(sideways) / upwards, 0, 1);
+
+		double m = Math.max(1e-9, Math.hypot(right, up)), lead = Math.min(m, AHEAD);
+		double[] way = unit(plus(plus(new double[] {path[0] * Math.cos(lead), path[1] * Math.cos(lead), path[2] * Math.cos(lead)}, side, Math.sin(lead) * right / m), top, Math.sin(lead) * up / m));
+		double[] roof = square(plus(new double[] {top[0] * Math.cos(bank), top[1] * Math.cos(bank), top[2] * Math.cos(bank)}, side, Math.sin(bank)), way);
+		c.free = true;
+		c.hold = false;
+		c.rolling = 0;
+		aim(c, way);
+		c.upX = roof[0];
+		c.upY = roof[1];
+		c.upZ = roof[2];
 	}
 
 	// ---- every tick ------------------------------------------------------------------------------------------------------------
@@ -436,7 +522,7 @@ public final class Aerobatics {
 			hand(f, c, roll, pull);
 			c.rolling = rolling;
 			// a quick roll winds the path a little around its line
-			if (Math.abs(rolling) > 1) aim(c, unit(plus(aim, up, BARREL * rolling * rolling / (ROLL * ROLL * FlightModel.STUNT_GAIN * Math.max(30, f.airspeed)))));
+			if (Math.abs(rolling) > 1) aim(c, unit(plus(aim, up, BARREL * rolling * rolling / (f.frame.handRoll * f.frame.handRoll * f.frame.stuntGain * Math.max(30, f.airspeed)))));
 			else aim(c, aim);
 		} else {
 			c.brake = false;
@@ -469,9 +555,6 @@ public final class Aerobatics {
 			return false;
 		}
 	};
-	/** Nose, tail, wing tips and wheels in body axes, from the centre of gravity. */
-	private static final double[][] CORNERS = {{0, 0, -10}, {0, 0, 11}, {26, 0, 8}, {-26, 0, 8}, {0, -2, 0}};
-
 	/** Whether there is enough room for a figure from here. */
 	public static boolean fits(FlightModel f, Figure figure, Ground ground) {
 		Aerobatics a = new Aerobatics();
@@ -511,6 +594,33 @@ public final class Aerobatics {
 		return true;
 	}
 
+	/**
+	 * The same for an aircraft that is steered normally and may go as low as it likes: only when the land is straight ahead, and nothing but
+	 * pulling up at once can help.
+	 *
+	 * @return whether this object leads it back to level flight now
+	 */
+	public boolean rescue(FlightModel f, Ground ground) {
+		boolean danger = false;
+		for (double t = 0.2; t < 3.6 && !danger; t += 0.2) {
+			double height = ground.height(f.x + f.vx * t, f.z + f.vz * t);
+			danger = height != FlightModel.Terrain.NONE && f.y + f.vy * t < height + 3;
+		}
+		if (!danger) return false;
+		double margin = 2.5 + 0.06 * Math.max(0, -f.vy), best = Double.NEGATIVE_INFINITY;
+		int way = 0;
+		for (int i = 0; i < 2; i++) {
+			double clear = clearance(f, i == 1 ? 0.75 : 0.1, false, ground);
+			if (clear > margin) return false;
+			if (clear > best) {
+				best = clear;
+				way = i;
+			}
+		}
+		level(f, way == 1 ? 0.75 : 0.1);
+		return true;
+	}
+
 	/** Smallest distance to the ground during the rest of the present figure. */
 	private double ahead(FlightModel f, Ground ground) {
 		Aerobatics a = new Aerobatics();
@@ -544,7 +654,7 @@ public final class Aerobatics {
 			f.tick(c, NOTHING);
 			if (i % 3 != 0) continue;
 			double[] right = f.axis(0), roof = f.axis(1), nose = f.axis(2);
-			for (double[] p : CORNERS) {
+			for (double[] p : f.frame.corners) {
 				double x = f.x + right[0] * p[0] + roof[0] * p[1] - nose[0] * p[2], y = f.y + right[1] * p[0] + roof[1] * p[1] - nose[1] * p[2], z = f.z + right[2] * p[0] + roof[2] * p[1] - nose[2] * p[2];
 				double height = ground.height(x, z);
 				least = Math.min(least, y - (height == FlightModel.Terrain.NONE ? unknown : height));

@@ -98,7 +98,7 @@ public final class Trails {
 	}
 
 	public static void render(WorldRenderContext context) {
-		if (ALL.isEmpty() && FLASHES.isEmpty()) return;
+		if (ALL.isEmpty() && FLASHES.isEmpty() && !Shots.any()) return;
 		Vec3 camera = context.worldState().cameraRenderState.pos;
 		Quaternionf facing = new Quaternionf(context.worldState().cameraRenderState.orientation);
 		float partial = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
@@ -109,6 +109,7 @@ public final class Trails {
 			List<Node> nodes = List.copyOf(r.nodes);
 			context.commandQueue().order(B2Renderer.RIBBONS).submitCustomGeometry(stack, RenderTypes.entityTranslucentEmissive(TRAIL), (pose, out) -> ribbon(pose, out, r, nodes, camera, partial, white));
 		}
+		if (Shots.any()) context.commandQueue().order(B2Renderer.FLASHES).submitCustomGeometry(stack, RenderTypes.eyes(B2Renderer.FLARE), (pose, out) -> Shots.draw(pose, out, camera, facing, partial));
 		if (FLASHES.isEmpty()) return;
 		List<Flash> flashes = List.copyOf(FLASHES);
 		context.commandQueue().order(B2Renderer.FLASHES).submitCustomGeometry(stack, RenderTypes.eyes(B2Renderer.FLARE), (pose, out) -> {

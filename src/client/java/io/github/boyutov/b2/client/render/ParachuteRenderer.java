@@ -12,6 +12,7 @@ import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
@@ -40,6 +41,11 @@ public final class ParachuteRenderer extends EntityRenderer<ParachuteEntity, Par
 	}
 
 	@Override
+	protected int getSkyLightLevel(ParachuteEntity e, BlockPos at) {
+		return B2Renderer.sky(e, at, super.getSkyLightLevel(e, at));
+	}
+
+	@Override
 	public void extractRenderState(ParachuteEntity e, State s, float partial) {
 		super.extractRenderState(e, s, partial);
 		s.canopy = Mth.lerp(partial, e.canopyOld, e.canopy);
@@ -55,8 +61,13 @@ public final class ParachuteRenderer extends EntityRenderer<ParachuteEntity, Par
 		stack.mulPose(Axis.YP.rotationDegrees(-s.yaw));
 		stack.mulPose(Axis.ZP.rotationDegrees(s.sway));
 		stack.mulPose(Axis.XP.rotationDegrees(-7));
-		float open = s.canopy, radius = 0.5F + 3.6F * open, height = 7.2F - 1.2F * open, rise = 1.4F + 1.2F * open;
-		int light = s.lightCoords;
+		float open = s.canopy;
+		dome(stack, out, 0.5F + 3.6F * open, 7.2F - 1.2F * open, 1.4F + 1.2F * open, 0.22F, s.lightCoords);
+		stack.popPose();
+	}
+
+	/** A dome of coloured cloth over the origin, with its lines. @param height of its edge, @param rise from the edge to the top, @param hands half of the distance between the two bundles of lines */
+	static void dome(PoseStack stack, SubmitNodeCollector out, float radius, float height, float rise, float hands, int light) {
 		out.submitCustomGeometry(stack, RenderTypes.entityCutoutNoCull(CLOTH), (pose, buffer) -> {
 			for (int g = 0; g < GORES; g++) {
 				int colour = g % 2 == 0 ? 0xFFF26A1B : 0xFFF3EFE6;
@@ -67,11 +78,10 @@ public final class ParachuteRenderer extends EntityRenderer<ParachuteEntity, Par
 					point(pose, buffer, g + 1, r, radius, height, rise, colour, light);
 				}
 				// suspension lines
-				float a = Mth.TWO_PI * g / GORES, x = Mth.cos(a) * radius, z = Mth.sin(a) * radius, w = 0.018F, sx = (g < GORES / 2 ? 1 : -1) * 0.22F;
+				float a = Mth.TWO_PI * g / GORES, x = Mth.cos(a) * radius, z = Mth.sin(a) * radius, w = 0.018F, sx = (g < GORES / 2 ? 1 : -1) * hands;
 				line(pose, buffer, x, height, z, sx, 0, w, light);
 			}
 		});
-		stack.popPose();
 	}
 
 	private static void point(PoseStack.Pose pose, VertexConsumer out, int gore, int ring, float radius, float height, float rise, int colour, int light) {

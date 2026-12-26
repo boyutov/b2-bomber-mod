@@ -2,6 +2,8 @@ package io.github.boyutov.b2.client.hud;
 
 import io.github.boyutov.b2.B2Mod;
 import io.github.boyutov.b2.B2Registry;
+import io.github.boyutov.b2.client.Cruise;
+import io.github.boyutov.b2.client.Gun;
 import io.github.boyutov.b2.client.Keys;
 import io.github.boyutov.b2.client.PilotController;
 import io.github.boyutov.b2.client.Sight;
@@ -10,11 +12,11 @@ import io.github.boyutov.b2.client.Threats;
 import io.github.boyutov.b2.client.audio.Voice;
 import io.github.boyutov.b2.entity.B2Entity;
 import io.github.boyutov.b2.entity.RocketEntity;
-import io.github.boyutov.b2.flight.FlightModel;
 import io.github.boyutov.b2.net.RadarPayload;
 import io.github.boyutov.b2.world.Runway;
 import java.util.List;
 import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -73,13 +75,14 @@ public final class Hud {
 			ladder(g, a, speed, v, ground, partial);
 		}
 		marks(g, a, partial, w, h);
+		if (pilot && !sight) gun(g, a, partial, w, h);
 		tapes(g, a, v, speed, w, h);
 		float radius = Math.min(46, h * 0.19F);
 		RadarScope.draw(g, a, 9 + radius, h - 9 - radius, radius, partial);
 		status(g, a, w, h, pilot);
 		if (pilot && !Stunts.active()) landing(g, a, w, h, v, ground);
 		if (pilot && !sight) stunts(g, a, w, h, partial);
-		if (help > 0 && !sight) help(g, w);
+		if (help > 0 && !sight) help(g, a);
 		MissionBoard.render(g, a, w, h);
 		messages(g, a, w, h, ground);
 	}
@@ -89,7 +92,9 @@ public final class Hud {
 	private static void ladder(GuiGraphics g, B2Entity a, double speed, Vec3 v, boolean ground, float partial) {
 		Vec3 middle = a.toWorld(0, 0, 0, partial), nose = a.toWorld(0, 0, -10, partial).subtract(middle).normalize();
 		if (Minecraft.getInstance().options.getCameraType().isFirstPerson()) rungs(g, nose, a.toWorld(0, 10, 0, partial).subtract(middle).normalize(), a.has(B2Entity.STUNT));
-		float[] n = Draw.direction(g, nose);
+		// the cross of the cannon says the same as these, and the target has to stay visible
+		Vec3 cross = a.isLocalPilot() && Gun.chosen(a) ? Gun.cross(a, partial) : null;
+		float[] n = cross != null ? null : Draw.direction(g, nose), c = cross == null ? null : Draw.project(g, cross);
 		if (n != null) Draw.symbol(g, Draw.NOSE, n[0], n[1], 22, 0, Draw.GREEN);
 		if (speed > 8 && !ground) {
 			float[] path = Draw.direction(g, v);
@@ -97,7 +102,7 @@ public final class Hud {
 		}
 		if (a.isLocalPilot() && (!Stunts.active() || Stunts.steering())) {
 			float[] aim = Draw.direction(g, PilotController.aim());
-			if (aim != null) Draw.symbol(g, Draw.AIM, aim[0], aim[1], 19, 0, 0xD0FFFFFF);
+			if (aim != null && (c == null || Math.hypot(aim[0] - c[0], aim[1] - c[1]) > 9)) Draw.symbol(g, Draw.AIM, aim[0], aim[1], 19, 0, 0xD0FFFFFF);
 		}
 	}
 
@@ -162,7 +167,7 @@ public final class Hud {
 	/** Target, impact point of the bombs. */
 	private static void marks(GuiGraphics g, B2Entity a, float partial, int w, int h) {
 		boolean first = Minecraft.getInstance().options.getCameraType().isFirstPerson() && !Sight.active();
-		if (Sight.impact != null && a.bay > 0.5F && !first) {
+		if (Sight.impact != null && a.bay > 0.5F && (!first || !a.hasBay())) {
 			float[] p = Draw.project(g, Sight.impact);
 			if (p != null) {
 				Draw.symbol(g, Draw.PIP, p[0], p[1], 24, 0, Draw.AMBER);
@@ -176,7 +181,7 @@ public final class Hud {
 				float[] p = Draw.project(g, Sight.middle(c, partial));
 				if (p == null) continue;
 				boolean aircraft = c.flies();
-				Draw.symbol(g, aircraft ? Draw.PLANE : c.kind() == RadarPayload.PLAYER ? Draw.SQUARE : Draw.TRIANGLE, p[0], p[1], aircraft ? 11 : 7, 0, c.kind() == RadarPayload.AIRCRAFT ? Draw.AMBER : c.kind() == RadarPayload.PLAYER ? 0xFF6FD6FF : Draw.RED);
+				Draw.symbol(g, c.kind() == RadarPayload.AIRCRAFT ? Draw.PLANE : aircraft ? Draw.JET : c.kind() == RadarPayload.PLAYER ? Draw.SQUARE : Draw.TRIANGLE, p[0], p[1], aircraft ? 11 : 7, 0, aircraft && c.kind() != RadarPayload.FIGHTER ? Draw.AMBER : c.kind() == RadarPayload.PLAYER ? 0xFF6FD6FF : Draw.RED);
 			}
 		}
 		if (!Sight.active()) {
@@ -186,9 +191,11 @@ public final class Hud {
 				Vec3 at = Sight.middle(c, partial);
 				float[] p = Draw.project(g, at);
 				if (p == null) continue;
-				int colour = c.kind() == RadarPayload.FIGHTER ? Draw.alpha(Draw.RED, 0.9F) : Draw.alpha(Draw.WHITE, 0.75F);
-				Draw.symbol(g, Draw.BOX, p[0], p[1], 17, 0, colour);
-				Draw.text(g, Component.translatable("b2.hud.metres", (int) at.distanceTo(a.position())), p[0], p[1] + 10, 0.6F, 1, colour);
+				double distance = at.distanceTo(a.position());
+				float far = Mth.clamp((float) Math.sqrt(300 / Math.max(1, distance)), 0.5F, 1), size = frame(a, c.id(), at, 17 * far);
+				int colour = c.kind() == RadarPayload.FIGHTER ? Draw.alpha(Draw.RED, 0.9F * Math.max(0.7F, far)) : Draw.alpha(Draw.WHITE, 0.75F * Math.max(0.7F, far));
+				Draw.symbol(g, Draw.BOX, p[0], p[1], size, 0, colour);
+				Draw.text(g, Draw.distance(distance), p[0], p[1] + size * 0.5F + 2, 0.6F, 1, colour);
 			}
 		}
 		MissionBoard.marks(g, a, partial, w, h);
@@ -201,13 +208,36 @@ public final class Hud {
 		boolean onScreen = p != null && p[0] > 12 && p[0] < w - 12 && p[1] > 12 && p[1] < h - 12;
 		if (onScreen) {
 			boolean blink = ready && System.currentTimeMillis() % 300 < 150;
-			Draw.symbol(g, Draw.BOX, p[0], p[1], blink ? 29 : 25, 0, colour);
-			if (ready) Draw.symbol(g, Draw.DIAMOND, p[0], p[1], 19, 0, colour);
-			Draw.text(g, Component.translatable("b2.hud.metres", distance), p[0], p[1] + 14, 0.75F, 1, colour);
-			if (plane && a.isLocalPilot() && ready) Draw.text(g, Component.translatable("b2.hud.fire", Keys.ROCKET.getTranslatedKeyMessage()), p[0], p[1] + 22, 0.85F, 1, blink ? Draw.WHITE : Draw.RED);
+			float size = plane && !Sight.active() ? frame(a, Sight.lockedId(), target, 25) : 25;
+			Draw.symbol(g, Draw.BOX, p[0], p[1], blink ? size + 4 : size, 0, colour);
+			if (ready && size < 34) Draw.symbol(g, Draw.DIAMOND, p[0], p[1], 19, 0, colour);
+			Draw.text(g, Draw.distance(distance), p[0], p[1] + size / 2 + 2, 0.75F, 1, colour);
+			if (plane && a.isLocalPilot() && ready) Draw.text(g, Component.translatable("b2.hud.fire", Keys.ROCKET.getTranslatedKeyMessage()), p[0], p[1] + size / 2 + 10, 0.85F, 1, blink ? Draw.WHITE : Draw.RED);
 		} else {
 			arrow(g, target, p == null, w, h, 1, 20, distance, colour);
 		}
+	}
+
+	/** Size of a box that goes around an aircraft and does not cover it. */
+	private static float frame(B2Entity a, int id, Vec3 at, float least) {
+		if (!(a.level().getEntity(id) instanceof B2Entity other)) return least;
+		double distance = Math.max(20, at.distanceTo(Minecraft.getInstance().gameRenderer.getMainCamera().position())), k = Minecraft.getInstance().getWindow().getGuiScaledHeight() / 2.0 / Math.tan(Math.toRadians(Draw.fov) / 2);
+		return Mth.clamp((float) (56 * other.size() / distance * k * 1.25), least, 52);
+	}
+
+	/** The sight of the cannon: where the rounds go, where to aim for a moving target, and a mark for every hit. */
+	private static void gun(GuiGraphics g, B2Entity a, float partial, int w, int h) {
+		if (!Gun.chosen(a) || a.has(B2Entity.GROUND)) return;
+		Vec3 cross = Gun.cross(a, partial), lead = Gun.lead(a, partial);
+		float[] c = cross == null ? null : Draw.project(g, cross), l = lead == null ? null : Draw.project(g, lead);
+		boolean blink = System.currentTimeMillis() % 200 < 100;
+		int colour = a.rounds() == 0 ? Draw.DIM : Gun.onTarget ? Draw.RED : Draw.GREEN;
+		if (l != null) Draw.symbol(g, Draw.LEAD, l[0], l[1], Gun.onTarget && blink ? 34 : 30, 0, Gun.onTarget ? Draw.RED : Draw.AMBER);
+		if (c == null) return;
+		Draw.symbol(g, Draw.GUN, c[0], c[1], 24, 0, colour);
+		if (a.rounds() < 50) Draw.text(g, String.valueOf(a.rounds()), c[0] + 12, c[1] + 6, 0.65F, 0, a.rounds() == 0 ? Draw.RED : Draw.AMBER);
+		float hit = Gun.struckFresh(partial);
+		if (hit > 0) Draw.symbol(g, Draw.HIT, c[0], c[1], (Gun.lastHit() ? 54 : 44) - 6 * hit, 0, Draw.alpha(Gun.lastHit() ? Draw.RED : Draw.WHITE, hit));
 	}
 
 	/** An arrow near the edge of the screen that shows where to look. */
@@ -217,7 +247,7 @@ public final class Hud {
 		float dx = q == null ? 0 : (q[0] - w / 2F) * (behind ? -1 : 1), dy = q == null ? 1 : (q[1] - h / 2F) * (behind ? -1 : 1), k = Math.min(w * 0.36F * reach / Math.max(1, Math.abs(dx)), h * 0.33F * reach / Math.max(1, Math.abs(dy)));
 		float x = w / 2F + dx * k, y = h / 2F + dy * k;
 		Draw.symbol(g, Draw.ARROW, x, y, size, (float) (Mth.atan2(dy, dx) * Mth.RAD_TO_DEG) + 90, colour);
-		Draw.text(g, Component.translatable("b2.hud.metres", distance), x, y + 9, 0.7F, 1, colour);
+		Draw.text(g, Draw.distance(distance), x, y + 9, 0.7F, 1, colour);
 	}
 
 	/** Rockets that are after us: where they are, how far away, and a red glow at the edges of the screen. */
@@ -259,11 +289,14 @@ public final class Hud {
 
 	private static void tapes(GuiGraphics g, B2Entity a, Vec3 v, double speed, int w, int h) {
 		float cy = h / 2F, off = Math.min(112, w * 0.235F);
-		boolean slow = !a.has(B2Entity.GROUND) && speed < 28.5;
+		boolean slow = !a.has(B2Entity.GROUND) && speed < a.flight.frame.stall * 1.14, nimble = a.flight.frame.nimble();
 		// speed and thrust on the left
 		float x = w / 2F - off;
 		Draw.text(g, String.valueOf(Math.round(speed * 3.6)), x, cy - 6, 1.35F, 2, slow ? Draw.RED : Draw.GREEN);
 		Draw.text(g, Component.translatable("b2.hud.kmh"), x, cy + 6, 0.6F, 2, Draw.DIM);
+		// everything here flies at a quarter of its real speed, so sound does too
+		if (nimble && speed > 20) Draw.text(g, Component.translatable("b2.hud.mach", String.format("%.2f", speed / 85)), x, cy + 13, 0.75F, 2, speed > 85 ? Draw.AMBER : Draw.GREEN);
+		if (a.isLocalPilot() && Cruise.active()) Draw.text(g, Component.translatable(Cruise.beside() ? "b2.hud.beside" : "b2.hud.holding"), x, cy + (nimble ? 21 : 13), 0.75F, 2, Draw.WHITE);
 		float bar = 46, throttle = a.isLocalPilot() ? PilotController.throttle : a.power();
 		int bx = Math.round(x + 5), by = Math.round(cy - bar / 2);
 		g.fill(bx - 1, by - 1, bx + 5, by + (int) bar + 1, 0x70000000);
@@ -278,7 +311,7 @@ public final class Hud {
 		Draw.text(g, Component.translatable("b2.hud.height"), x, cy + 6, 0.6F, 0, Draw.DIM);
 		Draw.text(g, Component.translatable("b2.hud.above", above), x, cy + 13, 0.75F, 0, above < 25 && !a.has(B2Entity.GROUND) ? Draw.AMBER : Draw.GREEN);
 		if (Math.abs(v.y) > 0.6) Draw.text(g, (v.y > 0 ? "+" : "") + Math.round(v.y), x, cy - 16, 0.75F, 0, v.y < -9 ? Draw.AMBER : Draw.DIM);
-		if (a.load() > 1.3F) Draw.text(g, String.format("%.1f G", a.load()), w / 2F - off, cy - 16, 0.75F, 2, a.load() > 2.1F ? Draw.AMBER : Draw.DIM);
+		if (a.load() > 1.3F) Draw.text(g, String.format("%.1f G", a.load()), w / 2F - off, cy - 16, 0.75F, 2, a.load() > (nimble ? 6 : 2.1F) ? Draw.AMBER : Draw.DIM);
 		// heading along the top
 		float heading = Mth.positiveModulo(a.getYRot() + 180, 360), half = 78, y = 9;
 		g.fill((int) (w / 2F - half), 5, (int) (w / 2F + half), 20, 0x50000000);
@@ -298,6 +331,10 @@ public final class Hud {
 	private static void status(GuiGraphics g, B2Entity a, int w, int h, boolean pilot) {
 		int x0 = w - 92, y0 = h - 96;
 		g.fill(x0, y0, w - 6, h - 6, 0x66000000);
+		if (!a.hasBay()) {
+			fighter(g, a, x0, y0);
+			return;
+		}
 		float cx = x0 + 43, cy = y0 + 21, s = 2.15F;
 		// the outline in wing, engine and hull segments
 		wing(g, cx, cy, s, -1, health(a.wing(true)));
@@ -320,8 +357,46 @@ public final class Hud {
 			int bx = x0 + 4 + i * 5;
 			g.fill(bx, (int) y + 25, bx + 3, (int) y + 29, (a.stores() >> (i % 2 == 0 ? i / 2 : 8 + i / 2) & 1) != 0 ? Draw.GREEN : 0x407CFFB2);
 		}
-		stock(g, x0 + 4, y + 33, "b2.hud.rockets", a.rockets(), B2Entity.ROCKETS);
+		stock(g, x0 + 4, y + 33, "b2.hud.rockets", a.rockets(), a.maxRockets());
 		stock(g, x0 + 4, y + 42, "b2.hud.decoys", a.decoys(), B2Entity.DECOYS);
+	}
+
+	/** Rows of the outline of the fighter from the nose to the tail: half width of the hull, of the engines and of the wings or tailplanes, in pixels. */
+	private static final float[][] OUTLINE = {
+			{0.5F, 0, 0}, {0.8F, 0, 0}, {1, 0, 0}, {1.3F, 0, 0}, {1.5F, 0, 0}, {1.7F, 0, 0}, {1.8F, 0, 2}, {1.9F, 0, 2.6F}, {1.9F, 0, 3.2F}, {1.9F, 0, 3.9F}, {1.9F, 3.6F, 4.5F}, {1.9F, 3.8F, 5.2F}, {1.8F, 4, 5.9F}, {1.7F, 4, 7},
+			{1.6F, 4, 8.2F}, {1.5F, 4, 9.4F}, {1.4F, 4, 10.6F}, {1.3F, 4, 11.8F}, {1.2F, 4, 13}, {1.1F, 3.9F, 13.6F}, {1, 3.9F, 13.6F}, {1, 3.8F, 13.4F}, {1, 3.8F, 13.2F}, {1, 3.7F, 6.4F}, {1, 3.6F, 6}, {1, 3.5F, 7}, {1, 3.4F, 8}, {0.9F, 3.3F, 8}, {0.8F, 3, 7.4F}, {0.7F, 2.6F, 0}
+	};
+
+	private static void fighter(GuiGraphics g, B2Entity a, int x0, int y0) {
+		int cx = x0 + 27, top = y0 + 5, hull = health(a.hull() / 100);
+		for (int i = 0; i < OUTLINE.length; i++) {
+			float[] o = OUTLINE[i];
+			for (int s = -1; s <= 1; s += 2) {
+				boolean fire = a.has(s < 0 ? B2Entity.FIRE_LEFT : B2Entity.FIRE_RIGHT) && System.currentTimeMillis() % 260 < 130;
+				strip(g, cx, top + i, s, o[1], o[2], health(a.wing(s < 0)));
+				strip(g, cx, top + i, s, o[0], o[1], fire ? 0xFFFFB03A : health(a.engine(s < 0)));
+				strip(g, cx, top + i, s, 0, o[0], hull);
+			}
+		}
+		Draw.text(g, Math.round(a.hull()) + "%", x0 + 64, y0 + 8, 1, 1, hull);
+		boolean bombs = a.has(B2Entity.BAY);
+		Draw.text(g, Component.translatable("b2.hud.mode"), x0 + 64, y0 + 22, 0.6F, 1, Draw.DIM);
+		Draw.text(g, Component.translatable(bombs ? "b2.hud.mode_bombs" : "b2.hud.mode_cannon"), x0 + 64, y0 + 28, 0.75F, 1, bombs ? Draw.AMBER : Draw.GREEN);
+		float y = y0 + 41;
+		boolean moves = a.gear > 0 && a.gear < 1;
+		line(g, x0 + 4, y, "b2.hud.gear", a.has(B2Entity.GEAR_BROKEN) ? "b2.hud.broken" : moves ? "b2.hud.moving" : a.gear == 0 ? "b2.hud.down" : "b2.hud.up", a.has(B2Entity.GEAR_BROKEN) ? Draw.RED : moves ? Draw.AMBER : Draw.GREEN);
+		Draw.text(g, Component.translatable("b2.hud.rounds"), x0 + 4, y + 9, 0.68F, 0, Draw.DIM);
+		Draw.text(g, String.valueOf(a.rounds()), x0 + 82, y + 9, 0.75F, 2, a.rounds() == 0 ? Draw.RED : a.rounds() < 40 ? Draw.AMBER : Draw.GREEN);
+		stock(g, x0 + 4, y + 19, "b2.hud.bombs", a.bombs(), a.maxBombs());
+		stock(g, x0 + 4, y + 28, "b2.hud.rockets", a.rockets(), a.maxRockets());
+		stock(g, x0 + 4, y + 37, "b2.hud.decoys", a.decoys(), B2Entity.DECOYS);
+	}
+
+	/** A line of pixels on one side of the middle. */
+	private static void strip(GuiGraphics g, int cx, int y, int side, float from, float to, int colour) {
+		if (to <= from) return;
+		int a = Math.round(cx + side * from * 1.35F), b = Math.round(cx + side * to * 1.35F);
+		g.fill(Math.min(a, b), y, Math.max(a, b), y + 1, colour);
 	}
 
 	private static void stock(GuiGraphics g, int x, float y, String name, int left, int full) {
@@ -410,20 +485,21 @@ public final class Hud {
 		}
 		if (ground && a.isLocalPilot() && a.velocity().length() < 2 && PilotController.throttle < 0.05F) {
 			Draw.text(g, Component.translatable("b2.hud.start", Minecraft.getInstance().options.keyUp.getTranslatedKeyMessage()), w / 2F, MissionBoard.below(h * 0.60F, h), 0.85F, 1, Draw.WHITE);
-		} else if (ground && a.isLocalPilot() && a.velocity().length() > FlightModel.ROTATE_SPEED * 0.88 && PilotController.throttle > 0.5F) {
+		} else if (ground && a.isLocalPilot() && a.velocity().length() > a.flight.frame.rotate * 0.88 && PilotController.throttle > 0.5F) {
 			Draw.text(g, Component.translatable("b2.hud.rotate"), w / 2F, h * 0.62F, 1.2F, 1, System.currentTimeMillis() % 400 < 200 ? Draw.WHITE : Draw.GREEN);
 		}
 	}
 
-	private static void help(GuiGraphics g, int w) {
+	private static void help(GuiGraphics g, B2Entity a) {
 		var o = Minecraft.getInstance().options;
-		Object[][] rows = {{"steer"}, {"thrust", o.keyUp}, {"pull", o.keyDown}, {"roll", o.keyLeft, o.keyRight}, {"brake", o.keyJump}, {"gear", Keys.GEAR}, {"bay", Keys.BAY}, {"drop", o.keyAttack}, {"sight", Keys.SIGHT}, {"lock", Keys.LOCK}, {"rocket", Keys.ROCKET}, {"decoys", Keys.DECOYS}, {"look", Keys.LOOK},
+		boolean cannon = a.maxRounds() > 0;
+		Object[][] rows = {{"steer"}, {"thrust", o.keyUp}, {"keep", o.keyDown}, {"pull", o.keyUp, "+", o.keyDown}, {"roll", o.keyLeft, "/", o.keyRight}, {"brake", o.keyJump}, {"gear", Keys.GEAR}, {cannon ? "mode" : "bay", Keys.BAY}, {cannon ? "cannon" : "drop", o.keyAttack}, {"sight", Keys.SIGHT}, {"lock", Keys.LOCK}, {"rocket", Keys.ROCKET}, {"decoys", Keys.DECOYS}, {"look", Keys.LOOK},
 				{"camera", o.keyTogglePerspective}, {"eject", o.keyShift}, {"help", Keys.HELP}};
 		float x = 5, y = 5, row = 6.2F;
 		g.fill(2, 2, 126, (int) (y + rows.length * row), 0x78000000);
 		for (Object[] r : rows) {
 			StringBuilder keys = new StringBuilder();
-			for (int i = 1; i < r.length; i++) keys.append(i > 1 ? " / " : "").append(((net.minecraft.client.KeyMapping) r[i]).getTranslatedKeyMessage().getString());
+			for (int i = 1; i < r.length; i++) keys.append(r[i] instanceof KeyMapping k ? k.getTranslatedKeyMessage().getString() : " " + r[i] + " ");
 			if (r.length == 1) keys.append(Component.translatable("b2.help.mouse").getString());
 			Draw.text(g, keys.toString(), x, y, 0.55F, 0, Draw.AMBER);
 			Draw.text(g, Component.translatable("b2.help." + r[0]), x + 40, y, 0.55F, 0, Draw.WHITE);

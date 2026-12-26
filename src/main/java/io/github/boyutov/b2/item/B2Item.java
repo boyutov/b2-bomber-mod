@@ -2,10 +2,10 @@ package io.github.boyutov.b2.item;
 
 import io.github.boyutov.b2.B2Registry;
 import io.github.boyutov.b2.entity.B2Entity;
-import io.github.boyutov.b2.flight.FlightModel;
 import io.github.boyutov.b2.flight.LevelTerrain;
 import io.github.boyutov.b2.world.Runway;
 import java.util.List;
+import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
@@ -16,10 +16,16 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 
-/** Puts the aircraft on the ground, if there is room for its wings. On a runway it lines up by itself. */
+/** Puts an aircraft on the ground, if there is room for its wings. On a runway it lines up by itself. */
 public class B2Item extends Item {
-	public B2Item(Properties properties) {
+	private final Function<Level, B2Entity> factory;
+	private final String noRoom;
+
+	/** @param noRoom text for a place that is too small */
+	public B2Item(Properties properties, Function<Level, B2Entity> factory, String noRoom) {
 		super(properties);
+		this.factory = factory;
+		this.noRoom = noRoom;
 	}
 
 	@Override
@@ -43,13 +49,13 @@ public class B2Item extends Item {
 			yaw = (float) Math.toDegrees(Math.atan2(-runway.stepX(far), runway.stepZ(far)));
 			break;
 		}
-		B2Entity aircraft = new B2Entity(B2Registry.AIRCRAFT, level);
+		B2Entity aircraft = factory.apply(level);
 		aircraft.place(x, y, z, yaw);
 		LevelTerrain terrain = new LevelTerrain(level);
-		for (double[] h : FlightModel.HULL) {
+		for (double[] h : aircraft.flight.frame.hull) {
 			var p = aircraft.toWorld(h[0], h[1] - 0.3, h[2]);
 			if (terrain.solid(p.x, p.y, p.z)) {
-				player.displayClientMessage(Component.translatable("b2.message.no_room"), true);
+				player.displayClientMessage(Component.translatable(noRoom), true);
 				return InteractionResult.FAIL;
 			}
 		}

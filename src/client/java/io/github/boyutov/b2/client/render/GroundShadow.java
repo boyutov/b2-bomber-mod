@@ -5,7 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.boyutov.b2.B2Mod;
 import io.github.boyutov.b2.client.fx.Trails;
 import io.github.boyutov.b2.entity.B2Entity;
-import io.github.boyutov.b2.entity.FighterEntity;
+import io.github.boyutov.b2.entity.JetEntity;
 import io.github.boyutov.b2.flight.FlightModel;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
@@ -29,7 +29,7 @@ public final class GroundShadow {
 		Vec3 origin = new Vec3(Mth.lerp(partial, aircraft.xo, aircraft.getX()), Mth.lerp(partial, aircraft.yo, aircraft.getY()), Mth.lerp(partial, aircraft.zo, aircraft.getZ()));
 		if (aircraft.terrain.surface(origin.x, origin.y + 1, origin.z, REACH) == FlightModel.Terrain.NONE) return null;
 		GroundShadow s = new GroundShadow();
-		s.small = aircraft instanceof FighterEntity;
+		s.small = aircraft instanceof JetEntity;
 		// the part of the plan view that the picture shows
 		double half = s.small ? 10 : 28, front = s.small ? -13 : -13.6, length = s.small ? 26 : 28;
 		float dark = 0.62F * (Trails.daylight(aircraft.level()) - 0.1F) / 0.9F;

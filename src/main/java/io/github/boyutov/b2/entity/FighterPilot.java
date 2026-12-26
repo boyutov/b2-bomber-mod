@@ -11,16 +11,19 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
-/** Flies an interceptor: waits on the runway or circles over the base, takes off, hunts one aircraft and goes home. Fast and stubborn, but it turns wider than its prey and has only a few rockets. */
+/**
+ * Flies an interceptor: waits on the runway or circles over the base, takes off, hunts one aircraft and goes back for new rockets.
+ * Fast and stubborn, but it turns wider than its prey and has only a few rockets.
+ */
 final class FighterPilot {
 	enum Duty {WAIT, ROLL, CLIMB, PATROL, HUNT, LEAVE}
 
 	/** Speed at which it leaves the runway, and its best speed, m/s. */
-	private static final double TAKE_OFF = 46, FAST = 88;
+	private static final double TAKE_OFF = 46, FAST = 88, HOMEWARD = 80;
 	/** Radius and height of the circles over the base. */
 	private static final double CIRCLE = 175, HIGH = 105;
 	/** Ticks between two rockets at the same aircraft, whoever fires them, for the three difficulties. */
-	private static final int[] PAUSE = {400, 320, 220};
+	private static final int[] PAUSE = {460, 410, 250};
 	/** How far the aim runs ahead of the flying path. */
 	private static final double LEAD = 0.36;
 
@@ -28,12 +31,20 @@ final class FighterPilot {
 	Duty duty = Duty.WAIT;
 	private final FighterEntity me;
 	private final Aerobatics stunts = new Aerobatics();
-	/** Direction of the runway, middle of the patrol, way out. */
-	private Vec3 line = new Vec3(0, 0, 1), post = Vec3.ZERO, away = line;
-	private int ticks, delay = -1, reload = 70, alarm, reaction, breaking, lonely;
+	/** Direction of the runway and way out. */
+	private Vec3 line = new Vec3(0, 0, 1), away = line;
+	/** Middle of the base, or null for one without a home. */
+	private Vec3 post;
+	/** What it does as soon as it has left the runway. */
+	private Duty after = Duty.CLIMB;
+	private int ticks, delay = -1, reload = 70, alarm, reaction, breaking, weaving, burst, lonely;
 	private double side = 1, lift;
-	private boolean rolls, recalled;
+	private boolean rolls;
+	/** It has fired everything and wants all of its rockets back before it fights again. */
+	private boolean spent;
 	private B2Entity prey;
+	/** Game time from which the cannon may fire again. */
+	private long rested;
 
 	FighterPilot(FighterEntity me) {
 		this.me = me;
@@ -44,8 +55,12 @@ final class FighterPilot {
 		ticks = 0;
 	}
 
-	void park(float yaw) {
+	void park(float yaw, Vec3 base) {
 		line = direction(yaw);
+		post = base;
+		delay = -1;
+		lift = 0;
+		after = Duty.CLIMB;
 		begin(Duty.WAIT);
 	}
 
@@ -64,15 +79,42 @@ final class FighterPilot {
 	}
 
 	void hunt() {
-		if (duty == Duty.PATROL) begin(Duty.HUNT);
+		if (duty != Duty.PATROL) return;
+		reload = Math.max(reload, 70);
+		lonely = 0;
+		begin(Duty.HUNT);
 	}
 
+	/** Breaks off and flies back to its base, to wait there for the next one. */
+	void goBack() {
+		if (duty != Duty.ROLL && duty != Duty.CLIMB && duty != Duty.HUNT) return;
+		if (post == null) leave(path());
+		else if (duty == Duty.ROLL) after = Duty.PATROL;
+		else begin(Duty.PATROL);
+	}
+
+	/** Flies away and does not come back. */
 	void leave(Vec3 towards) {
 		if (duty == Duty.LEAVE || duty == Duty.WAIT) return;
 		away = new Vec3(towards.x, 0, towards.z).normalize();
 		// first into the air, then away
-		if (duty == Duty.ROLL) recalled = true;
+		if (duty == Duty.ROLL) after = Duty.LEAVE;
 		else begin(Duty.LEAVE);
+	}
+
+	/** Has something to fight with, and a whole runway if it needs one. */
+	boolean ready() {
+		return me.rockets() > 0 && !spent && (duty == Duty.PATROL || duty == Duty.WAIT && delay < 0 && whole(me.position(), line));
+	}
+
+	boolean spent() {
+		return spent || me.rockets() == 0;
+	}
+
+	/** One more rocket and one more burst of decoys from the stores of the base. */
+	void supply(int full) {
+		me.setAmmo(Math.min(full, me.rockets() + 1), me.decoys() + 1);
+		if (me.rockets() >= full) spent = false;
 	}
 
 	boolean hunting() {
@@ -92,12 +134,17 @@ final class FighterPilot {
 		ticks++;
 		controls.free = true;
 		controls.brake = controls.gearDown = false;
+		if (stunts.active()) {
+			stunts.guard(me.flight, me.terrain);
+			stunts.tick(me.flight, controls, 0, false);
+			if (stunts.active()) return;
+		}
 		switch (duty) {
 			case WAIT -> {
 				me.flight.stop();
 				me.flight.onGround = true;
 				me.flight.power = 0;
-				if (delay >= 0 && delay-- == 0 && stripIsWhole()) begin(Duty.ROLL);
+				if (delay >= 0 && delay-- == 0 && whole(me.position(), line)) begin(Duty.ROLL);
 			}
 			case ROLL -> roll(level);
 			case CLIMB -> {
@@ -115,15 +162,15 @@ final class FighterPilot {
 
 	// ---- take-off -------------------------------------------------------------------------------------------------------
 
-	/** Nobody starts over a bomb crater. */
-	private boolean stripIsWhole() {
-		for (int d = 0; d < 116; d += 2) if (hole(d)) return false;
+	/** Nobody starts or lands over a bomb crater. */
+	boolean whole(Vec3 from, Vec3 line) {
+		for (int d = 0; d < 116; d += 2) if (hole(from, line, d)) return false;
 		return true;
 	}
 
-	private boolean hole(double ahead) {
-		double x = me.getX() + line.x * ahead, z = me.getZ() + line.z * ahead;
-		return LevelTerrain.loaded(me.level(), Mth.floor(x), Mth.floor(z)) && me.terrain.surface(x, me.getY() + 0.6, z, 1.6) == FlightModel.Terrain.NONE;
+	private boolean hole(Vec3 from, Vec3 line, double ahead) {
+		double x = from.x + line.x * ahead, z = from.z + line.z * ahead;
+		return LevelTerrain.loaded(me.level(), Mth.floor(x), Mth.floor(z)) && me.terrain.surface(x, from.y + 0.6, z, 1.6) == FlightModel.Terrain.NONE;
 	}
 
 	/** Down the runway and up in a smooth curve. */
@@ -143,30 +190,27 @@ final class FighterPilot {
 		f.onGround = lift == 0;
 		f.loadFactor = 1 + 0.5 * Math.sin(Math.PI * lift);
 		f.airspeed = speed;
-		if (f.onGround && hole(9)) {
+		if (f.onGround && hole(me.position(), line, 9)) {
 			me.explode(level);
 			return;
 		}
-		if (lift >= 1) begin(recalled ? Duty.LEAVE : Duty.CLIMB);
+		if (lift >= 1) begin(after);
 	}
 
 	// ---- in the air -------------------------------------------------------------------------------------------------------
 
 	private void circle(ServerLevel level) {
 		Vec3 out = me.position().subtract(post);
-		double distance = Math.max(1, out.horizontalDistance()), off = Mth.clamp((CIRCLE - distance) / 110, -1.2, 1.2);
-		Vec3 wish = new Vec3((-out.z * side + out.x * off) / distance, Mth.clamp((post.y + HIGH - me.getY()) * 0.015, -0.3, 0.3), (out.x * side + out.z * off) / distance);
-		steer(level, wish, 57);
+		double distance = Math.max(1, out.horizontalDistance()), off = Mth.clamp((CIRCLE - distance) / 110, -1.2, 1.2), rise = Mth.clamp((post.y + HIGH - me.getY()) * 0.015, -0.3, 0.3);
+		RocketEntity danger = me.pursuer(level);
+		if (danger != null) evade(level, danger, level.getRandom());
+		else if (distance > CIRCLE + 150) steer(level, new Vec3(-out.x / distance, rise, -out.z / distance), HOMEWARD);
+		else steer(level, new Vec3((-out.z * side + out.x * off) / distance, rise, (out.x * side + out.z * off) / distance), 57);
 	}
 
 	private void hunt(ServerLevel level) {
 		RandomSource random = level.getRandom();
 		if (prey == null || ticks % 10 == 0 || prey.isRemoved()) prey = nearest(level);
-		if (stunts.active()) {
-			stunts.guard(me.flight, me.terrain);
-			stunts.tick(me.flight, controls, 0, false);
-			if (stunts.active()) return;
-		}
 		RocketEntity danger = me.pursuer(level);
 		if (danger != null) {
 			evade(level, danger, random);
@@ -178,16 +222,24 @@ final class FighterPilot {
 		if (prey == null) {
 			// nobody left to chase
 			steer(level, new Vec3(path.x, 0.05, path.z), 60);
-			if (++lonely > 120) leave(path);
+			if (++lonely > 120) goBack();
 			return;
 		}
 		lonely = 0;
 		if (me.rockets() == 0 && reload == 0) {
-			leave(path);
+			spent = true;
+			goBack();
 			return;
 		}
 		Vec3 to = prey.toWorld(0, 3, 0).subtract(me.toWorld(0, 3, 0));
 		double distance = to.length(), hisSpeed = prey.velocity().length();
+		boolean armed = prey.maxRounds() > 0;
+		if (armed) strafe(level, to, distance, random);
+		if (armed && behindMe(to, distance)) {
+			weave(level, distance, random);
+			return;
+		}
+		weaving = 0;
 		if (breaking > 0) {
 			// out of the way, then round for the next run
 			breaking--;
@@ -217,6 +269,47 @@ final class FighterPilot {
 		}
 	}
 
+	/** Another fighter sits behind and takes aim. */
+	private boolean behindMe(Vec3 to, double distance) {
+		Vec3 back = to.reverse();
+		return distance < 230 && angle(nose(), to) > Math.toRadians(100) && angle(prey.toWorld(0, 0, -1).subtract(prey.toWorld(0, 0, 0)), back) < Math.toRadians(24);
+	}
+
+	/** Never straight on for long, so that he cannot keep the cannon on it. */
+	private void weave(ServerLevel level, double distance, RandomSource random) {
+		if (--weaving <= 0) {
+			weaving = 26 + random.nextInt(30 - 8 * me.skill);
+			side = -side;
+			away = path().yRot((float) Math.toRadians((62 + random.nextInt(40)) * side)).multiply(1, 0, 1).normalize().add(0, random.nextDouble() * 0.8 - 0.35, 0);
+			if (distance < 130 && random.nextInt(7) <= me.skill) me.throwDecoys();
+			Figure figure = side > 0 ? Figure.ROLL_LEFT : Figure.ROLL_RIGHT;
+			if (distance < 110 && random.nextInt(6) <= me.skill && Aerobatics.fits(me.flight, figure, me.terrain)) {
+				stunts.fly(me.flight, figure);
+				stunts.tick(me.flight, controls, 0, false);
+				return;
+			}
+		}
+		steer(level, away, FAST);
+	}
+
+	/** A short burst of the cannon when the other fighter crosses the nose. */
+	private void strafe(ServerLevel level, Vec3 to, double distance, RandomSource random) {
+		if (burst > 0) {
+			if (--burst % 2 != 0) return;
+			Vec3 lead = Cannon.lead(me.muzzle(1), me.velocity(), prey.toWorld(0, 2.6, 0), prey.velocity());
+			if (lead == null || angle(nose(), lead) > Math.toRadians(8)) return;
+			// it aims at the middle and misses by a few blocks
+			double miss = (7.5 - 1.5 * me.skill) / Math.max(40, distance);
+			Cannon.fire(level, me, null, me.muzzle(1), lead.add(random.nextGaussian() * miss, random.nextGaussian() * miss, random.nextGaussian() * miss).normalize());
+			return;
+		}
+		if (distance > 170 || level.getGameTime() < rested || me.has(B2Entity.DYING)) return;
+		Vec3 lead = Cannon.lead(me.muzzle(1), me.velocity(), prey.toWorld(0, 2.6, 0), prey.velocity());
+		if (lead == null || angle(nose(), lead) > Math.toRadians(5) || !me.sees(prey)) return;
+		burst = 24;
+		rested = level.getGameTime() + 120 + random.nextInt(140) - 40 * me.skill;
+	}
+
 	/** Across the path of the rocket, with decoys a moment later. */
 	private void evade(ServerLevel level, RocketEntity danger, RandomSource random) {
 		if (alarm++ == 0) {
@@ -238,6 +331,12 @@ final class FighterPilot {
 		steer(level, new Vec3(-to.z * side, 0, to.x * side).normalize().add(0, 0.08, 0), FAST);
 	}
 
+	/** Somebody to fight with is in the air. */
+	boolean sees(ServerLevel level) {
+		B2Entity a = nearest(level);
+		return a != null && a.distanceToSqr(me) < 700 * 700;
+	}
+
 	private B2Entity nearest(ServerLevel level) {
 		B2Entity best = null;
 		for (ServerPlayer player : level.players()) {
@@ -249,7 +348,7 @@ final class FighterPilot {
 
 	// ---- steering ------------------------------------------------------------------------------------------------------------
 
-	/** Bends the path towards a direction, with the bank of a clean turn, and keeps a speed. */
+	/** Bends the path towards a direction, the level way round and never upside down, with the bank of a clean turn, and keeps a speed. */
 	private void steer(ServerLevel level, Vec3 wish, double speed) {
 		FlightModel f = me.flight;
 		wish = wish.normalize();
@@ -259,20 +358,17 @@ final class FighterPilot {
 			double d = Math.max(1, gap.length());
 			if (d < 50) wish = wish.add(gap.scale((1 - d / 50) * 1.1 / d));
 		}
-		Vec3 path = path(), way = overTheGround(level, wish.normalize(), path);
-		double angle = angle(path, way);
-		if (angle > LEAD) {
-			// turn round on the level when the way leads straight back
-			Vec3 axis = angle > 2.6 ? new Vec3(0, side, 0) : path.cross(way).normalize();
-			way = turned(path, axis, LEAD);
-			angle = LEAD;
-		}
-		Vec3 across = way.subtract(path.scale(way.dot(path)));
-		double pull = across.lengthSqr() < 1e-8 ? 0 : FlightModel.STUNT_GAIN * angle * Math.max(20, f.airspeed);
-		Vec3 roof = (pull == 0 ? Vec3.ZERO : across.normalize().scale(pull)).add(0, 9.81, 0);
-		roof = roof.subtract(way.scale(roof.dot(way)));
-		if (roof.lengthSqr() < 1e-4) roof = me.toWorld(0, 1, 0).subtract(me.toWorld(0, 0, 0));
-		roof = roof.normalize();
+		Vec3 path = path(), to = overTheGround(level, wish.normalize(), path);
+		double flat = Math.max(0.05, path.horizontalDistance()), turn = Math.atan2(path.x * to.z - path.z * to.x, path.x * to.x + path.z * to.z);
+		// straight back both ways are equally long
+		if (Math.abs(turn) > 2.6) turn = side;
+		double across = Mth.clamp(turn * flat, -LEAD, LEAD), rise = Mth.clamp(Math.asin(Mth.clamp(to.y, -1, 1)) - Math.asin(Mth.clamp(path.y, -1, 1)), -LEAD, LEAD), m = Math.max(1e-6, Math.hypot(across, rise)), lead = Math.min(m, LEAD);
+		Vec3 right = new Vec3(-path.z, 0, path.x).scale(1 / flat), top = new Vec3(0, 1, 0).subtract(path.scale(path.y)).normalize();
+		Vec3 way = path.scale(Math.cos(lead)).add(right.scale(across / m * Math.sin(lead))).add(top.scale(rise / m * Math.sin(lead)));
+		// as much bank as the turn needs, but what is left of the lift still carries the weight
+		double g = 9.81, pull = f.frame.stuntGain * lead * Math.max(20, f.airspeed), load = Math.max(1.05, Math.min(f.frame.stuntLoad, f.mostLoad())), most = 0.97 * g * Math.sqrt(load * load - 1);
+		Vec3 roof = right.scale(Mth.clamp(pull * across / m, -most, most)).add(top.scale(Math.max(0.15 * g, g * flat + pull * rise / m)));
+		roof = roof.subtract(way.scale(roof.dot(way))).normalize();
 		controls.aimX = way.x;
 		controls.aimY = way.y;
 		controls.aimZ = way.z;
@@ -315,12 +411,6 @@ final class FighterPilot {
 
 	private static double angle(Vec3 a, Vec3 b) {
 		return Math.atan2(a.cross(b).length(), a.dot(b));
-	}
-
-	/** Turns a vector about an axis that is square to it, or nearly. */
-	private static Vec3 turned(Vec3 v, Vec3 axis, double angle) {
-		double c = Math.cos(angle), s = Math.sin(angle);
-		return v.scale(c).add(axis.cross(v).scale(s)).add(axis.scale(axis.dot(v) * (1 - c)));
 	}
 
 	static Vec3 direction(float yaw) {

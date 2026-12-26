@@ -13,11 +13,12 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
  *
  * @param stage   number of the {@link io.github.boyutov.b2.world.Mission.Stage}, or -1 when there is no mission any more
  * @param hunters fighters in the air that are after somebody
+ * @param guards  fighters that wait at the base
  * @param down    fighters shot down, of {@code fighters} in all
  * @param hull    how much of the aircraft came home, percent; only at the end, like the stars
  */
-public record MissionPayload(int stage, int difficulty, boolean alarm, BlockPos base, BlockPos home, List<Target> targets, int fighters, int hunters, int down, int stars, int hull, int seconds) implements CustomPacketPayload {
-	public static final MissionPayload NONE = new MissionPayload(-1, 0, false, BlockPos.ZERO, BlockPos.ZERO, List.of(), 0, 0, 0, 0, 0, 0);
+public record MissionPayload(int stage, int difficulty, boolean alarm, BlockPos base, BlockPos home, List<Target> targets, int fighters, int hunters, int guards, int down, int stars, int hull, int seconds) implements CustomPacketPayload {
+	public static final MissionPayload NONE = new MissionPayload(-1, 0, false, BlockPos.ZERO, BlockPos.ZERO, List.of(), 0, 0, 0, 0, 0, 0, 0);
 	public static final Type<MissionPayload> TYPE = new Type<>(B2Mod.id("mission"));
 	public static final StreamCodec<RegistryFriendlyByteBuf, MissionPayload> CODEC = CustomPacketPayload.codec(MissionPayload::write, MissionPayload::new);
 
@@ -26,7 +27,7 @@ public record MissionPayload(int stage, int difficulty, boolean alarm, BlockPos 
 	}
 
 	private MissionPayload(RegistryFriendlyByteBuf b) {
-		this(b.readByte(), b.readByte(), b.readBoolean(), b.readBlockPos(), b.readBlockPos(), readTargets(b), b.readByte(), b.readByte(), b.readByte(), b.readByte(), b.readByte(), b.readVarInt());
+		this(b.readByte(), b.readByte(), b.readBoolean(), b.readBlockPos(), b.readBlockPos(), readTargets(b), b.readByte(), b.readByte(), b.readByte(), b.readByte(), b.readByte(), b.readByte(), b.readVarInt());
 	}
 
 	private static List<Target> readTargets(RegistryFriendlyByteBuf b) {
@@ -52,6 +53,7 @@ public record MissionPayload(int stage, int difficulty, boolean alarm, BlockPos 
 		}
 		b.writeByte(fighters);
 		b.writeByte(hunters);
+		b.writeByte(guards);
 		b.writeByte(down);
 		b.writeByte(stars);
 		b.writeByte(hull);

@@ -20,7 +20,7 @@ public final class Audio {
 	/** What is sounding on one aircraft. */
 	private static final class Set {
 		final Map<LoopSound.Kind, LoopSound> loops = new HashMap<>();
-		boolean gear, bay, known;
+		boolean gear, bay, cannon, known;
 	}
 
 	private static final Map<Integer, Set> SETS = new HashMap<>();
@@ -65,13 +65,16 @@ public final class Audio {
 					Minecraft.getInstance().getSoundManager().play(loop);
 				}
 			}
-			boolean gear = a.has(B2Entity.GEAR), bay = a.has(B2Entity.BAY);
+			boolean gear = a.has(B2Entity.GEAR), bay = a.has(B2Entity.BAY), cannon = a.has(B2Entity.FIRE) && a.rounds() > 0;
 			if (set.known) {
-				if (gear != set.gear) play("gear_move", a.toWorld(0, 2, -3), 1, 1, 0);
-				if (bay != set.bay) play("bay_move", a.toWorld(0, 2, -1), 1, 1, 0);
+				// the short legs of a fighter are quicker
+				if (gear != set.gear) play("gear_move", a.toWorld(0, 2, -3), a.hasBay() ? 1 : 0.7F, a.hasBay() ? 1 : 1.7F, 0);
+				if (bay != set.bay) play(a.hasBay() ? "bay_move" : "switch", a.toWorld(0, 2, a.hasBay() ? -1 : -5), 1, 1, 0);
+				if (!cannon && set.cannon) play("cannon_end", a.muzzle(1), 1, 1, 0);
 			}
 			set.gear = gear;
 			set.bay = bay;
+			set.cannon = cannon;
 			set.known = true;
 		}
 	}

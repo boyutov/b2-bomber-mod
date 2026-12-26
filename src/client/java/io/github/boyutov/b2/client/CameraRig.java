@@ -13,9 +13,6 @@ import org.joml.Vector3f;
 
 /** Where the camera stands while flying: in the pilot's head, far behind the aircraft or in the targeting pod. */
 public final class CameraRig {
-	/** In aerobatics the wings may stand upright, so the camera steps back until they fit into the picture. */
-	private static final double DISTANCE = 40, STUNT_DISTANCE = 56;
-
 	/** Position and orientation; the camera looks along its -Z axis. */
 	public record Shot(Vec3 at, Quaternionf turn) {
 	}
@@ -42,19 +39,40 @@ public final class CameraRig {
 		float side = Mth.wrapDegrees(yaw - viewer.getViewYRot(partial) - (front ? 180 : 0)), down = (front ? -pitch : pitch) - viewer.getViewXRot(partial);
 		if (detached) {
 			if (!pilot) stunts = 0;
-			Vec3 above = new Vec3(0, 4.5, 0);
+			// in aerobatics the wings may stand upright, so the camera steps back until they fit into the picture
+			double[] place = aircraft.watch();
+			Vec3 above = new Vec3(0, place[1], 0);
 			if (stunts > 0) {
 				Quaternionf behind = Stunts.outside(side, down, partial);
 				turn.slerp(front ? behind.rotateY(Mth.PI) : behind, stunts);
-				above = above.lerp(new Vec3(turn.transform(new Vector3f(0, 4.5F, 0))), stunts);
+				above = above.lerp(new Vec3(turn.transform(new Vector3f(0, (float) place[1], 0))), stunts);
 			}
-			return new Shot(behind(viewer, aircraft.toWorld(0, 3.2, 0, partial).add(above), turn, Mth.lerp(stunts, DISTANCE, STUNT_DISTANCE)), turn);
+			return new Shot(behind(viewer, aircraft.toWorld(0, 3.2, 0, partial).add(above), turn, Mth.lerp(stunts, place[0], place[2]) * (1 + 0.22 * rush(aircraft, partial))), turn);
 		}
 		// tilt the head with the aircraft: compare its "up" with the level view
 		Vector3f up = new Quaternionf(turn).conjugate().mul(aircraft.attitude(partial)).transform(new Vector3f(0, 1, 0));
 		turn.rotateZ((float) -Mth.atan2(up.x, up.y));
 		if (stunts > 0) turn.slerp(pilot ? Stunts.inside(aircraft, side, down, partial) : Stunts.seat(aircraft, yaw, pitch, partial), stunts);
 		return new Shot(aircraft.view(Math.max(0, aircraft.getPassengers().indexOf(viewer)), partial), turn);
+	}
+
+	private static float rushOld, rush;
+
+	/** How much a nimble aircraft runs away from the camera, 0..1: with its speed and with the thrust. */
+	private static float rush(B2Entity a, float partial) {
+		return a.flight.frame.nimble() ? Mth.lerp(partial, rushOld, rush) : 0;
+	}
+
+	/** Every tick. @param a the aircraft of the player, or null */
+	static void tick(B2Entity a) {
+		rushOld = rush;
+		float wish = a == null || !a.flight.frame.nimble() ? 0 : Mth.clamp(((float) a.velocity().length() - 40) / 62, 0, 1) * 0.6F + Mth.clamp((a.power() - 0.6F) / 0.4F, 0, 1) * 0.4F;
+		rush += (wish - rush) * 0.07F;
+	}
+
+	/** The faster, the wider the picture; degrees. */
+	public static float widen(B2Entity a, float partial) {
+		return 9 * rush(a, partial);
 	}
 
 	/** Orientation of a level camera. */

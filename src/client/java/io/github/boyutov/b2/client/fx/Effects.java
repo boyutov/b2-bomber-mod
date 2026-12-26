@@ -5,6 +5,7 @@ import io.github.boyutov.b2.entity.B2Entity;
 import io.github.boyutov.b2.entity.DebrisEntity;
 import io.github.boyutov.b2.entity.DecoyEntity;
 import io.github.boyutov.b2.entity.FighterEntity;
+import io.github.boyutov.b2.entity.JetEntity;
 import io.github.boyutov.b2.entity.ParachuteEntity;
 import io.github.boyutov.b2.entity.RocketEntity;
 import io.github.boyutov.b2.flight.FlightModel;
@@ -23,6 +24,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 /** Smoke, fire, vapour, dust and explosions. */
@@ -31,8 +33,8 @@ public final class Effects {
 
 	private static final class Wake {
 		Trails.Ribbon left, right, tipLeft, tipRight, smokeLeft, smokeRight;
-		boolean wasOnGround = true;
-		long seen, smoked;
+		boolean wasOnGround = true, wasFast;
+		long seen, smoked, cone;
 	}
 
 	/** A shell on its way from a gun to the place where it bursts, and a column of smoke over something that burns. */
@@ -74,6 +76,7 @@ public final class Effects {
 		SHELLS.clear();
 		PLUMES.clear();
 		Trails.clear();
+		Shots.clear();
 		shake = 0;
 	}
 
@@ -82,7 +85,7 @@ public final class Effects {
 		shake *= 0.88F;
 		Trails.tick();
 		for (Entity e : level.entitiesForRendering()) {
-			if (e instanceof FighterEntity fighter) fighter(level, fighter);
+			if (e instanceof JetEntity fighter) fighter(level, fighter);
 			else if (e instanceof B2Entity aircraft) aircraft(level, aircraft);
 			else if (e instanceof DebrisEntity debris) debris(level, debris);
 			else if (e instanceof RocketEntity rocket) rocket(level, rocket);
@@ -92,6 +95,7 @@ public final class Effects {
 				add(level, new Puff.Builder(fireball).flipbook().glow().size(0.7, 1).life(7).velocity(new Vec3(0, -8, 0)), seat.position());
 			}
 		}
+		Shots.tick(level);
 		SHELLS.removeIf(shell -> fly(level, shell));
 		PLUMES.removeIf(plume -> smoulder(level, plume));
 		if (time % 200 == 0) WAKES.values().removeIf(w -> time - w.seen > 200);
@@ -237,8 +241,11 @@ public final class Effects {
 		}
 	}
 
-	/** A thin line of exhaust that betrays the interceptor, clouds over its wing in hard turns, fire when it is hit. */
-	private static void fighter(ClientLevel level, FighterEntity a) {
+	/** Speed of sound on the scale of this world, m/s: everything flies at about a quarter of the real speed. */
+	private static final double SOUND = 85;
+
+	/** A thin line of exhaust, clouds over the wing in hard turns, white lines from the tips in aerobatics, fire and smoke when it is hit. */
+	private static void fighter(ClientLevel level, JetEntity a) {
 		RandomSource r = level.random;
 		Wake w = WAKES.computeIfAbsent(a.getId(), id -> new Wake());
 		w.seen = time;
@@ -253,11 +260,25 @@ public final class Effects {
 			return;
 		}
 		if (speed > 30 && !ground) {
-			float cold = (float) Mth.clamp((a.getY() - level.getSeaLevel() - 68) / 50, 0, 1);
-			if (w.left == null || !Trails.alive(w.left)) w.left = new Trails.Ribbon(130, 0.30F, 0.010F, 0.55F);
-			w.left.add(a.toWorld(0, 2.65, 13), 0.42F + 0.5F * cold);
+			// the enemy leaves a line everywhere, so that one finds him; others only where the air is cold
+			float cold = (float) Mth.clamp((a.getY() - level.getSeaLevel() - 68) / 50, 0, 1), line = (a instanceof FighterEntity ? 0.42F : 0) + 0.5F * cold;
+			if (line > 0.05F) {
+				if (w.left == null || !Trails.alive(w.left)) w.left = new Trails.Ribbon(130, 0.30F, 0.010F, 0.55F);
+				w.left.add(a.toWorld(0, 2.65, 13), line);
+			}
 		}
-		float pull = Mth.clamp((a.load() - 2) / 2, 0, 1);
+		if (a.has(B2Entity.STUNT) && !ground && !(a instanceof FighterEntity)) {
+			if (w.smokeLeft == null || !Trails.alive(w.smokeLeft)) {
+				w.smokeLeft = new Trails.Ribbon(260, 0.20F, 0.006F, 0.86F);
+				w.smokeRight = new Trails.Ribbon(260, 0.20F, 0.006F, 0.86F);
+			}
+			w.smokeLeft.add(a.toWorld(-7.4, 2.66, 6.2), 1);
+			w.smokeRight.add(a.toWorld(7.4, 2.66, 6.2), 1);
+			w.smoked = time;
+		} else if (w.smokeLeft != null && time - w.smoked > 12) {
+			w.smokeLeft = w.smokeRight = null;
+		}
+		float pull = Mth.clamp((a.load() - (a instanceof FighterEntity ? 2 : 3.2F)) / 2, 0, 1);
 		if (pull > 0.05F && speed > 30) {
 			if (w.tipLeft == null || !Trails.alive(w.tipLeft)) {
 				w.tipLeft = new Trails.Ribbon(40, 0.09F, 0.006F, 0.7F);
@@ -265,12 +286,84 @@ public final class Effects {
 			}
 			w.tipLeft.add(a.toWorld(-7.4, 2.66, 5.9), pull);
 			w.tipRight.add(a.toWorld(7.4, 2.66, 5.9), pull);
-			for (int i = 0; i < 5 * pull; i++) add(level, new Puff.Builder(vapor).size(0.7, 1.5).life(5).alpha(0.32 * pull).velocity(v.scale(0.94)), a.toWorld((r.nextDouble() - 0.5) * 9, 3.7, 1 + r.nextDouble() * 4));
+			// only over the wing: the pilot has to see something
+			for (int i = 0; i < 5 * pull; i++) {
+				double x = (1.6 + r.nextDouble() * 3.6) * (r.nextBoolean() ? 1 : -1);
+				add(level, new Puff.Builder(vapor).size(0.7, 1.5).life(5).alpha(0.32 * pull).velocity(v.scale(0.94)), a.toWorld(x, 3.5, 1.6 + r.nextDouble() * 4));
+			}
 		}
+		// a cloud shaped like a disc and a clap of thunder at the speed of sound
+		boolean fast = speed > SOUND;
+		if (fast && !w.wasFast && !ground && time - w.cone > 160) {
+			w.cone = time;
+			Audio.play("boom", a.toWorld(0, 3, 6), a.isLocalPilot() ? 0.7F : 1, 0.95F + r.nextFloat() * 0.1F, 0);
+			if (a.isLocalPilot()) addShake(0.25F);
+		}
+		w.wasFast = speed > SOUND - 4 && (fast || w.wasFast);
+		long since = time - w.cone;
+		if (since < 22 && speed > SOUND - 6) {
+			float k = 1 - since / 22F;
+			for (int i = 0; i < 26; i++) {
+				double angle = Math.PI * 2 * (i + r.nextDouble()) / 26, wide = 2.4 + r.nextDouble() * 3.4;
+				add(level, new Puff.Builder(vapor).size(0.9, 1.7).life(4).alpha(0.42 * k).velocity(v.scale(0.97)), a.toWorld(Math.cos(angle) * wide * 1.25, 2.9 + Math.sin(angle) * wide, 2.2 + wide * 0.55));
+			}
+		}
+
+		if (a.has(B2Entity.FIRE) && a.rounds() > 0) {
+			boolean aboard = a.isLocalPilot() && Minecraft.getInstance().options.getCameraType().isFirstPerson();
+			Vec3 at = a.toWorld(JetEntity.MUZZLE[0], JetEntity.MUZZLE[1], JetEntity.MUZZLE[2] - 1.3);
+			Trails.flash(at, aboard ? 0.8F : 2.4F, 1, 0xFFC878);
+			if (time % 2 == 0) add(level, new Puff.Builder(smoke).size(0.2, aboard ? 0.7 : 1.5).life(14).alpha(aboard ? 0.16 : 0.3).colour(0xCFCAC2).velocity(v.scale(0.8)), at);
+		}
+
+		// engines that are hit smoke, and burn when they are done for
+		for (int side = -1; side <= 1; side += 2) {
+			float health = a.engine(side < 0);
+			boolean fire = a.has(side < 0 ? B2Entity.FIRE_LEFT : B2Entity.FIRE_RIGHT);
+			if (health >= 0.62F && !fire) continue;
+			Vec3 nozzle = a.toWorld(side * 0.82, 2.65, 9.7);
+			if (fire) {
+				for (int i = 0; i < 2; i++) add(level, new Puff.Builder(fireball).flipbook().glow().size(0.6, 1.3).life(11).velocity(v.scale(0.75).add(scatter(r, 1.5))), a.toWorld(side * 0.9, 3.4, 6 + r.nextDouble() * 3));
+				for (int i = 0; i < 2; i++) add(level, new Puff.Builder(smoke).size(0.8, 4.4).life(90).alpha(0.8).colour(0x1C1A19).rise(1.8).velocity(v.scale(0.3).add(scatter(r, 1))), nozzle.subtract(v.scale(i / 40.0)));
+			} else if (a.power() > 0.05F || speed > 5) {
+				add(level, new Puff.Builder(smoke).size(0.5, 2.8).life(48).alpha(0.3 + 0.7 * (0.62 - health)).colour(health < 0.45F ? 0x2A2726 : 0x6E6A66).rise(1).velocity(v.scale(0.4)), nozzle);
+			}
+		}
+
+		// dust behind the nozzles, smoke of the tyres
 		if (a.power() > 0.3F && a.getY() - a.terrain.surface(a.getX(), a.getY() + 1, a.getZ(), 10) < 7) {
 			Vec3 blow = a.toWorld(0, 0, 10).subtract(a.toWorld(0, 0, 0)).normalize().scale(16);
 			for (int i = 0; i < 2; i++) add(level, new Puff.Builder(smoke).size(0.5, 2.8).life(30).alpha(0.24).colour(0xB8B0A4).rise(0.8).velocity(blow.add(scatter(r, 2)).add(0, 1.2, 0)), a.toWorld((r.nextDouble() - 0.5) * 4, 0.4, 11 + r.nextDouble() * 5));
 		}
+		if (ground && !w.wasOnGround && speed > 18) {
+			for (double x : new double[] {-1.93, 1.93}) for (int i = 0; i < 7; i++) add(level, new Puff.Builder(smoke).size(0.3, 2).life(40).alpha(0.6).colour(0xD8D6D2).rise(1).velocity(v.scale(0.35).add(scatter(r, 1.5)).add(0, 0.8, 0)), a.toWorld(x, 0.25, 1.6).add(scatter(r, 0.4)));
+			Audio.play("tyre", a.toWorld(0, 0.5, 0), 1, 1.08F + r.nextFloat() * 0.1F, 0);
+			if (a.isLocalPilot()) addShake(0.3F);
+		} else if (ground && speed > 9 && a.has(B2Entity.BRAKE) && r.nextInt(2) == 0) {
+			add(level, new Puff.Builder(smoke).size(0.25, 1.2).life(22).alpha(0.22).colour(0xCFCBC4).velocity(v.scale(0.3).add(0, 0.5, 0)), a.toWorld(r.nextBoolean() ? 1.93 : -1.93, 0.2, 2));
+		}
+		w.wasOnGround = ground;
+		if (a.has(B2Entity.GEAR_BROKEN) && ground && speed > 4) {
+			for (int i = 0; i < 5; i++) add(level, new Puff.Builder(spark).glow().still().size(0.09, 0.02).life(16).colour(0xFFD08A).drag(0.97).velocity(v.scale(0.55).add(scatter(r, 3)).add(0, 3.5, 0)), a.toWorld((r.nextDouble() - 0.5) * 2, 1.7, r.nextDouble() * 5 - 1));
+		}
+	}
+
+	/** A round of a cannon goes into the ground, a wall or the water. */
+	static void dirt(ClientLevel level, BlockHitResult hit) {
+		RandomSource r = level.random;
+		Vec3 at = hit.getLocation(), out = Vec3.atLowerCornerOf(hit.getDirection().getUnitVec3i());
+		double distance = Minecraft.getInstance().gameRenderer.getMainCamera().position().distanceTo(at);
+		if (distance > 420) return;
+		BlockState state = level.getBlockState(hit.getBlockPos());
+		if (!state.getFluidState().isEmpty()) {
+			for (int i = 0; i < 4; i++) add(level, new Puff.Builder(vapor).size(0.3, 1.2 + i * 0.3).life(22).alpha(0.7).rise(-6).velocity(new Vec3(0, 5 + i * 2.4, 0).add(scatter(r, 0.6))), at);
+			return;
+		}
+		int colour = mix(state.getMapColor(level, hit.getBlockPos()).col, 0xA89C8A);
+		Trails.flash(at.add(out.scale(0.2)), 1.6F, 2, 0xFFD9A0);
+		for (int i = 0; i < 3; i++) add(level, new Puff.Builder(smoke).size(0.3, 1.5 + r.nextDouble()).life(34).alpha(0.7).colour(colour).drag(0.86).rise(0.4).velocity(out.scale(5 + r.nextDouble() * 5).add(scatter(r, 2.4))), at.add(out.scale(0.2)));
+		for (int i = 0; i < 2; i++) add(level, new Puff.Builder(spark).glow().still().size(0.08, 0.02).life(12).colour(0xFFC880).rise(-12).velocity(out.scale(7).add(scatter(r, 6))), at.add(out.scale(0.2)));
+		if (distance < 130 && r.nextInt(3) == 0) Audio.play("impact", at, 0.7F, 0.85F + r.nextFloat() * 0.35F, (int) (distance / 340 * 20));
 	}
 
 	/** A bright flame and a long white trail. */
@@ -350,6 +443,14 @@ public final class Effects {
 				burst(level, at, 2.1F, v);
 				Trails.flash(at, 26, 7, 0xFFE0A8);
 				sparks(level, at, 40, 19, v);
+			}
+			case BlastPayload.STRIKE -> {
+				RandomSource r = level.random;
+				Trails.flash(at, 3.4F, 2, 0xFFE2A8);
+				sparks(level, at, 7, 11, v.scale(0.9));
+				add(level, new Puff.Builder(smoke).size(0.4, 1.7).life(26).alpha(0.7).colour(0x3A3633).velocity(v.scale(0.75).add(scatter(r, 1.5))), at);
+				if (distance < 160) Audio.play("strike", at, 0.8F, 0.9F + r.nextFloat() * 0.2F, (int) (distance / 340 * 20));
+				return;
 			}
 			case BlastPayload.EJECT -> {
 				RandomSource r = level.random;

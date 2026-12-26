@@ -204,6 +204,57 @@
 			}
 		]
 	},
+	"cannon": {
+		"subtitle": "subtitles.b2.cannon",
+		"sounds": [
+			{
+				"name": "b2:cannon",
+				"attenuation_distance": 330
+			}
+		]
+	},
+	"cannon_end": {
+		"sounds": [
+			{
+				"name": "b2:cannon_end",
+				"attenuation_distance": 330
+			}
+		]
+	},
+	"burner": {
+		"subtitle": "subtitles.b2.engine",
+		"sounds": [
+			{
+				"name": "b2:burner",
+				"attenuation_distance": 340
+			}
+		]
+	},
+	"boom": {
+		"subtitle": "subtitles.b2.boom",
+		"sounds": [
+			{
+				"name": "b2:boom",
+				"attenuation_distance": 700
+			}
+		]
+	},
+	"strike": {
+		"sounds": [
+			{
+				"name": "b2:strike",
+				"attenuation_distance": 150
+			}
+		]
+	},
+	"impact": {
+		"sounds": [
+			{
+				"name": "b2:impact",
+				"attenuation_distance": 110
+			}
+		]
+	},
 	"voice.eject.ru": {
 		"sounds": [
 			"b2:voice/eject_ru"
@@ -672,6 +723,76 @@
 	"voice.clear.en": {
 		"sounds": [
 			"b2:voice/clear_en"
+		]
+	},
+	"voice.sky_clear.ru": {
+		"sounds": [
+			"b2:voice/sky_clear_ru"
+		]
+	},
+	"voice.sky_clear.en": {
+		"sounds": [
+			"b2:voice/sky_clear_en"
+		]
+	},
+	"voice.cannon.ru": {
+		"sounds": [
+			"b2:voice/cannon_ru"
+		]
+	},
+	"voice.cannon.en": {
+		"sounds": [
+			"b2:voice/cannon_en"
+		]
+	},
+	"voice.bombs.ru": {
+		"sounds": [
+			"b2:voice/bombs_ru"
+		]
+	},
+	"voice.bombs.en": {
+		"sounds": [
+			"b2:voice/bombs_en"
+		]
+	},
+	"voice.no_rounds.ru": {
+		"sounds": [
+			"b2:voice/no_rounds_ru"
+		]
+	},
+	"voice.no_rounds.en": {
+		"sounds": [
+			"b2:voice/no_rounds_en"
+		]
+	},
+	"voice.hold.ru": {
+		"sounds": [
+			"b2:voice/hold_ru"
+		]
+	},
+	"voice.hold.en": {
+		"sounds": [
+			"b2:voice/hold_en"
+		]
+	},
+	"voice.beside.ru": {
+		"sounds": [
+			"b2:voice/beside_ru"
+		]
+	},
+	"voice.beside.en": {
+		"sounds": [
+			"b2:voice/beside_en"
+		]
+	},
+	"voice.sign.ru": {
+		"sounds": [
+			"b2:voice/sign_ru"
+		]
+	},
+	"voice.sign.en": {
+		"sounds": [
+			"b2:voice/sign_en"
 		]
 	},
 	"voice.clear_home.ru": {

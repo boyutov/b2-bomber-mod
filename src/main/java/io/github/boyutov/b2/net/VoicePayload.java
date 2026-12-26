@@ -10,6 +10,9 @@ public record VoicePayload(String line, int count) implements CustomPacketPayloa
 	public static final Type<VoicePayload> TYPE = new Type<>(B2Mod.id("voice"));
 	public static final StreamCodec<RegistryFriendlyByteBuf, VoicePayload> CODEC = CustomPacketPayload.codec(VoicePayload::write, VoicePayload::new);
 
+	/** Not a line of the voice but the mark of a hit: 0 for a hit, 1 for the last one. */
+	public static final String STRIKE = "strike";
+
 	private VoicePayload(RegistryFriendlyByteBuf b) {
 		this(b.readUtf(64), b.readVarInt());
 	}

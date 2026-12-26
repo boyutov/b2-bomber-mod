@@ -1,58 +1,74 @@
 package io.github.boyutov.b2.entity;
 
+import io.github.boyutov.b2.flight.Airframe;
 import io.github.boyutov.b2.flight.LevelTerrain;
-import io.github.boyutov.b2.world.Blasts;
 import java.util.function.Predicate;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
-/** The interceptor of the missions: smaller and faster than the bomber, and always flown by the game. */
-public final class FighterEntity extends B2Entity {
-	private static final double[][] BOXES = {
-			{-1.9, 1.7, -4.2, 1.9, 3.7, 9.8}, {-1, 1.9, -11, 1, 4.3, -4.2}, {1.9, 2.4, -2, 7.4, 3.2, 7.2}, {-7.4, 2.4, -2, -1.9, 3.2, 7.2}, {1.2, 3, 3.6, 3, 5.7, 8.6}, {-3, 3, 3.6, -1.2, 5.7, 8.6}
-	};
-	private static final double[][] HULL = {
-			{0, 2.6, -11}, {0, 1.8, -2}, {0, 1.8, 3}, {0, 2.0, 9.8}, {7.35, 2.66, 5.5}, {-7.35, 2.66, 5.5}, {2.8, 5.6, 8}, {-2.8, 5.6, 8}, {0, 4.3, -6}
-	};
-
+/** The interceptor of the missions: the fighter, always flown by the game. */
+public final class FighterEntity extends JetEntity {
 	private final FighterPilot pilot = new FighterPilot(this);
 	/** 0 to 2: how quickly it shoots and how well it defends itself. */
 	int skill = 1;
 	/** Whom it is after. */
 	Predicate<ServerPlayer> foes = player -> true;
+	/** Rockets that it carries when the base has filled it up. */
+	private int full = 3;
+	/** Only for practice: belongs to no base, and waits in the air for whoever takes off. */
+	private boolean practice;
+	private int alone;
 
 	public FighterEntity(EntityType<? extends FighterEntity> type, Level level) {
 		super(type, level);
-		flight.hull = HULL;
-		flight.boostSpeed = 99;
-		flight.diveSpeed = 97;
+		flight.frame = Airframe.INTERCEPTOR;
 	}
 
 	public void instruct(int skill, Predicate<ServerPlayer> foes) {
 		this.skill = skill;
 		this.foes = foes;
-		setAmmo(skill == 2 ? 4 : 3, DECOYS);
+		full = skill == 2 ? 4 : 3;
+		setAmmo(full, DECOYS);
 	}
 
-	/** Stands on the ground, nose towards {@code yaw}, until {@link #scramble}. */
-	public void park(double x, double y, double z, float yaw) {
+	/**
+	 * Stands on the ground, nose towards {@code yaw}, until {@link #scramble}.
+	 *
+	 * @param base where it returns to
+	 */
+	public void park(Vec3 at, float yaw, Vec3 base) {
 		setFlags(GEAR | GROUND | OPPONENT);
-		place(x, y, z, yaw);
-		pilot.park(yaw);
+		flight.stop();
+		flight.power = 0;
+		place(at.x, at.y, at.z, yaw);
+		pilot.park(yaw, base);
 	}
 
 	/** Takes off along its nose. */
 	public void scramble(int delay) {
 		pilot.scramble(delay);
+	}
+
+	/** Goes for every aircraft with a player in it, gets new rockets by itself and flies away when nobody is here any more. */
+	public void practise(Vec3 around, double x, double y, double z, float yaw) {
+		practice = true;
+		patrol(around, x, y, z, yaw);
+	}
+
+	private void wait(ServerLevel level) {
+		if (tickCount % 260 == 0) supply();
+		if (tickCount % 20 != 0) return;
+		if (patrolling() && ready() && pilot.sees(level)) hunt();
+		alone = level.getNearestPlayer(this, 700) == null ? alone + 1 : 0;
+		if (alone > 60) discard();
 	}
 
 	/** Circles over a place until {@link #hunt}. */
@@ -65,9 +81,39 @@ public final class FighterEntity extends B2Entity {
 		pilot.hunt();
 	}
 
+	/** Breaks off, flies back to the base and waits there. */
+	public void goBack() {
+		pilot.goBack();
+	}
+
 	/** Breaks off, flies away and disappears once nobody is near. */
 	public void leave(Vec3 towards) {
 		pilot.leave(towards);
+	}
+
+	/** Waits in the air or on the ground, and is able to fight. */
+	public boolean ready() {
+		return !isRemoved() && !has(DYING) && pilot.ready();
+	}
+
+	/** Has no rockets left, or is still being filled up. */
+	public boolean spent() {
+		return pilot.spent();
+	}
+
+	/** The base has another rocket for it. */
+	public void supply() {
+		pilot.supply(full);
+	}
+
+	/** Circling over the base, or on the way there. */
+	public boolean patrolling() {
+		return !isRemoved() && !has(DYING) && pilot.duty == FighterPilot.Duty.PATROL;
+	}
+
+	/** Whether the runway is whole from here on. */
+	public boolean mayUse(Vec3 from, float yaw) {
+		return pilot.whole(from, FighterPilot.direction(yaw));
 	}
 
 	/** Flying and still after somebody. */
@@ -96,7 +142,8 @@ public final class FighterEntity extends B2Entity {
 			super.glide(level);
 			return;
 		}
-		pilot.think(level);
+		if (practice) wait(level);
+		if (!isRemoved()) pilot.think(level);
 		if (isRemoved()) return;
 		if (!pilot.onRails()) {
 			damageToFlight();
@@ -105,21 +152,6 @@ public final class FighterEntity extends B2Entity {
 		follow(level, !flight.onGround);
 		set(GEAR, pilot.gearDown());
 		if (!pilot.onRails()) impact(level, (float) flight.wheelImpact, (float) flight.hullImpact, flight.hullPoint);
-	}
-
-	@Override
-	protected void wreck(ServerLevel level, Entity attacker) {
-		Blasts.crashSmall(level, this, attacker);
-	}
-
-	@Override
-	protected double[][] boxes() {
-		return BOXES;
-	}
-
-	@Override
-	public double size() {
-		return 0.32;
 	}
 
 	@Override
@@ -140,7 +172,7 @@ public final class FighterEntity extends B2Entity {
 
 	@Override
 	public Component title() {
-		return getType().getDescription();
+		return practice ? Component.translatable("b2.message.opponent_name") : getType().getDescription();
 	}
 
 	@Override

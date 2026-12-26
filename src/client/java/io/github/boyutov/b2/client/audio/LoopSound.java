@@ -13,7 +13,7 @@ import net.minecraft.world.phys.Vec3;
 /** A continuous sound of an aircraft that follows it, its thrust and its speed. */
 public final class LoopSound extends AbstractTickableSoundInstance {
 	public enum Kind {
-		NEAR("engine_near"), FAR("engine_far"), CABIN("engine_cabin"), WIND("wind"), FIRE("fire");
+		NEAR("engine_near"), FAR("engine_far"), CABIN("engine_cabin"), WIND("wind"), FIRE("fire"), BURNER("burner"), CANNON("cannon");
 
 		final String sound;
 
@@ -60,6 +60,9 @@ public final class LoopSound extends AbstractTickableSoundInstance {
 			case FAR -> p < 0.01F ? 0 : inside ? 0.25F * p : 0.3F + 0.7F * p;
 			case CABIN -> inside ? 0.25F + 0.55F * p : 0;
 			case WIND -> Mth.clamp((speed - 14) / 60, 0, 1) * (inside ? 0.55F : 0.8F) * (dying ? 1.5F : 1);
+			// the afterburners of a fighter
+			case BURNER -> a.hasBay() ? 0 : Mth.clamp((p - 0.62F) / 0.3F, 0, 1) * (inside ? 0.45F : 1);
+			case CANNON -> a.has(B2Entity.FIRE) && a.rounds() > 0 && !dying ? inside ? 0.75F : 1 : 0;
 			case FIRE -> dying ? 1 : a.has(B2Entity.FIRE_LEFT) || a.has(B2Entity.FIRE_RIGHT) ? 0.7F : 0;
 		};
 	}
@@ -72,7 +75,7 @@ public final class LoopSound extends AbstractTickableSoundInstance {
 			return;
 		}
 		float wanted = volume(kind, aircraft);
-		volume += (wanted - volume) * 0.18F;
+		volume += (wanted - volume) * (kind == Kind.CANNON ? 0.85F : 0.18F);
 		if (age > 60 && wanted <= 0 && volume < 0.004F) {
 			stop();
 			return;
@@ -85,7 +88,8 @@ public final class LoopSound extends AbstractTickableSoundInstance {
 			case FAR -> (0.75F + 0.35F * p) * key;
 			case CABIN -> 0.8F + 0.3F * p;
 			case WIND -> 0.75F + (float) aircraft.velocity().length() / 110;
-			case FIRE -> 1;
+			case FIRE, CANNON -> 1;
+			case BURNER -> 0.9F + 0.15F * p;
 		};
 		if (kind != Kind.CABIN) {
 			// passing by changes the pitch

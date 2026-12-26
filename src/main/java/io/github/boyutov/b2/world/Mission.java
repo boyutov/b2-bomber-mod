@@ -51,17 +51,24 @@ public final class Mission {
 		WON, LOST
 	}
 
-	/** What the three difficulties mean: fighters on patrol, fighters on the ground, guns, ticks between their shots. */
-	private record Rules(int patrol, int ground, int guns, int pause, List<BasePlan.Kind> targets) {
+	/**
+	 * What the three difficulties mean: fighters on patrol, fighters on the ground, guns, ticks between their shots, ticks until the base has another rocket for a
+	 * fighter, and how many times longer that takes during a raid (0: nobody brings any).
+	 */
+	private record Rules(int patrol, int ground, int guns, int pause, int supply, int raid, List<BasePlan.Kind> targets) {
 	}
 
 	private static final Rules[] RULES = {
-			new Rules(0, 1, 0, 0, List.of(BasePlan.Kind.TANK, BasePlan.Kind.TANK, BasePlan.Kind.HANGAR)),
-			new Rules(1, 1, 2, 30, List.of(BasePlan.Kind.TANK, BasePlan.Kind.TANK, BasePlan.Kind.HANGAR, BasePlan.Kind.RADAR, BasePlan.Kind.DEPOT)),
-			new Rules(2, 2, 4, 24, List.of(BasePlan.Kind.TANK, BasePlan.Kind.TANK, BasePlan.Kind.HANGAR, BasePlan.Kind.RADAR, BasePlan.Kind.DEPOT, BasePlan.Kind.STAFF))
+			new Rules(0, 1, 0, 0, 400, 0, List.of(BasePlan.Kind.TANK, BasePlan.Kind.TANK, BasePlan.Kind.HANGAR)),
+			new Rules(1, 1, 2, 30, 320, 4, List.of(BasePlan.Kind.TANK, BasePlan.Kind.TANK, BasePlan.Kind.HANGAR, BasePlan.Kind.RADAR, BasePlan.Kind.DEPOT)),
+			new Rules(2, 2, 4, 24, 240, 1, List.of(BasePlan.Kind.TANK, BasePlan.Kind.TANK, BasePlan.Kind.HANGAR, BasePlan.Kind.RADAR, BasePlan.Kind.DEPOT, BasePlan.Kind.STAFF))
 	};
-	/** An aircraft is noticed within these distances: with everything shut, and with open doors or lowered gear. */
+	/** An aircraft is noticed within these distances: a bomber with everything shut, and any other. */
 	private static final double QUIET = 185, LOUD = 340;
+	/** After the alarm the base watches the sky more closely, as long as its radar stands. */
+	private static final double AWAKE = 1.35;
+	/** Nobody within this distance of the base: fighters may come down unseen. */
+	private static final double UNSEEN = 560;
 	/** The fighters turn back at this distance from their base, and near our own. */
 	public static final double TOO_FAR = 1000, TOO_NEAR_HOME = 380;
 
@@ -72,7 +79,8 @@ public final class Mission {
 		final BasePlan.Part part;
 		final boolean wanted;
 		boolean standing = true;
-		int hits;
+		/** Bombs and rounds of a cannon that have hit it. */
+		int hits, holes;
 
 		Target(BasePlan.Part part, boolean wanted) {
 			this.part = part;
@@ -113,7 +121,7 @@ public final class Mission {
 	private final Set<FighterEntity> shotDown = new HashSet<>();
 	private Stage stage = Stage.PLANNING;
 	private boolean alarm, chased, flak;
-	private int ticks, over, lonely, stars, hull;
+	private int ticks, over, lonely, stars, hull, warned;
 
 	private Mission(ServerLevel level, int difficulty, Vec3 home, double heading) {
 		this.level = level;
@@ -146,7 +154,7 @@ public final class Mission {
 			running.close();
 			RUNNING.remove(running);
 		}
-		// home is where the bomber stands, or its runway
+		// home is where the aircraft stands, or its runway
 		B2Entity bomber = player.getVehicle() instanceof B2Entity a ? a : null;
 		if (bomber == null) for (B2Entity a : level.getEntitiesOfClass(B2Entity.class, player.getBoundingBox().inflate(80), a -> !a.has(B2Entity.OPPONENT))) if (bomber == null || a.distanceToSqr(player) < bomber.distanceToSqr(player)) bomber = a;
 		Vec3 here = bomber == null ? player.position() : bomber.position(), home = here;
@@ -213,6 +221,21 @@ public final class Mission {
 		return destroyed;
 	}
 
+	/** A round of a cannon went into a block. Buildings of the base wear down and fall in the end. */
+	public static void strafe(ServerLevel level, BlockPos block, Vec3 at) {
+		Mission m = in(level);
+		if (m == null || m.origin == BlockPos.ZERO || m.over > 0) return;
+		Vec3 l = m.local(at);
+		if (Math.abs(l.x) > BasePlan.HALF + 10 || Math.abs(l.z - BasePlan.MIDDLE) > 60) return;
+		for (Target t : List.copyOf(m.targets)) {
+			if (!t.standing || t.distance(at) > 0.8) continue;
+			if (level.getRandom().nextInt(3) == 0) level.destroyBlock(block, false);
+			if (++t.holes >= t.part.kind.thick) m.destroy(t);
+			break;
+		}
+		m.raiseAlarm();
+	}
+
 	/** Whether the ground crew at home loads bombs into this aircraft. */
 	public static boolean supplies(B2Entity aircraft) {
 		Mission m = in(aircraft.level());
@@ -268,7 +291,7 @@ public final class Mission {
 			Vec3 p = t.middle(0.7);
 			if (t.wanted) list.add(new MissionPayload.Target(t.part.kind.ordinal(), (float) p.x, (float) p.y, (float) p.z, t.standing));
 		}
-		MissionPayload state = new MissionPayload(stage.ordinal(), difficulty, alarm, origin == BlockPos.ZERO ? origin : BlockPos.containing(middle()), BlockPos.containing(home), list, rules.patrol + rules.ground, hunters(), shotDown.size(), stars, hull, ticks / 20);
+		MissionPayload state = new MissionPayload(stage.ordinal(), difficulty, alarm, origin == BlockPos.ZERO ? origin : BlockPos.containing(middle()), BlockPos.containing(home), list, rules.patrol + rules.ground, hunters(), guards(), shotDown.size(), stars, hull, ticks / 20);
 		for (ServerPlayer p : crew()) ServerPlayNetworking.send(p, state);
 	}
 
@@ -310,6 +333,7 @@ public final class Mission {
 		watchFighters();
 		if (ticks % 20 == 0 && loaded()) for (Target t : List.copyOf(targets)) if (t.standing && t.ruined() > (t.part.kind == BasePlan.Kind.HANGAR ? 0.2F : 0.3F)) destroy(t);
 		if (!alarm && spotted()) raiseAlarm();
+		else if (alarm && spotted()) meet();
 		judge();
 		if (ticks % 20 == 0) send();
 	}
@@ -335,8 +359,7 @@ public final class Mission {
 		float yaw = along.toYRot();
 		for (int i = 0; i < rules.ground; i++) {
 			FighterEntity f = new FighterEntity(B2Registry.FIGHTER, level);
-			Vec3 p = at(-52 - i * 17, i % 2 == 0 ? -3 : 3, 1);
-			f.park(p.x, p.y, p.z, yaw);
+			f.park(stand(i), yaw, middle());
 			add(f);
 		}
 		for (int i = 0; i < rules.patrol; i++) {
@@ -354,6 +377,11 @@ public final class Mission {
 		send();
 	}
 
+	/** Where a fighter stands on the runway. */
+	private Vec3 stand(int i) {
+		return at(-52 - i * 17, i % 2 == 0 ? -3 : 3, 1);
+	}
+
 	private void add(FighterEntity f) {
 		f.instruct(difficulty, p -> members.contains(p.getUUID()));
 		level.addFreshEntity(f);
@@ -367,10 +395,35 @@ public final class Mission {
 		return n;
 	}
 
+	/** Fighters that wait at the base or are on the way there. */
+	private int guards() {
+		int n = 0;
+		for (FighterEntity f : fighters) if (f.patrolling() || f.parked()) n++;
+		return n;
+	}
+
+	private boolean stands(BasePlan.Kind kind) {
+		for (Target t : targets) if (t.part.kind == kind && t.standing) return true;
+		return false;
+	}
+
 	private void watchFighters() {
-		for (FighterEntity f : fighters) {
+		boolean supplies = stands(BasePlan.Kind.HANGAR), seen = false;
+		for (ServerPlayer p : level.players()) seen |= !p.isSpectator() && flat(p.position(), middle()) < UNSEEN;
+		for (int i = 0; i < fighters.size(); i++) {
+			FighterEntity f = fighters.get(i);
 			if (f.wrecked() && shotDown.add(f)) {
 				if (stage != Stage.PLANNING) raiseAlarm();
+				continue;
+			}
+			if (f.patrolling() || f.parked()) {
+				boolean near = flat(f.position(), middle()) < 330;
+				// new rockets come from the hangar, quickly only when it is quiet; without it an empty fighter is of no use here any more
+				int pace = seen ? rules.supply * rules.raid : rules.supply;
+				if (near && supplies && pace > 0 && (ticks / 10 + i * 5) % (pace / 10) == 0) f.supply();
+				if (f.patrolling() && f.spent() && !supplies) f.leave(middle().subtract(home));
+				// those that started from the runway come down again when nobody looks
+				else if (f.patrolling() && near && i < rules.ground && !seen && f.mayUse(stand(i), along.toYRot())) f.park(stand(i), along.toYRot(), middle());
 				continue;
 			}
 			if (!f.hunting()) continue;
@@ -380,7 +433,7 @@ public final class Mission {
 				if (a.isRemoved() || a.has(B2Entity.DYING) || a.has(B2Entity.GROUND)) continue;
 				anybody |= flat(a.position(), middle()) < TOO_FAR && flat(a.position(), home) > TOO_NEAR_HOME;
 			}
-			if (!anybody) f.leave(middle().subtract(f.position()));
+			if (!anybody) f.goBack();
 		}
 	}
 
@@ -388,15 +441,36 @@ public final class Mission {
 		return Math.hypot(a.x - b.x, a.z - b.z);
 	}
 
-	/** The base sees a bomber only from near, unless its doors or wheels are open. Low flying helps. */
+	/** The base sees a bomber only from near, unless its doors or wheels are open, and everybody else from far away. Low flying helps. */
 	private boolean spotted() {
+		double watch = alarm && stands(BasePlan.Kind.RADAR) ? AWAKE : 1;
 		for (B2Entity a : wings) {
-			if (a.isRemoved() || a.has(B2Entity.GROUND)) continue;
-			double range = a.has(B2Entity.BAY) || a.has(B2Entity.GEAR) ? LOUD : QUIET;
+			if (a.isRemoved() || a.has(B2Entity.GROUND) || a.has(B2Entity.DYING)) continue;
+			double range = (a.stealthy() ? QUIET : LOUD) * watch;
 			if (a.getY() - origin.getY() < 45) range *= 0.72;
 			if (flat(a.position(), middle()) < range) return true;
 		}
 		return false;
+	}
+
+	/** Somebody comes back after the alarm: the fighters that wait at the base go for him. */
+	private void meet() {
+		int delay = 24, sent = 0;
+		for (FighterEntity f : fighters) {
+			if (!f.ready()) continue;
+			if (f.parked()) {
+				f.scramble(delay);
+				delay += 64;
+			} else {
+				f.hunt();
+			}
+			sent++;
+		}
+		if (sent == 0) return;
+		if (ticks - warned > 20 * 12) voice("spotted");
+		warned = ticks;
+		judge();
+		send();
 	}
 
 	private void raiseAlarm() {
@@ -412,6 +486,7 @@ public final class Mission {
 			}
 		}
 		voice("spotted");
+		warned = ticks;
 		judge();
 		send();
 	}
@@ -436,7 +511,7 @@ public final class Mission {
 		if (hunters > 0) chased = true;
 		else if (chased && flying && waiting() == 0) {
 			chased = false;
-			voice(left ? "clear" : "clear_home");
+			voice(!left ? "clear_home" : guards() > 0 ? "clear" : "sky_clear");
 		}
 		Stage before = stage;
 		stage = left ? alarm && (hunters > 0 || near) ? Stage.STRIKE : Stage.APPROACH : hunters > 0 ? Stage.ESCAPE : Stage.RETURN;
@@ -493,6 +568,7 @@ public final class Mission {
 			}
 			tell(Component.translatable("b2.mission.target_down", Component.translatable("b2.target." + kind.name().toLowerCase(java.util.Locale.ROOT)), down, all));
 			voice(down == all ? "all_down" : "target_down");
+			if (kind == BasePlan.Kind.HANGAR && shotDown.size() < fighters.size()) tell(Component.translatable("b2.mission.no_supplies"));
 		}
 		raiseAlarm();
 		send();
@@ -564,7 +640,7 @@ public final class Mission {
 		}
 		// one for coming home, one for half of the targets and one for all, one for a whole aircraft, one for the fighters
 		stars = !won ? 0 : 1 + (down * 2 >= all ? 1 : 0) + (down == all ? 1 : 0) + (hull >= 70 ? 1 : 0) + (shotDown.size() == rules.patrol + rules.ground ? 1 : 0);
-		for (FighterEntity f : fighters) if (f.hunting()) f.leave(middle().subtract(f.position()));
+		for (FighterEntity f : fighters) if (f.hunting() || f.patrolling()) f.leave(middle().subtract(home));
 		voice(won ? "mission_done" : "mission_failed");
 		send();
 		if (!won) return;

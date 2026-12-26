@@ -1,6 +1,7 @@
 package io.github.boyutov.b2.client.hud;
 
 import io.github.boyutov.b2.B2Mod;
+import java.util.Locale;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -18,7 +19,7 @@ final class Draw {
 	private static final Identifier SYMBOLS = B2Mod.id("textures/gui/symbols.png");
 
 	/** Cells of the symbol sheet. */
-	static final int PATH = 0, AIM = 1, BOX = 2, DIAMOND = 3, PIP = 4, PLANE = 5, TRIANGLE = 6, DOT = 7, SQUARE = 8, RUNWAY = 9, ARROW = 10, BANK = 11, NOSE = 12, EJECT = 13, CROSS = 14, STAR = 15, NO_STAR = 16, CHECK = 17, HOME = 18;
+	static final int PATH = 0, AIM = 1, BOX = 2, DIAMOND = 3, PIP = 4, PLANE = 5, TRIANGLE = 6, DOT = 7, SQUARE = 8, RUNWAY = 9, ARROW = 10, BANK = 11, NOSE = 12, EJECT = 13, CROSS = 14, STAR = 15, NO_STAR = 16, CHECK = 17, HOME = 18, GUN = 19, LEAD = 20, HIT = 21, JET = 22;
 
 	/** Vertical field of view of the last frame, degrees; reported by the game renderer. */
 	static float fov = 70;
@@ -74,6 +75,11 @@ final class Draw {
 		g.fill(0, -1, n, 2, SHADE & 0xFFFFFF | (colour >>> 24) / 2 << 24);
 		g.fill(0, 0, n, 1, colour);
 		g.pose().popMatrix();
+	}
+
+	/** Metres when it is near, kilometres when it is far. */
+	static Component distance(double blocks) {
+		return blocks < 1000 ? Component.translatable("b2.hud.metres", (int) blocks) : Component.translatable("b2.hud.kilometres", String.format(Locale.ROOT, blocks < 9950 && Math.round(blocks / 100) % 10 != 0 ? "%.1f" : "%.0f", blocks / 1000));
 	}
 
 	/** @param align 0 left, 1 centred, 2 right */

@@ -1,5 +1,6 @@
 package io.github.boyutov.b2.client.mixin;
 
+import io.github.boyutov.b2.client.CameraRig;
 import io.github.boyutov.b2.client.Sight;
 import io.github.boyutov.b2.client.hud.Hud;
 import net.minecraft.client.Camera;
@@ -18,6 +19,7 @@ public abstract class GameRendererMixin {
 	private void b2$zoom(Camera camera, float partial, boolean useFovSetting, CallbackInfoReturnable<Float> info) {
 		if (!useFovSetting) return;
 		if (Sight.active()) info.setReturnValue(Sight.zoom());
+		else if (Hud.aircraft() != null) info.setReturnValue(info.getReturnValue() + CameraRig.widen(Hud.aircraft(), partial));
 		Hud.setFov(info.getReturnValue());
 	}
 

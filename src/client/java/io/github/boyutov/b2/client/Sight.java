@@ -26,6 +26,8 @@ import net.minecraft.world.phys.Vec3;
 /** The targeting system: a stabilised camera under the nose, radar contacts, the locked target and the fall of the bombs. */
 public final class Sight {
 	private static final float[] ZOOM = {0, 46, 15};
+	/** Aircraft within this distance come first when the pilot looks for a target. */
+	private static final double NEAR = 500;
 	private static int mode;
 	private static float keptYaw, keptPitch;
 	private static CameraType keptView = CameraType.FIRST_PERSON;
@@ -67,8 +69,10 @@ public final class Sight {
 		}
 	}
 
+	/** Something to be careful of: a fighter of the enemy anywhere, others only when they are near. */
 	private static boolean threat() {
-		for (RadarPayload.Contact c : contacts) if (c.kind() == RadarPayload.HOSTILE || c.flies()) return true;
+		Vec3 own = Minecraft.getInstance().player.position();
+		for (RadarPayload.Contact c : contacts) if (c.kind() == RadarPayload.HOSTILE || c.kind() == RadarPayload.FIGHTER || c.flies() && c.distance(own) < NEAR) return true;
 		return false;
 	}
 
@@ -231,12 +235,13 @@ public final class Sight {
 			return;
 		}
 		// with the doors open the pilot means the ground, otherwise the sky comes first
-		if ((aircraft.has(B2Entity.BAY) || contacts.stream().noneMatch(RadarPayload.Contact::flies)) && lockBuilding(aircraft)) return;
+		Vec3 own = aircraft.position();
+		if ((aircraft.has(B2Entity.BAY) || contacts.stream().noneMatch(c -> c.flies() && c.distance(own) < NEAR)) && lockBuilding(aircraft)) return;
 		List<RadarPayload.Contact> list = new ArrayList<>(contacts);
 		list.removeIf(c -> c.kind() == RadarPayload.NEUTRAL);
 		if (list.isEmpty()) list = new ArrayList<>(contacts);
-		// other aircraft come first
-		list.sort(Comparator.comparingDouble(c -> aircraft.distanceToSqr(c.x(), c.y(), c.z()) + (c.kind() == RadarPayload.FIGHTER ? 0 : c.kind() == RadarPayload.AIRCRAFT ? 1e6 : 1e7)));
+		// near aircraft come first, distant ones last
+		list.sort(Comparator.comparingDouble(c -> c.distance(own) + (c.flies() && c.distance(own) >= NEAR ? 3e4 : c.kind() == RadarPayload.FIGHTER ? 0 : c.flies() ? 1e4 : 2e4)));
 		if (list.isEmpty()) {
 			unlock();
 			return;

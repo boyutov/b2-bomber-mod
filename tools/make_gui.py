@@ -37,7 +37,12 @@ def star(c, full=True):
     p = [((24 if k % 2 == 0 else 10) * math.sin(k * math.pi / 5), -(24 if k % 2 == 0 else 10) * math.cos(k * math.pi / 5) + 2) for k in range(10)]; c.move_to(*p[0]); [c.line_to(*q) for q in p[1:]]; c.close_path(); c.stroke_preserve(); c.fill() if full else c.new_path()
 def check(c): c.move_to(-19, 2); c.line_to(-6, 16); c.line_to(20, -15); c.stroke()
 def home(c): c.move_to(-23, 1); c.line_to(0, -21); c.line_to(23, 1); c.stroke(); c.move_to(-15, 1); c.line_to(-15, 20); c.line_to(15, 20); c.line_to(15, 1); c.stroke()
-for k, f in enumerate((fpm, aim, box, diamond, pip, plane, tri, dot, sq, rwy, arrow, bank, nose, eject, cross, star, lambda c: star(c, False), check, home)): cell(k % 8, k // 8, f, 7 if f in (check, home) else 4.6)
+def gun(c): [(c.move_to(*p), c.line_to(*q), c.stroke()) for p, q in (((-26, 0), (-15, 0)), ((15, 0), (26, 0)), ((0, 15), (0, 26)))]; c.arc(0, 0, 2.2, 0, 7); c.fill()
+def lead(c): c.arc(0, 0, 25, 0, 7); c.stroke()
+def hit(c): [(c.move_to(x * 16, y * 16), c.line_to(x * 25, y * 25), c.stroke()) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+def jet(c):
+    p = [(0, -26), (3, -17), (5, -8), (21, 7), (22, 12), (8, 12), (12, 20), (12, 23), (4, 20), (0, 23)]; p += [(-x, y) for x, y in reversed(p[1:-1])]; c.move_to(*p[0]); [c.line_to(*q) for q in p[1:]]; c.close_path(); c.stroke_preserve(); c.fill()
+for k, f in enumerate((fpm, aim, box, diamond, pip, plane, tri, dot, sq, rwy, arrow, bank, nose, eject, cross, star, lambda c: star(c, False), check, home, gun, lead, hit, jet)): cell(k % 8, k // 8, f, 7 if f in (check, home) else 5 if f is gun else 3.2 if f in (jet, lead) else 4.6)
 save(s, G + 'symbols.png')
 
 # radar face: dark glass, range rings, bearing ticks, bezel; the map and the blips are drawn in between by the mod
@@ -65,6 +70,7 @@ if os.path.exists(I + 'plane.png'):
     s, c = surf(256, 256); c.translate(128, 128); c.set_source_rgb(.92, .20, .14); c.set_line_width(15); c.arc(0, 0, 104, 0, 7); c.stroke(); [(c.move_to(104 * math.cos(a), 104 * math.sin(a)), c.line_to(72 * math.cos(a), 72 * math.sin(a)), c.stroke()) for a in (0, math.pi / 2, math.pi, math.pi * 1.5)]
     save(s, I + 'ring.png', False); ring = Image.open(I + 'ring.png').convert('RGBA'); os.remove(I + 'ring.png'); q = pl.convert('RGBA').crop(pl.getbbox()); k = 168 / max(q.size); q = q.resize((int(q.width * k), int(q.height * k)), Image.LANCZOS); ring.alpha_composite(q, ((256 - q.width) // 2, (256 - q.height) // 2)); item(ring, 'opponent')
     item(Image.open(I + 'bomb.png'), 'bomb')
+if os.path.exists(I + 'jet.png'): item(Image.open(I + 'jet.png'), 'jet')
 s, c = surf(256, 256); q = [(74, 250), (182, 250), (140, 8), (116, 8)]; c.move_to(*q[0]); [c.line_to(*p) for p in q[1:]]; c.close_path(); c.set_source_rgb(.20, .21, .23); c.fill()
 for k in range(6):
     y0, y1 = 250 - 242 * (1 - (1 - k / 6) ** 1.0), 250 - 242 * (1 - (1 - (k + .55) / 6)); w0, w1 = 6.5 * (1 - k / 7.5), 6.5 * (1 - (k + .55) / 7.5); c.move_to(128 - w0, y0); c.line_to(128 + w0, y0); c.line_to(128 + w1, y1); c.line_to(128 - w1, y1); c.close_path(); c.set_source_rgb(.95, .95, .92); c.fill()

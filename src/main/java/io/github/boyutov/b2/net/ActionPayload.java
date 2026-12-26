@@ -19,6 +19,9 @@ public record ActionPayload(int action, int target, double x, double y, double z
 	public static final int ORDER = 7;
 	public static final int CANCEL_ORDER = 8;
 	public static final int HAND_IN = 9;
+	/** A sign for the pilots nearby ({@code target}: which one). */
+	public static final int SIGN = 10;
+	public static final int WINGS = 0, NOSE = 1, WHEELS = 2;
 	public static final Type<ActionPayload> TYPE = new Type<>(B2Mod.id("action"));
 	public static final StreamCodec<RegistryFriendlyByteBuf, ActionPayload> CODEC = CustomPacketPayload.codec(ActionPayload::write, ActionPayload::new);
 

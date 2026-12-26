@@ -15,6 +15,7 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.CameraRenderState;
+import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
 
@@ -37,6 +38,11 @@ public final class DebrisRenderer extends EntityRenderer<DebrisEntity, DebrisRen
 	@Override
 	protected AABB getBoundingBoxForCulling(DebrisEntity entity) {
 		return entity.getBoundingBox().inflate(10);
+	}
+
+	@Override
+	protected int getSkyLightLevel(DebrisEntity e, BlockPos at) {
+		return B2Renderer.sky(e, at, super.getSkyLightLevel(e, at));
 	}
 
 	@Override

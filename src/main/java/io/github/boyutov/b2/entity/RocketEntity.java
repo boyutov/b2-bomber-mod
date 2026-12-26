@@ -29,14 +29,15 @@ public final class RocketEntity extends Entity {
 	private static final EntityDataAccessor<Integer> PREY = SynchedEntityData.defineId(RocketEntity.class, EntityDataSerializers.INT);
 	/** Ticks until the fuel is gone. */
 	private static final int LIFE = 130;
-	/** Blocks per tick. */
-	private static final double SPEED = 4.4;
+	/** Blocks per tick, and those of a rocket in a fight of fighters: it has to be faster than they are. */
+	private static final double SPEED = 4.4, FAST = 6.4;
 	/** Degrees per tick. */
-	private static final float TURN = 2.4F;
+	private static final float TURN = 2.4F, SHARP = 3.4F;
 
 	private final InterpolationHandler interpolation = new InterpolationHandler(this, 2);
 	private Vec3 heading = new Vec3(0, 0, 1);
 	private double speed;
+	private boolean fast;
 	private B2Entity carrier;
 	private ServerPlayer owner;
 
@@ -51,9 +52,15 @@ public final class RocketEntity extends Entity {
 		owner = by;
 		entityData.set(PREY, prey.getId());
 		speed = Math.max(1, motion.length() / 20);
+		fast = manned(from) || manned(prey);
 		heading = motion.lengthSqr() < 1 ? prey.position().subtract(at).normalize() : motion.normalize();
 		snapTo(at.x, at.y, at.z, 0, 0);
 		face();
+	}
+
+	/** A fighter with a player in it. */
+	private static boolean manned(B2Entity a) {
+		return a instanceof JetEntity && !(a instanceof FighterEntity);
 	}
 
 	@Override
@@ -83,10 +90,11 @@ public final class RocketEntity extends Entity {
 			return;
 		}
 		steer(level);
-		speed = Math.min(SPEED, speed + 0.22);
+		speed = Math.min(fast ? FAST : SPEED, speed + 0.22);
 		List<B2Entity> near = level.getEntitiesOfClass(B2Entity.class, getBoundingBox().inflate(36), a -> (a != carrier || tickCount > 40) && !(carrier instanceof FighterEntity && a instanceof FighterEntity));
-		for (int i = 0; i < 4; i++) {
-			Vec3 from = position(), to = from.add(heading.scale(speed / 4));
+		int steps = fast ? 6 : 4;
+		for (int i = 0; i < steps; i++) {
+			Vec3 from = position(), to = from.add(heading.scale(speed / steps));
 			setPos(to.x, to.y, to.z);
 			for (B2Entity aircraft : near) {
 				if (aircraft.reach(to) < 1.6) {
@@ -123,7 +131,10 @@ public final class RocketEntity extends Entity {
 		Vec3 wanted = to.normalize();
 		double angle = Math.toDegrees(Math.acos(Mth.clamp(wanted.dot(heading), -1, 1)));
 		if (angle > 95 || prey instanceof B2Entity aircraft && shakenOff(aircraft, distance)) entityData.set(PREY, -1);
-		else heading = angle <= TURN ? wanted : heading.lerp(wanted, TURN / angle).normalize();
+		else {
+			float most = fast ? SHARP : TURN;
+			heading = angle <= most ? wanted : heading.lerp(wanted, most / angle).normalize();
+		}
 	}
 
 	/** A hard turn or a barrel roll shakes a near rocket off, most easily when it leads across the rocket's path. About every second one, if the pilot begins in time. */

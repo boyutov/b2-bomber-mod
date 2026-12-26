@@ -38,6 +38,7 @@ import net.minecraft.world.entity.InterpolationHandler;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -56,7 +57,6 @@ import org.joml.Vector3f;
  */
 public class B2Entity extends Entity {
 	public static final float CG = (float) FlightModel.CG_HEIGHT;
-	public static final int BOMBS = 16;
 
 	/** Set by the pilot's client. */
 	public static final int GEAR = 1, BAY = 2, BRAKE = 4, ENGINES = 8, GROUND = 16, STALL = 32;
@@ -64,9 +64,9 @@ public class B2Entity extends Entity {
 	public static final int DYING = 64, GEAR_BROKEN = 128, HATCH = 256, FIRE_LEFT = 512, FIRE_RIGHT = 1024, SPIN_LEFT = 2048;
 	/** Flown by the game: an opponent for training. */
 	public static final int OPPONENT = 4096;
-	/** Set by the pilot's client: aerobatics, everything is allowed. */
-	public static final int STUNT = 8192;
-	private static final int PILOT_FLAGS = GEAR | BAY | BRAKE | ENGINES | GROUND | STALL | STUNT;
+	/** Set by the pilot's client: aerobatics, everything is allowed; the trigger of the cannon; the brake parachute. */
+	public static final int STUNT = 8192, FIRE = 16384, CHUTE = 32768;
+	private static final int PILOT_FLAGS = GEAR | BAY | BRAKE | ENGINES | GROUND | STALL | STUNT | FIRE | CHUTE;
 
 	private static final EntityDataAccessor<Float> QX = SynchedEntityData.defineId(B2Entity.class, EntityDataSerializers.FLOAT);
 	private static final EntityDataAccessor<Float> QY = SynchedEntityData.defineId(B2Entity.class, EntityDataSerializers.FLOAT);
@@ -85,9 +85,11 @@ public class B2Entity extends Entity {
 	/** Counts how often something other than the physics moved the aircraft, for example a teleport command. */
 	private static final EntityDataAccessor<Integer> MOVES = SynchedEntityData.defineId(B2Entity.class, EntityDataSerializers.INT);
 
-	/** Rockets in the low byte, bursts of decoys in the next one. */
+	/** Rockets in the low byte, bursts of decoys in the next one, rounds of the cannon above them. */
 	private static final EntityDataAccessor<Integer> AMMO = SynchedEntityData.defineId(B2Entity.class, EntityDataSerializers.INT);
 	public static final int ROCKETS = 4, DECOYS = 8;
+	/** From how far away the radar sees other aircraft, blocks; everything else only appears when it is near. */
+	public static final int FAR = 2000;
 
 	/** Rough boxes of the airframe in body axes, used for hits and for climbing aboard: x0 y0 z0 x1 y1 z1. */
 	private static final double[][] BOXES = {
@@ -103,12 +105,14 @@ public class B2Entity extends Entity {
 	private final FlightModel.Controls idle = new FlightModel.Controls();
 	private final InterpolationHandler interpolation = new InterpolationHandler(this, 3);
 	private int localFlags;
+	/** Where the pilot points the cannon, as he reported it last. */
+	private int gun;
 
 	private final Quaternionf attitude = new Quaternionf(), attitudeOld = new Quaternionf(), attitudeTarget = new Quaternionf();
 	private boolean attitudeKnown;
 
 	/** Moving parts, 0..1, now and one tick ago. {@code gear} is 0 when the wheels are down. */
-	public float gear, gearOld, bay, bayOld, hatch, hatchOld, aux = 1, auxOld = 1, brake, brakeOld, wheels, wheelsOld, launcherLeft, launcherLeftOld, launcherRight, launcherRightOld;
+	public float chute, chuteOld, gear, gearOld, bay, bayOld, hatch, hatchOld, aux = 1, auxOld = 1, brake, brakeOld, wheels, wheelsOld, launcherLeft, launcherLeftOld, launcherRight, launcherRightOld;
 	public float pitchStick, pitchStickOld, rollStick, rollStickOld, yawStick, yawStickOld, steer, steerOld;
 	private boolean animated;
 
@@ -117,6 +121,8 @@ public class B2Entity extends Entity {
 	long huntedAt;
 	private Opponent opponent;
 	private int silence, impactPause, dropPause, dyingTicks, fireLeft, fireRight, drowning;
+	/** The next sign to other pilots may be given from this tick on. */
+	private int signed;
 	private float worstImpact;
 	private Entity attacker;
 	private boolean gone, light;
@@ -134,7 +140,7 @@ public class B2Entity extends Entity {
 	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		builder.define(QX, 0F).define(QY, 0F).define(QZ, 0F).define(QW, 1F).define(POWER, 0F).define(LOAD, 1F).define(HULL, 100F)
 				.define(ENGINE_LEFT, 1F).define(ENGINE_RIGHT, 1F).define(WING_LEFT, 1F).define(WING_RIGHT, 1F)
-				.define(FLAGS, GEAR | GROUND | HATCH).define(STORES, 0xFFFF).define(STICKS, 0).define(MOVES, 0).define(AMMO, ROCKETS | DECOYS << 8);
+				.define(FLAGS, GEAR | GROUND | HATCH).define(STORES, racks()).define(STICKS, 0).define(MOVES, 0).define(AMMO, maxRockets() | DECOYS << 8 | maxRounds() << 16);
 	}
 
 	// ---- state for everyone ------------------------------------------------------------------------------------------
@@ -196,8 +202,17 @@ public class B2Entity extends Entity {
 		return entityData.get(AMMO) >> 8 & 0xFF;
 	}
 
+	/** Rounds that are left for the cannon. */
+	public int rounds() {
+		return entityData.get(AMMO) >>> 16;
+	}
+
 	final void setAmmo(int rockets, int decoys) {
-		entityData.set(AMMO, Mth.clamp(rockets, 0, ROCKETS) | Mth.clamp(decoys, 0, DECOYS) << 8);
+		setAmmo(rockets, decoys, rounds());
+	}
+
+	final void setAmmo(int rockets, int decoys, int rounds) {
+		entityData.set(AMMO, Mth.clamp(rockets, 0, maxRockets()) | Mth.clamp(decoys, 0, DECOYS) << 8 | Mth.clamp(rounds, 0, maxRounds()) << 16);
 	}
 
 	public boolean isLocalPilot() {
@@ -208,9 +223,9 @@ public class B2Entity extends Entity {
 		return getFirstPassenger() == entity;
 	}
 
-	/** Velocity in blocks per second. */
+	/** Velocity in blocks per second. That of somebody else's aircraft is told by the server: how far its picture moves in a tick depends on when the news arrive. */
 	public Vec3 velocity() {
-		return isLocalPilot() || !level().isClientSide() ? new Vec3(flight.vx, flight.vy, flight.vz) : new Vec3((getX() - xo) * 20, (getY() - yo) * 20, (getZ() - zo) * 20);
+		return isLocalPilot() || !level().isClientSide() ? new Vec3(flight.vx, flight.vy, flight.vz) : getDeltaMovement().scale(20);
 	}
 
 	public Quaternionf attitude(float partial) {
@@ -227,6 +242,11 @@ public class B2Entity extends Entity {
 		return toWorld(x, y, z, 1);
 	}
 
+	/** A direction of the world in body axes. */
+	public Vec3 toBodyAxes(Vec3 direction) {
+		return new Vec3(new Quaternionf(attitude).conjugate().transform(direction.toVector3f()));
+	}
+
 	private Vec3 toBody(Vec3 p) {
 		Vector3f v = new Quaternionf(attitude).conjugate().transform(new Vector3f((float) (p.x - getX()), (float) (p.y - getY() - CG), (float) (p.z - getZ())));
 		return new Vec3(v.x, v.y + CG, v.z);
@@ -236,6 +256,58 @@ public class B2Entity extends Entity {
 
 	protected double[][] boxes() {
 		return BOXES;
+	}
+
+	/** Places for bombs, one bit each as in {@link #stores}. */
+	public int racks() {
+		return 0xFFFF;
+	}
+
+	public final int maxBombs() {
+		return Integer.bitCount(racks());
+	}
+
+	public int maxRockets() {
+		return ROCKETS;
+	}
+
+	/** Rounds for the cannon, 0 without one. */
+	public int maxRounds() {
+		return 0;
+	}
+
+	public int seats() {
+		return 2;
+	}
+
+	/** Bombs fall out of a bay with doors. Without one the same switch chooses between cannon and bombs. */
+	public boolean hasBay() {
+		return true;
+	}
+
+	/** How easily it is noticed, compared with an ordinary aircraft; closed doors and wheels are part of the bargain. */
+	public boolean stealthy() {
+		return !has(BAY) && !has(GEAR);
+	}
+
+	/** Where a bomb leaves the aircraft, in body axes. */
+	protected Vec3 rack(int bit) {
+		return new Vec3(bit < 8 ? 1.26 : -1.26, 1.2, -0.8);
+	}
+
+	/** Where a rocket hangs. @param left how many are aboard before it goes */
+	protected Vec3 rail(int left) {
+		return new Vec3((left & 1) == 1 ? -8.5 : 8.5, 1.6, -1);
+	}
+
+	/** Distance of the camera behind the aircraft and above it, and the distance in aerobatics. */
+	public double[] watch() {
+		return new double[] {40, 4.5, 56};
+	}
+
+	/** What one gets back for picking it up. */
+	protected Item item() {
+		return B2Registry.AIRCRAFT_ITEM;
 	}
 
 	/** Width of the wings compared with the bomber. */
@@ -276,6 +348,11 @@ public class B2Entity extends Entity {
 
 	/** Distance along a line of sight to the airframe, or -1. */
 	public double pick(Vec3 from, Vec3 direction, double limit) {
+		return pick(from, direction, limit, 0);
+	}
+
+	/** @param grow by how much the airframe counts as larger than it is */
+	double pick(Vec3 from, Vec3 direction, double limit, double grow) {
 		Vec3 a = toBody(from), d = toBody(from.add(direction)).subtract(a);
 		double best = -1;
 		for (double[] b : boxes()) {
@@ -283,10 +360,10 @@ public class B2Entity extends Entity {
 			double[] o = {a.x, a.y, a.z}, r = {d.x, d.y, d.z};
 			for (int i = 0; i < 3 && t0 <= t1; i++) {
 				if (Math.abs(r[i]) < 1e-7) {
-					if (o[i] < b[i] || o[i] > b[i + 3]) t1 = -1;
+					if (o[i] < b[i] - grow || o[i] > b[i + 3] + grow) t1 = -1;
 					continue;
 				}
-				double u = (b[i] - o[i]) / r[i], v = (b[i + 3] - o[i]) / r[i];
+				double u = (b[i] - grow - o[i]) / r[i], v = (b[i + 3] + grow - o[i]) / r[i];
 				t0 = Math.max(t0, Math.min(u, v));
 				t1 = Math.min(t1, Math.max(u, v));
 			}
@@ -326,6 +403,7 @@ public class B2Entity extends Entity {
 	}
 
 	private void animate() {
+		chuteOld = chute;
 		gearOld = gear;
 		bayOld = bay;
 		hatchOld = hatch;
@@ -341,8 +419,9 @@ public class B2Entity extends Entity {
 		boolean down = has(GEAR), ground = has(GROUND);
 		double speed = velocity().length();
 		float step = animated ? 1 : 1000;
-		gear = Mth.approach(gear, down ? 0 : 1, step / 90F);
-		bay = Mth.approach(bay, has(BAY) ? 1 : 0, step / 32F);
+		gear = Mth.approach(gear, down ? 0 : 1, step / (float) flight.frame.gearTicks);
+		bay = Mth.approach(bay, has(BAY) ? 1 : 0, step / (hasBay() ? 32F : 8F));
+		chute = Mth.approach(chute, has(CHUTE) ? 1 : 0, has(CHUTE) ? step / 12F : 1);
 		hatch = Mth.approach(hatch, has(HATCH) ? 1 : 0, step / 24F);
 		aux = Mth.approach(aux, down && speed < 42 && has(ENGINES) || ground ? 1 : 0, step / 22F);
 		brake = Mth.approach(brake, has(BRAKE) && !(ground && speed < 1) ? 1 : 0, step / 14F);
@@ -367,9 +446,10 @@ public class B2Entity extends Entity {
 		face();
 	}
 
-	public ControlPayload report() {
+	/** @param gun where the cannon points, see {@link ControlPayload#gun} */
+	public ControlPayload report(int gun) {
 		return new ControlPayload(getId(), getX(), getY(), getZ(), (float) flight.vx, (float) flight.vy, (float) flight.vz, (float) flight.qx, (float) flight.qy, (float) flight.qz, (float) flight.qw,
-				(float) flight.power, (float) flight.loadFactor, localFlags, sticks(), (float) flight.wheelImpact, (float) flight.hullImpact, flight.hullPoint, moves());
+				(float) flight.power, (float) flight.loadFactor, localFlags, sticks(), (float) flight.wheelImpact, (float) flight.hullImpact, flight.hullPoint, moves(), gun);
 	}
 
 	public int moves() {
@@ -459,8 +539,10 @@ public class B2Entity extends Entity {
 		if (dropPause > 0) dropPause--;
 		if (rocketPause > 0) rocketPause--;
 		if (decoyPause > 0) decoyPause--;
-		if (tickCount % 40 == 0 && has(GROUND) && speed < 0.5 && (rockets() < ROCKETS || decoys() < DECOYS)) rearm(level, pilot);
-		if (tickCount % 20 == 0 && has(GROUND) && speed < 0.5 && bombs() < BOMBS && Mission.supplies(this)) entityData.set(STORES, stores() | Integer.lowestOneBit(~stores()));
+		if (pilot == null) set(FIRE, false);
+		else if (has(FIRE) && rounds() > 0 && !has(BAY) && !has(DYING)) fire(level, pilot);
+		if (tickCount % 40 == 0 && has(GROUND) && speed < 0.5 && (rockets() < maxRockets() || decoys() < DECOYS || rounds() < maxRounds())) rearm(level, pilot);
+		if (tickCount % 20 == 0 && has(GROUND) && speed < 0.5 && bombs() < maxBombs() && Mission.supplies(this)) entityData.set(STORES, stores() | Integer.lowestOneBit(~stores() & racks()));
 		if (impactPause > 0 && --impactPause == 0) worstImpact = 0;
 		if (speed > 5) brushAside(level);
 		burn(level);
@@ -505,6 +587,8 @@ public class B2Entity extends Entity {
 		set(ENGINES, flight.power > 0.02);
 		set(BRAKE, false);
 		set(STUNT, stunt);
+		set(FIRE, false);
+		set(CHUTE, false);
 		set(GROUND, flight.onGround);
 		set(STALL, flight.stalled);
 		setPos(flight.x, flight.y - CG, flight.z);
@@ -533,6 +617,7 @@ public class B2Entity extends Entity {
 		flight.stickRoll = (byte) (p.sticks() >> 8) / 127.0;
 		flight.stickYaw = (byte) (p.sticks() >> 16) / 127.0;
 		flight.steering = (byte) (p.sticks() >> 24) / 127.0;
+		gun = p.gun();
 		int f = entityData.get(FLAGS);
 		entityData.set(FLAGS, f & ~PILOT_FLAGS | p.flags() & PILOT_FLAGS);
 		setPos(p.x(), p.y(), p.z());
@@ -564,7 +649,7 @@ public class B2Entity extends Entity {
 				return;
 			}
 			bad = true;
-			double side = point >= 0 && point < flight.hull.length ? flight.hull[point][0] : 0;
+			double side = point >= 0 && point < flight.frame.hull.length ? flight.frame.hull[point][0] : 0;
 			damage(level, (hull - 2.2F) * 4.5F, side < -5 ? -1 : side > 5 ? 1 : 0);
 		}
 		if (bad) {
@@ -576,7 +661,7 @@ public class B2Entity extends Entity {
 
 	/** Leaves and plants in the way of the wings are torn off. */
 	private void brushAside(ServerLevel level) {
-		for (double[] h : flight.hull) {
+		for (double[] h : flight.frame.hull) {
 			BlockPos at = BlockPos.containing(toWorld(h[0], h[1], h[2]));
 			for (int i = 0; i < 2; i++) {
 				BlockPos p = at.below(i);
@@ -610,7 +695,7 @@ public class B2Entity extends Entity {
 		if (hasLuckyCrew()) points *= 0.6F;
 		float before = hull();
 		if (points > 1.5F && !has(DYING)) {
-			float share = points / 45 * (0.7F + random.nextFloat());
+			float share = points / frailty() / 45 * (0.7F + random.nextFloat());
 			int part = side != 0 ? 4 : random.nextInt(7);
 			if (part == 4 || part == 5) hitWing(side != 0 ? side < 0 : random.nextBoolean(), share);
 			else if (part < 4) hitEngine(level, random.nextBoolean(), share * (light ? 0.8F : 1.5F));
@@ -696,21 +781,39 @@ public class B2Entity extends Entity {
 	}
 
 	private void scan(ServerLevel level, ServerPlayer pilot) {
-		List<RadarPayload.Contact> contacts = new ArrayList<>();
-		List<Entity> seen = level.getEntities(this, AABB.ofSize(position(), 520, 700, 520), e -> (e instanceof LivingEntity || e instanceof B2Entity) && e.isAlive() && !e.isSpectator() && e.getRootVehicle() != this
+		double wide = flight.frame.nimble() ? 800 : 520;
+		// aircraft are seen from very far, unless they stand somewhere on the ground
+		List<Entity> seen = new ArrayList<>(level.getEntitiesOfClass(B2Entity.class, AABB.ofSize(position(), FAR * 2, FAR, FAR * 2), a -> a != this && a.isAlive() && a.position().subtract(position()).horizontalDistance() < (a.has(GROUND) ? wide / 2 : FAR)));
+		List<LivingEntity> creatures = level.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(position(), wide, 700, wide), e -> e.isAlive() && !e.isSpectator() && !(e.getRootVehicle() instanceof B2Entity)
 				&& e.getY() > level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, e.getBlockX(), e.getBlockZ()) - 3);
-		seen.sort(Comparator.comparingDouble(e -> e.distanceToSqr(this)));
+		creatures.sort(Comparator.comparingDouble(e -> e.distanceToSqr(this)));
+		seen.addAll(creatures);
+		List<RadarPayload.Contact> contacts = new ArrayList<>();
 		for (Entity e : seen) {
 			if (contacts.size() == RadarPayload.LIMIT) break;
-			int kind = e instanceof FighterEntity ? RadarPayload.FIGHTER : e instanceof B2Entity ? RadarPayload.AIRCRAFT : e instanceof Player ? RadarPayload.PLAYER : e instanceof Enemy ? RadarPayload.HOSTILE : RadarPayload.NEUTRAL;
-			contacts.add(new RadarPayload.Contact(e.getId(), kind, (float) e.getX(), (float) e.getY(), (float) e.getZ()));
+			int kind = e instanceof FighterEntity ? RadarPayload.FIGHTER : e instanceof JetEntity ? RadarPayload.JET : e instanceof B2Entity ? RadarPayload.AIRCRAFT : e instanceof Player ? RadarPayload.PLAYER : e instanceof Enemy ? RadarPayload.HOSTILE : RadarPayload.NEUTRAL;
+			contacts.add(new RadarPayload.Contact(e.getId(), kind, (float) e.getX(), (float) e.getY(), (float) e.getZ(), e.getYRot()));
 		}
 		RadarPayload payload = new RadarPayload(contacts);
 		for (Entity e : getPassengers()) if (e instanceof ServerPlayer player) ServerPlayNetworking.send(player, payload);
 	}
 
+	/** The pilot rocks the wings or does something else that the others are meant to see. */
+	public void sign(ServerPlayer player, int which) {
+		if (which < 0 || which > ActionPayload.WHEELS || tickCount < signed || has(DYING)) return;
+		signed = tickCount + 40;
+		String[] names = {"wings", "nose", "wheels"};
+		for (B2Entity other : level().getEntitiesOfClass(B2Entity.class, getBoundingBox().inflate(700), a -> a != this)) {
+			for (Entity e : other.getPassengers()) {
+				if (!(e instanceof ServerPlayer friend)) continue;
+				friend.displayClientMessage(Component.translatable("b2.sign." + names[which], player.getDisplayName()), true);
+				ServerPlayNetworking.send(friend, new VoicePayload("sign", 0));
+			}
+		}
+	}
+
 	public void release(ServerPlayer player, ActionPayload action) {
-		if (dropPause > 0 || bay < 0.85F || has(DYING) || !(level() instanceof ServerLevel level)) return;
+		if (dropPause > 0 || bay < 0.85F || has(DYING) || !hasBay() && has(GROUND) || !(level() instanceof ServerLevel level)) return;
 		int right = stores() & 0xFF, left = stores() >> 8 & 0xFF;
 		if (right == 0 && left == 0) return;
 		boolean fromRight = Integer.bitCount(right) >= Integer.bitCount(left);
@@ -718,7 +821,8 @@ public class B2Entity extends Entity {
 		entityData.set(STORES, stores() & ~(1 << bit));
 		dropPause = 7;
 		BombEntity bomb = new BombEntity(B2Registry.BOMB, level);
-		bomb.launch(this, player, toWorld(fromRight ? 1.26 : -1.26, 1.2, -0.8), velocity());
+		Vec3 rack = rack(bit);
+		bomb.launch(this, player, toWorld(rack.x, rack.y, rack.z), velocity());
 		if (action.action() == ActionPayload.DROP_AT_ENTITY) bomb.aimAt(level.getEntity(action.target()));
 		else if (action.action() == ActionPayload.DROP_AT_POINT) bomb.aimAt(new Vec3(action.x(), action.y(), action.z()));
 		level.addFreshEntity(bomb);
@@ -756,14 +860,50 @@ public class B2Entity extends Entity {
 	/** @param by the pilot, or null for the training opponent */
 	void shoot(ServerPlayer by, B2Entity prey) {
 		if (rockets() == 0 || rocketPause > 0 || has(DYING) || has(GROUND) || !(level() instanceof ServerLevel level)) return;
+		Vec3 rail = rail(rockets());
 		setAmmo(rockets() - 1, decoys());
 		rocketPause = 24;
 		RocketEntity rocket = new RocketEntity(B2Registry.ROCKET, level);
-		rocket.launch(this, by, prey, toWorld(((rockets() & 1) == 0 ? -8.5 : 8.5) * size(), 1.6, -1), velocity());
+		rocket.launch(this, by, prey, toWorld(rail.x, rail.y, rail.z), velocity());
 		level.addFreshEntity(rocket);
 		level.playSound(null, getX(), getY(), getZ(), B2Registry.sound("rocket_launch"), SoundSource.NEUTRAL, 6, 1);
 		// the rocket itself may still be too far away for the other pilot's game to know it
 		if (prey.getFirstPassenger() instanceof ServerPlayer pilot) ServerPlayNetworking.send(pilot, new VoicePayload("rocket", 0));
+	}
+
+	/** One round of the cannon in the nose. */
+	private void fire(ServerLevel level, ServerPlayer pilot) {
+		setAmmo(rockets(), decoys(), rounds() - 1);
+		Vec3 muzzle = muzzle(1);
+		Cannon.fire(level, this, pilot, muzzle, aimOfGun(gun, 1));
+	}
+
+	/** Mouth of the cannon. */
+	public Vec3 muzzle(float partial) {
+		return toWorld(0, 3, -10, partial);
+	}
+
+	/** Direction of the cannon in the world. @param gun as in {@link ControlPayload#gun} */
+	public Vec3 aimOfGun(int gun, float partial) {
+		Vec3 from = toWorld(0, 0, 0, partial);
+		return toWorld((short) gun / 10000.0, (short) (gun >> 16) / 10000.0, -1, partial).subtract(from).normalize();
+	}
+
+	/** Hit by a round of a cannon. */
+	void riddled(ServerLevel level, ServerPlayer by, B2Entity from) {
+		if (gone || isRemoved()) return;
+		if (by != null) attacker = by;
+		boolean flying = !has(DYING);
+		Component loser = title();
+		light = true;
+		damage(level, (hasLuckyCrew() ? 1 / 0.6F : 1) * (3.6F + random.nextFloat() * 1.2F), 0);
+		light = false;
+		if (flying && (gone || has(DYING))) announce(level, by, from, loser);
+	}
+
+	private void announce(ServerLevel level, ServerPlayer by, B2Entity from, Component loser) {
+		Component winner = by != null ? by.getDisplayName() : from != null ? from.title() : Component.translatable("b2.message.opponent_name");
+		level.getServer().getPlayerList().broadcastSystemMessage(Component.translatable("b2.message.shot_down", winner, loser), false);
 	}
 
 	/** Six burning decoys to both sides; every rocket behind the aircraft may fall for one, more likely in a hard turn. */
@@ -792,7 +932,7 @@ public class B2Entity extends Entity {
 
 	/** Whether the aircraft is hard to follow: in a hard turn, or turning quickly about its nose. */
 	public boolean dodges() {
-		return load() > 1.3F || has(STUNT) && 2 * Math.acos(Math.min(1, Math.abs(attitudeOld.dot(attitude)))) > Math.toRadians(3.5);
+		return load() > flight.frame.hardTurn || has(STUNT) && 2 * Math.acos(Math.min(1, Math.abs(attitudeOld.dot(attitude)))) > Math.toRadians(3.5);
 	}
 
 	/** The nearest rocket that is after this aircraft, or null. */
@@ -815,17 +955,15 @@ public class B2Entity extends Entity {
 		// creative pilots are tougher against bumps, not against rockets
 		damage(level, hasLuckyCrew() ? points / 0.6F : points, side < -6 * size() ? -1 : side > 6 * size() ? 1 : 0);
 		light = false;
-		if (!flying || !gone && !has(DYING)) return;
-		Component winner = by != null ? by.getDisplayName() : from != null ? from.title() : Component.translatable("b2.message.opponent_name");
-		level.getServer().getPlayerList().broadcastSystemMessage(Component.translatable("b2.message.shot_down", winner, loser), false);
+		if (flying && (gone || has(DYING))) announce(level, by, from, loser);
 	}
 
 	/** Rockets and decoys come back while the aircraft stands on a runway. */
 	private void rearm(ServerLevel level, ServerPlayer pilot) {
 		if (level.getAttachedOrElse(B2Registry.RUNWAYS, List.<Runway>of()).stream().noneMatch(r -> r.contains(position()))) return;
-		setAmmo(rockets() + 1, decoys() + 1);
+		setAmmo(rockets() + 1, decoys() + 1, rounds() + 25);
 		level.playSound(null, getX(), getY(), getZ(), SoundEvents.IRON_DOOR_CLOSE, SoundSource.NEUTRAL, 0.8F, 1.1F);
-		if (pilot != null && rockets() == ROCKETS && decoys() == DECOYS) ServerPlayNetworking.send(pilot, new VoicePayload("rearmed", 0));
+		if (pilot != null && rockets() == maxRockets() && decoys() == DECOYS && rounds() == maxRounds()) ServerPlayNetworking.send(pilot, new VoicePayload("rearmed", 0));
 	}
 
 	/** Puts a training opponent into the air, already flying. */
@@ -863,7 +1001,7 @@ public class B2Entity extends Entity {
 			if (!client) {
 				if (hull() < 99) player.displayClientMessage(Component.translatable("b2.message.repair_first"), true);
 				else {
-					player.getInventory().placeItemBackInInventory(new ItemStack(B2Registry.AIRCRAFT_ITEM));
+					player.getInventory().placeItemBackInInventory(new ItemStack(item()));
 					discard();
 				}
 			}
@@ -881,7 +1019,7 @@ public class B2Entity extends Entity {
 
 	private void load(Player player, ItemStack stack) {
 		if (!has(GROUND) || velocity().length() > 1) return;
-		int free = ~stores() & 0xFFFF;
+		int free = ~stores() & racks();
 		if (free == 0) {
 			player.displayClientMessage(Component.translatable("b2.message.bombs_full"), true);
 			return;
@@ -890,7 +1028,7 @@ public class B2Entity extends Entity {
 		entityData.set(STORES, stores() | Integer.highestOneBit(side));
 		if (!player.getAbilities().instabuild) stack.shrink(1);
 		level().playSound(null, getX(), getY(), getZ(), SoundEvents.IRON_DOOR_CLOSE, SoundSource.NEUTRAL, 1, 0.8F);
-		player.displayClientMessage(Component.translatable("b2.message.bombs", bombs(), BOMBS), true);
+		player.displayClientMessage(Component.translatable("b2.message.bombs", bombs(), maxBombs()), true);
 	}
 
 	private void repair(Player player, ItemStack stack) {
@@ -916,7 +1054,7 @@ public class B2Entity extends Entity {
 
 	@Override
 	protected boolean canAddPassenger(Entity passenger) {
-		return passenger instanceof Player && getPassengers().size() < 2 && !has(DYING) && !has(OPPONENT);
+		return passenger instanceof Player && getPassengers().size() < seats() && !has(DYING) && !has(OPPONENT);
 	}
 
 	/** Where the camera of the pilot (left) or the copilot stands: leaning forward, so that the horizon is in the middle of the windscreen. */
@@ -948,7 +1086,13 @@ public class B2Entity extends Entity {
 
 	@Override
 	protected void removePassenger(Entity passenger) {
+		boolean pilot = getFirstPassenger() == passenger;
 		super.removePassenger(passenger);
+		// the pilot's game has moved the wheels and the doors, this side goes on from there
+		if (pilot && !level().isClientSide()) {
+			flight.gear = 1 - gear;
+			flight.bay = bay;
+		}
 		if (level() instanceof ServerLevel level && passenger instanceof ServerPlayer player && !gone && !isRemoved() && !has(GROUND)) {
 			Vec3 up = toWorld(0, 8, 0).subtract(toWorld(0, 0, 0)).normalize();
 			Blasts.later(level, 1, () -> {
@@ -1002,9 +1146,9 @@ public class B2Entity extends Entity {
 		entityData.set(ENGINE_RIGHT, in.getFloatOr("EngineRight", 1));
 		entityData.set(WING_LEFT, in.getFloatOr("WingLeft", 1));
 		entityData.set(WING_RIGHT, in.getFloatOr("WingRight", 1));
-		entityData.set(STORES, in.getIntOr("Stores", 0xFFFF));
-		int ammo = in.getIntOr("Ammo", ROCKETS | DECOYS << 8);
-		setAmmo(ammo & 0xFF, ammo >> 8);
+		entityData.set(STORES, in.getIntOr("Stores", racks()) & racks());
+		int ammo = in.getIntOr("Ammo", maxRockets() | DECOYS << 8 | maxRounds() << 16);
+		setAmmo(ammo & 0xFF, ammo >> 8 & 0xFF, ammo >>> 16);
 		entityData.set(FLAGS, in.getIntOr("Flags", GEAR | GROUND | HATCH));
 		gear = has(GEAR) ? 0 : 1;
 		readyToFly();
@@ -1055,7 +1199,7 @@ public class B2Entity extends Entity {
 
 	@Override
 	public ItemStack getPickResult() {
-		return new ItemStack(B2Registry.AIRCRAFT_ITEM);
+		return new ItemStack(item());
 	}
 
 	@Override

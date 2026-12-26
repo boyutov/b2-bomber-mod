@@ -278,6 +278,10 @@ public final class B2Model {
 		return 0xFF000000 | g << 16 | g << 8 | g;
 	}
 
+	private static int darker(int colour, float k) {
+		return colour & 0xFF000000 | (int) ((colour >> 16 & 255) * k) << 16 | (int) ((colour >> 8 & 255) * k) << 8 | (int) ((colour & 255) * k);
+	}
+
 	/** Transforms a part and writes its faces. Each vertex is transformed once, however many faces share it. */
 	public static synchronized void part(PoseStack.Pose pose, VertexConsumer out, ObjMesh.Part p, Matrix4f local, int[] quads, int colour, int light) {
 		Matrix4f m = new Matrix4f(pose.pose());
@@ -300,9 +304,10 @@ public final class B2Model {
 			s[b + 5] = m02 * x + m12 * y + m22 * z;
 		}
 		int overlay = OverlayTexture.NO_OVERLAY;
+		float[] shade = light == 0xF000F0 ? null : p.shade;
 		for (int c : quads) {
 			int b = c * 6;
-			out.addVertex(s[b], s[b + 1], s[b + 2], colour, p.uv[c * 2], p.uv[c * 2 + 1], overlay, light, s[b + 3], s[b + 4], s[b + 5]);
+			out.addVertex(s[b], s[b + 1], s[b + 2], shade == null ? colour : darker(colour, shade[c]), p.uv[c * 2], p.uv[c * 2 + 1], overlay, light, s[b + 3], s[b + 4], s[b + 5]);
 		}
 	}
 }
