@@ -64,6 +64,8 @@ public class B2Entity extends Entity {
 	public static final int DYING = 64, GEAR_BROKEN = 128, HATCH = 256, FIRE_LEFT = 512, FIRE_RIGHT = 1024, SPIN_LEFT = 2048;
 	/** Flown by the game: an opponent for training. */
 	public static final int OPPONENT = 4096;
+	/** Doors that open for a rocket: between the engines, and under the root of the wing. Set by the server. */
+	public static final int AFT = 65536, FLANK = 131072;
 	/** Set by the pilot's client: aerobatics, everything is allowed; the trigger of the cannon; the brake parachute. */
 	public static final int STUNT = 8192, FIRE = 16384, CHUTE = 32768;
 	private static final int PILOT_FLAGS = GEAR | BAY | BRAKE | ENGINES | GROUND | STALL | STUNT | FIRE | CHUTE;
@@ -104,6 +106,7 @@ public class B2Entity extends Entity {
 	public final LevelTerrain terrain;
 	private final FlightModel.Controls idle = new FlightModel.Controls();
 	private final InterpolationHandler interpolation = new InterpolationHandler(this, 3);
+	private boolean ready;
 	private int localFlags;
 	/** Where the pilot points the cannon, as he reported it last. */
 	private int gun;
@@ -112,11 +115,15 @@ public class B2Entity extends Entity {
 	private boolean attitudeKnown;
 
 	/** Moving parts, 0..1, now and one tick ago. {@code gear} is 0 when the wheels are down. */
-	public float chute, chuteOld, gear, gearOld, bay, bayOld, hatch, hatchOld, aux = 1, auxOld = 1, brake, brakeOld, wheels, wheelsOld, launcherLeft, launcherLeftOld, launcherRight, launcherRightOld;
+	public float chute, chuteOld, gear, gearOld, bay, bayOld, aft, aftOld, flank, flankOld, hatch, hatchOld, aux = 1, auxOld = 1, brake, brakeOld, wheels, wheelsOld, launcherLeft, launcherLeftOld, launcherRight, launcherRightOld;
 	public float pitchStick, pitchStickOld, rollStick, rollStickOld, yawStick, yawStickOld, steer, steerOld;
+	/** Degrees by which the pilot's own view turns with the aircraft in this tick, only used by the game of the pilot. */
+	public float takenAlong;
 	private boolean animated;
 
 	private int rocketPause, decoyPause;
+	/** The doors behind the last rocket shut at this tick. */
+	private int shut;
 	/** Game time of the last rocket that an interceptor fired at this aircraft; they take turns. */
 	long huntedAt;
 	private Opponent opponent;
@@ -285,6 +292,16 @@ public class B2Entity extends Entity {
 		return true;
 	}
 
+	/** Bombs and rockets hang inside, behind doors that open by themselves. */
+	public boolean internal() {
+		return false;
+	}
+
+	/** From how much further away than the bomber it is noticed when it hides as well as it can. */
+	public double echo() {
+		return 1;
+	}
+
 	/** How easily it is noticed, compared with an ordinary aircraft; closed doors and wheels are part of the bargain. */
 	public boolean stealthy() {
 		return !has(BAY) && !has(GEAR);
@@ -406,6 +423,8 @@ public class B2Entity extends Entity {
 		chuteOld = chute;
 		gearOld = gear;
 		bayOld = bay;
+		aftOld = aft;
+		flankOld = flank;
 		hatchOld = hatch;
 		auxOld = aux;
 		brakeOld = brake;
@@ -420,7 +439,9 @@ public class B2Entity extends Entity {
 		double speed = velocity().length();
 		float step = animated ? 1 : 1000;
 		gear = Mth.approach(gear, down ? 0 : 1, step / (float) flight.frame.gearTicks);
-		bay = Mth.approach(bay, has(BAY) ? 1 : 0, step / (hasBay() ? 32F : 8F));
+		bay = Mth.approach(bay, has(BAY) ? 1 : 0, step / (hasBay() ? 32F : internal() ? 11F : 8F));
+		aft = Mth.approach(aft, has(AFT) ? 1 : 0, has(AFT) ? step / 5F : step / 9F);
+		flank = Mth.approach(flank, has(FLANK) ? 1 : 0, has(FLANK) ? step / 4F : step / 9F);
 		chute = Mth.approach(chute, has(CHUTE) ? 1 : 0, has(CHUTE) ? step / 12F : 1);
 		hatch = Mth.approach(hatch, has(HATCH) ? 1 : 0, step / 24F);
 		aux = Mth.approach(aux, down && speed < 42 && has(ENGINES) || ground ? 1 : 0, step / 22F);
@@ -470,6 +491,11 @@ public class B2Entity extends Entity {
 		setXRot((float) -Math.toDegrees(flight.pitch()));
 	}
 
+	/** Whether the pilot's game has done that. An aircraft that it has lost sight of and found again is a new one for it. */
+	public boolean ready() {
+		return ready;
+	}
+
 	/** Takes position, attitude and speed over into the physics; needed before this side starts to fly the aircraft. */
 	public void readyToFly() {
 		Vec3 at = position();
@@ -478,6 +504,8 @@ public class B2Entity extends Entity {
 			// the newest place the server named, not the one the picture has got to
 			at = interpolation.position();
 			setPos(at.x, at.y, at.z);
+			flight.power = entityData.get(POWER);
+			ready = true;
 		}
 		flight.x = at.x;
 		flight.y = at.y + CG;
@@ -539,6 +567,10 @@ public class B2Entity extends Entity {
 		if (dropPause > 0) dropPause--;
 		if (rocketPause > 0) rocketPause--;
 		if (decoyPause > 0) decoyPause--;
+		if (tickCount > shut && (has(AFT) || has(FLANK))) {
+			set(AFT, false);
+			set(FLANK, false);
+		}
 		if (pilot == null) set(FIRE, false);
 		else if (has(FIRE) && rounds() > 0 && !has(BAY) && !has(DYING)) fire(level, pilot);
 		if (tickCount % 40 == 0 && has(GROUND) && speed < 0.5 && (rockets() < maxRockets() || decoys() < DECOYS || rounds() < maxRounds())) rearm(level, pilot);
@@ -860,11 +892,26 @@ public class B2Entity extends Entity {
 	/** @param by the pilot, or null for the training opponent */
 	void shoot(ServerPlayer by, B2Entity prey) {
 		if (rockets() == 0 || rocketPause > 0 || has(DYING) || has(GROUND) || !(level() instanceof ServerLevel level)) return;
+		rocketPause = 24;
+		if (!internal()) {
+			launch(level, by, prey);
+			return;
+		}
+		// first the doors, then the rocket
+		set(rockets() > 2 ? AFT : FLANK, true);
+		shut = tickCount + 24;
+		Blasts.later(level, 5, () -> {
+			if (!isRemoved() && !gone && !has(DYING) && prey.isAlive() && rockets() > 0) launch(level, by, prey);
+		});
+	}
+
+	private void launch(ServerLevel level, ServerPlayer by, B2Entity prey) {
 		Vec3 rail = rail(rockets());
 		setAmmo(rockets() - 1, decoys());
-		rocketPause = 24;
 		RocketEntity rocket = new RocketEntity(B2Registry.ROCKET, level);
-		rocket.launch(this, by, prey, toWorld(rail.x, rail.y, rail.z), velocity());
+		// the pilot's game shows the rocket a little late, so it starts where his aircraft is by then
+		Vec3 start = toWorld(rail.x, rail.y, rail.z).add(velocity().scale(by == null ? 0 : 0.15));
+		rocket.launch(this, by, prey, start, velocity(), internal() ? toWorld(0, -0.42, 0).subtract(toWorld(0, 0, 0)) : Vec3.ZERO);
 		level.addFreshEntity(rocket);
 		level.playSound(null, getX(), getY(), getZ(), B2Registry.sound("rocket_launch"), SoundSource.NEUTRAL, 6, 1);
 		// the rocket itself may still be too far away for the other pilot's game to know it
@@ -932,7 +979,7 @@ public class B2Entity extends Entity {
 
 	/** Whether the aircraft is hard to follow: in a hard turn, or turning quickly about its nose. */
 	public boolean dodges() {
-		return load() > flight.frame.hardTurn || has(STUNT) && 2 * Math.acos(Math.min(1, Math.abs(attitudeOld.dot(attitude)))) > Math.toRadians(3.5);
+		return load() > flight.frame.hardTurn || has(STUNT) && 2 * Math.acos(Math.min(1, Math.abs(attitudeOld.dot(attitude)))) > Math.toRadians(3);
 	}
 
 	/** The nearest rocket that is after this aircraft, or null. */
@@ -1076,6 +1123,10 @@ public class B2Entity extends Entity {
 		if (passenger instanceof LivingEntity living) {
 			living.setYBodyRot(getYRot());
 			living.resetFallDistance();
+		}
+		if (index == 0 && takenAlong != 0) {
+			passenger.setYRot(passenger.getYRot() + takenAlong);
+			takenAlong = 0;
 		}
 	}
 

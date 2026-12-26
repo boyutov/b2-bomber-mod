@@ -12,6 +12,7 @@ import io.github.boyutov.b2.client.Threats;
 import io.github.boyutov.b2.client.audio.Voice;
 import io.github.boyutov.b2.entity.B2Entity;
 import io.github.boyutov.b2.entity.RocketEntity;
+import io.github.boyutov.b2.entity.SukhoiEntity;
 import io.github.boyutov.b2.net.RadarPayload;
 import io.github.boyutov.b2.world.Runway;
 import java.util.List;
@@ -361,16 +362,22 @@ public final class Hud {
 		stock(g, x0 + 4, y + 42, "b2.hud.decoys", a.decoys(), B2Entity.DECOYS);
 	}
 
-	/** Rows of the outline of the fighter from the nose to the tail: half width of the hull, of the engines and of the wings or tailplanes, in pixels. */
+	/** Rows of the outline of the fighters from the nose to the tail: half width of the hull, of the engines and of the wings or tailplanes, in pixels. */
 	private static final float[][] OUTLINE = {
 			{0.5F, 0, 0}, {0.8F, 0, 0}, {1, 0, 0}, {1.3F, 0, 0}, {1.5F, 0, 0}, {1.7F, 0, 0}, {1.8F, 0, 2}, {1.9F, 0, 2.6F}, {1.9F, 0, 3.2F}, {1.9F, 0, 3.9F}, {1.9F, 3.6F, 4.5F}, {1.9F, 3.8F, 5.2F}, {1.8F, 4, 5.9F}, {1.7F, 4, 7},
 			{1.6F, 4, 8.2F}, {1.5F, 4, 9.4F}, {1.4F, 4, 10.6F}, {1.3F, 4, 11.8F}, {1.2F, 4, 13}, {1.1F, 3.9F, 13.6F}, {1, 3.9F, 13.6F}, {1, 3.8F, 13.4F}, {1, 3.8F, 13.2F}, {1, 3.7F, 6.4F}, {1, 3.6F, 6}, {1, 3.5F, 7}, {1, 3.4F, 8}, {0.9F, 3.3F, 8}, {0.8F, 3, 7.4F}, {0.7F, 2.6F, 0}
 	};
 
+	private static final float[][] SUKHOI = {
+			{0.5F, 0, 0}, {1, 0, 0}, {1, 0, 0}, {1.2F, 0, 0}, {1.4F, 0, 0}, {1.5F, 0, 0}, {1.6F, 0, 0}, {1.7F, 0, 0}, {1.7F, 0, 2}, {1.7F, 0, 2.6F}, {1.7F, 0, 3.6F}, {1.6F, 0, 4.6F}, {1.6F, 4, 5.1F}, {1.5F, 4, 5.4F}, {1.5F, 4, 5.8F},
+			{1.5F, 4, 6.8F}, {1.5F, 4, 7.8F}, {1.5F, 4, 8.8F}, {1.5F, 4, 9.8F}, {1.5F, 4, 10.8F}, {1.5F, 4, 11.8F}, {1.5F, 4, 12.8F}, {1.5F, 4, 13}, {1.4F, 4, 12.4F}, {1.4F, 4, 8.4F}, {1.4F, 4, 8}, {1.3F, 3.6F, 9}, {1.1F, 3.4F, 9.4F}, {0.8F, 0, 7}, {0.5F, 0, 0}
+	};
+
 	private static void fighter(GuiGraphics g, B2Entity a, int x0, int y0) {
+		float[][] outline = a instanceof SukhoiEntity ? SUKHOI : OUTLINE;
 		int cx = x0 + 27, top = y0 + 5, hull = health(a.hull() / 100);
-		for (int i = 0; i < OUTLINE.length; i++) {
-			float[] o = OUTLINE[i];
+		for (int i = 0; i < outline.length; i++) {
+			float[] o = outline[i];
 			for (int s = -1; s <= 1; s += 2) {
 				boolean fire = a.has(s < 0 ? B2Entity.FIRE_LEFT : B2Entity.FIRE_RIGHT) && System.currentTimeMillis() % 260 < 130;
 				strip(g, cx, top + i, s, o[1], o[2], health(a.wing(s < 0)));
@@ -493,7 +500,7 @@ public final class Hud {
 	private static void help(GuiGraphics g, B2Entity a) {
 		var o = Minecraft.getInstance().options;
 		boolean cannon = a.maxRounds() > 0;
-		Object[][] rows = {{"steer"}, {"thrust", o.keyUp}, {"keep", o.keyDown}, {"pull", o.keyUp, "+", o.keyDown}, {"roll", o.keyLeft, "/", o.keyRight}, {"brake", o.keyJump}, {"gear", Keys.GEAR}, {cannon ? "mode" : "bay", Keys.BAY}, {cannon ? "cannon" : "drop", o.keyAttack}, {"sight", Keys.SIGHT}, {"lock", Keys.LOCK}, {"rocket", Keys.ROCKET}, {"decoys", Keys.DECOYS}, {"look", Keys.LOOK},
+		Object[][] rows = {{"steer"}, {"thrust", o.keyUp}, {"keep", o.keyDown}, {"pull", o.keyUp, "+", o.keyDown}, {"roll", o.keyLeft, "/", o.keyRight}, {a.flight.frame.vectored ? "cobra" : "brake", o.keyJump}, {"gear", Keys.GEAR}, {cannon ? "mode" : "bay", Keys.BAY}, {cannon ? "cannon" : "drop", o.keyAttack}, {"sight", Keys.SIGHT}, {"lock", Keys.LOCK}, {"rocket", Keys.ROCKET}, {"decoys", Keys.DECOYS}, {"look", Keys.LOOK},
 				{"camera", o.keyTogglePerspective}, {"eject", o.keyShift}, {"help", Keys.HELP}};
 		float x = 5, y = 5, row = 6.2F;
 		g.fill(2, 2, 126, (int) (y + rows.length * row), 0x78000000);
@@ -502,7 +509,7 @@ public final class Hud {
 			for (int i = 1; i < r.length; i++) keys.append(r[i] instanceof KeyMapping k ? k.getTranslatedKeyMessage().getString() : " " + r[i] + " ");
 			if (r.length == 1) keys.append(Component.translatable("b2.help.mouse").getString());
 			Draw.text(g, keys.toString(), x, y, 0.55F, 0, Draw.AMBER);
-			Draw.text(g, Component.translatable("b2.help." + r[0]), x + 40, y, 0.55F, 0, Draw.WHITE);
+			Draw.text(g, Component.translatable("b2.help." + r[0], o.keyUp.getTranslatedKeyMessage(), o.keyDown.getTranslatedKeyMessage()), x + 40, y, 0.55F, 0, Draw.WHITE);
 			y += row;
 		}
 	}

@@ -1,11 +1,11 @@
-"""The cockpit of the fighter: tub, instrument panel, seat, stick, throttle, head-up display and a pilot for the aircraft of the enemy.
+"""The cockpits of the fighters: tub, instrument panel, seat, stick, throttle, head-up display and a pilot for the aircraft of the enemy.
 
 Axes and tools as in make_fighter.py. Every point of the mesh carries how open its place is, so that corners and the floor are darker without a texture of their own.
 """
 import math, os
 import cairocffi as cairo, numpy as np
 from PIL import Image
-import make_fighter as f
+import make_fighter as f, make_su57 as su
 
 A = f.A
 W, H = 1024, 1024
@@ -16,17 +16,55 @@ SWATCH = {n: (704 + i % 5 * 44, 744 + i // 5 * 44) for i, n in enumerate(('wall'
 FLOOR, TOP, ZTOP, ZLOW, LOW = 2.72, 3.76, -7.17, -6.985, 3.06      # heights and places of floor and panel
 
 
-def edge(z):
-    """The rim of the hole in the fuselage: distance from the middle and height."""
-    x, y = f.skin(z, np.array([(f.OPEN[2] + .5) * 2 * math.pi / 32]))
-    return float(x[0]), float(y[0])
+class Fighter:
+    """Where the cockpit is built in: the rim of the opening, the hull around it, and the place of the finished parts."""
+    look = dict(wall=(.23, .36, .36), panel=(.205, .335, .335), grey=(.27, .30, .31))
+    radar, short, medium = 'НАВ', 'Р-73', ''
+    outline = [(0, -11), (.6, -8.6), (.95, -6), (1.05, -4.6), (1.5, -4), (3.3, .5), (7.2, 5), (7.35, 6.3), (3.1, 6.9), (3.0, 8.6), (1.6, 9.1), (.5, 9.6), (0, 10)]
+    rockets, bombs = ((7.4, 3.4), (4.95, 2.8), (3.35, 1.6)), ((0, -2.6), (0, 2), (1.5, -1.6), (-1.5, -1.6))
+
+    def edge(self, z):
+        """Distance from the middle and height."""
+        x, y = f.skin(z, np.array([(f.OPEN[2] + .5) * 2 * math.pi / 32]))
+        return float(x[0]), float(y[0])
+
+    def on_top(self, z, x): return f.on_top(z, x)
+    def hood(self, z, top): return top
+    def moved(self, p): return p
+
+
+class Sukhoi(Fighter):
+    """Built like the other one, then moved forward and down, closer together, and narrower in front."""
+    look = dict(wall=(.205, .220, .230), panel=(.150, .158, .168), grey=(.265, .275, .290))
+    radar, short, medium = 'РЛС', 'Р-74', 'Р-77'
+    outline = [(0, -11.5), (.41, -10.5), (.69, -9), (.97, -5.5), (2.5, -3.7), (3.14, -1.4), (7.05, 3.1), (7.05, 4.1), (6.37, 4.55), (3.8, 5.0), (3.1, 4.3), (5.05, 6.5), (4.8, 7.4), (2.5, 7.8), (2.1, 6.3), (1.85, 7.2), (1.05, 7.2), (.7, 6.3), (0, 8.6)]
+    rockets, bombs = ((.24, 3.0), (.62, 3.0), (2.72, -.6)), ((.26, -2.6), (-.26, -2.6), (.26, -.5), (-.26, -.5))
+    OLD, NEW, DOWN = (-8.3, -7.45, -7.17, -6.985, -6.2, -4.8), (-8.72, -8.42, -8.17, -7.985, -7.46, -6.06), .78
+
+    def z(self, z): return np.interp(z, self.OLD, self.NEW)
+    def narrow(self, z): return np.interp(z, (-6.95, -6.3), (.85, 1))
+
+    def edge(self, z):
+        x = float(su.canopy_half(self.z(z))) - .02
+        return x / float(self.narrow(z)), float(su.upper(self.z(z), x)) + self.DOWN
+
+    def on_top(self, z, x): return su.on_top(self.z(z), x * self.narrow(z)) + self.DOWN
+    def hood(self, z, top): return np.maximum(top, self.on_top(z, np.zeros(np.shape(z))) + .014)
+    def moved(self, p): return np.stack([p[..., 0] * self.narrow(p[..., 2]), p[..., 1] - self.DOWN, self.z(p[..., 2]) + np.where(p[..., 2] > -4.8, p[..., 2] + 4.8, 0)], -1)
+
+
+body = Fighter()
+
+
+def edge(z): return body.edge(z)
 
 
 def cowl(z, x):
     """Height of the hood over the instruments."""
     half = np.interp(z, (-8.3, -8.0, -7.7, -7.4, -7.17, -6.99), (.20, .33, .41, .455, .468, .468))
     top = np.interp(z, (-8.3, -8.0, -7.7, -7.4, -7.17, -6.99), (3.31, 3.47, 3.62, 3.735, 3.775, 3.768))
-    foot = f.on_top(z, half) - .06
+    top = body.hood(z, top)
+    foot = body.on_top(z, half) - .06
     return foot + (top - foot) * np.sqrt(np.sqrt(np.clip(1 - np.clip(np.abs(x) / half, 0, 1) ** 4, 0, 1))), half
 
 
@@ -40,7 +78,8 @@ class Mesh(f.Mesh):
         t = (np.arange(n) + .5) * 2 * math.pi / n
         a, b = [k for k in range(3) if k != axis]
         rings = []
-        for s, inset in ((-1, soft), (-1 + soft / h[axis], 0), (1 - soft / h[axis], 0), (1, soft)):
+        d = min(soft / h[axis], .5)
+        for s, inset in ((-1, soft), (-1 + d, 0), (1 - d, 0), (1, soft)):
             p = np.zeros((n, 3))
             p[:, a] = (h[a] - inset) * np.sign(np.cos(t)) * np.abs(np.cos(t)) ** power
             p[:, b] = (h[b] - inset) * np.sign(np.sin(t)) * np.abs(np.sin(t)) ** power
@@ -174,7 +213,8 @@ def build():
         q[3] = q[2]
         t = np.array([(0, 0), (math.cos(a), math.sin(a)), (math.cos(b), math.sin(b)), (math.cos(b), math.sin(b))])
         m.parts.setdefault('ball', []).append((q[None], ('at', np.stack([BALL[0] + BALL[2] / 2 + t[:, 0] * BALL[2] * .47, BALL[1] + BALL[3] / 2 - t[:, 1] * BALL[2] * .47], 1))))
-    pilot(m)
+    if type(body) is Fighter: pilot(m)
+    for part, chunks in m.parts.items(): m.parts[part] = [(body.moved(q), island) for q, island in chunks]
     return m
 
 
@@ -203,11 +243,11 @@ def pilot(m):
 
 # ---- how open every corner is ---------------------------------------------------------------------------------------------------
 
-def openness(mesh, body, rays=96, reach=.75):
-    """@param body: quads of the airframe that also keep the light away"""
+def openness(mesh, hull, rays=96, reach=.75):
+    """@param hull: quads of the airframe that also keep the light away"""
     from embreex import rtcore_scene as rs
     from embreex.mesh_construction import TriangleMesh
-    fixed = np.concatenate([c[0] for part, chunks in mesh.parts.items() if part not in ('hud', 'pilot') for c in chunks] + [body])
+    fixed = np.concatenate([c[0] for part, chunks in mesh.parts.items() if part not in ('hud', 'pilot') for c in chunks] + [hull])
     scene = rs.EmbreeScene()
     TriangleMesh(scene, np.concatenate([fixed[:, [0, 1, 2]], fixed[:, [0, 2, 3]]]).astype(np.float32))
     out, rng = {}, np.random.default_rng(3)
@@ -266,9 +306,9 @@ def place(q, island):
 
 # ---- paint --------------------------------------------------------------------------------------------------------------------------
 
-COLOURS = dict(wall=(.23, .36, .36), floor=(.115, .125, .13), black=(.055, .058, .062), cowl=(.050, .050, .052), metal=(.40, .42, .43), cushion=(.20, .215, .19), strap=(.55, .53, .46), red=(.72, .08, .06), knob=(.10, .105, .11), grey=(.27, .30, .31), suit=(.30, .35, .25), helmet=(.93, .93, .90),
+COLOURS = dict(floor=(.115, .125, .13), black=(.055, .058, .062), cowl=(.050, .050, .052), metal=(.40, .42, .43), cushion=(.20, .215, .19), strap=(.55, .53, .46), red=(.72, .08, .06), knob=(.10, .105, .11), suit=(.30, .35, .25), helmet=(.93, .93, .90),
                visor=(.035, .04, .06), glove=(.13, .13, .12), mask=(.09, .10, .105), hud=(.36, .60, .50), rim=(.18, .19, .20), yellow=(.90, .68, .10), boot=(.09, .09, .085), dial=(.16, .55, .22))
-BACK, INK, GREEN, CYAN, AMBER, MAGENTA = (.205, .335, .335), (.86, .90, .88), (.30, 1, .48), (.35, .85, 1), (1, .72, .22), (1, .40, .95)
+INK, GREEN, CYAN, AMBER, MAGENTA = (.86, .90, .88), (.30, 1, .48), (.35, .85, 1), (1, .72, .22), (1, .40, .95)
 
 
 class Sheet:
@@ -364,7 +404,7 @@ def gauge(p, x, y, r, big, label, angle, numbers):
 def map_page(p, x, y, w, h):
     """The left display: compass rose, route, own aircraft."""
     cx, cy, r = x + w / 2, y + h * .56, h * .36
-    screen(p, x, y, w, h, ('НАВ', 'КАРТА', 'РСБН', 'ДОМ', 'М 10', '', '', '', '', ''))
+    screen(p, x, y, w, h, (body.radar, 'КАРТА', 'РСБН', 'ДОМ', 'М 10', '', '', '', '', ''))
     for k, a in ((1, .8), (.5, .4)): p.ring(cx, cy, r * k, dim(GREEN, a), 1.8)
     for d in range(0, 360, 10):
         a = math.radians(d - 90)
@@ -391,24 +431,25 @@ def arms_page(p, x, y, w, h):
     """The right display: the aircraft from above with everything it carries, and the engines."""
     screen(p, x, y, w, h, ('ОРУЖ', 'ВОЗД', 'ЗЕМЛЯ', 'ПУШКА', 'ПОМЕХИ', '', '', '', '', ''))
     k, cx, cy = h * .030, x + w * .5, y + h * .50
-    outline = [(0, -11), (.6, -8.6), (.95, -6), (1.05, -4.6), (1.5, -4), (3.3, .5), (7.2, 5), (7.35, 6.3), (3.1, 6.9), (3.0, 8.6), (1.6, 9.1), (.5, 9.6), (0, 10)]
-    q = [(cx + a * k, cy + b * k) for a, b in outline]
+    q = [(cx + a * k, cy + b * k) for a, b in body.outline]
     p.line(q + [(2 * cx - a, b) for a, b in reversed(q)], dim(CYAN, .85), 2)
-    for a, b in ((7.4, 3.4), (4.95, 2.8), (3.35, 1.6)):
+    for a, b in body.rockets:
         for s in (-1, 1): p.line([(cx + s * a * k, cy + (b - 3.2) * k), (cx + s * a * k, cy + (b + 1.4) * k)], GREEN, 4)
-    for a, b in ((0, -2.6), (0, 2), (1.5, -1.6), (-1.5, -1.6)): p.ring(cx + a * k, cy + b * k, 4.4, AMBER, 0)
+    for a, b in body.bombs: p.ring(cx + a * k, cy + b * k, 4.4, AMBER, 0)
     for s, label in ((-1, 'ЛЕВ'), (1, 'ПРАВ')):
         ex, ey = cx + s * w * .37, y + h * .74
         p.ring(ex, ey, 21, dim(GREEN, .45), 3, a=math.radians(140), b=math.radians(400))
         p.ring(ex, ey, 21, GREEN, 4, a=math.radians(140), b=math.radians(330))
         p.text(ex, ey + 1, label, 10, dim((1, 1, 1), .9))
-    p.text(x + w * .13, y + h * .24, 'Р-73', 12, GREEN); p.text(x + w * .13, y + h * .33, 'ГОТОВ', 11, dim(GREEN, .8))
+    p.text(x + w * .13, y + h * .24, body.short, 12, GREEN); p.text(x + w * .13, y + h * .33, body.medium or 'ГОТОВ', *((12, GREEN) if body.medium else (11, dim(GREEN, .8))))
+    if body.medium: p.text(x + w * .13, y + h * .42, 'ГОТОВ', 11, dim(GREEN, .8))
     p.text(x + w * .87, y + h * .24, '30 ММ', 12, GREEN); p.text(x + w * .87, y + h * .33, 'ГОТОВ', 11, dim(GREEN, .8))
 
 
 def panel(p):
     ox, oy = PANEL
     X, Y = lambda x: ox + (x + .47) * PX, lambda v: oy + v * PX
+    BACK = body.look['panel']
     p.box(ox - 6, oy - 6, .94 * PX + 12, DEEP * PX + 12, BACK)
     # seams and screws
     for x in (-.462, .462): p.line([(X(x), Y(0)), (X(x), Y(DEEP))], dim(BACK, .55), 2, 0)
@@ -478,22 +519,31 @@ def ball(p):
             p.line([(x + w / 2 - l, y + h / 2 + i * 11.2), (x + w / 2 + l, y + h / 2 + i * 11.2)], dim((1, 1, 1), min(1, k * 1.5)), 1.5, layer)
 
 
-def main():
-    f.W, f.H = W, H
+def make(place, near, name):
+    """@param near: the mesh of the aircraft around it"""
+    global body
+    body = place
     m = build()
-    body = np.concatenate([c[0] for part, chunks in f.build(1).parts.items() if part in ('body', 'canopy') for c in chunks])
-    write(m, openness(m, body), 'fighter_cockpit.obj')
+    hull = np.concatenate([c[0] for part, chunks in near.parts.items() if part in ('body', 'canopy') for c in chunks])
+    write(m, openness(m, hull), name + '_cockpit.obj')
     p = Sheet()
     panel(p); consoles(p); ball(p)
-    for name, (x, y) in SWATCH.items(): p.box(x, y, 40, 40, COLOURS[name])
+    for n, (x, y) in SWATCH.items(): p.box(x, y, 40, 40, body.look.get(n, COLOURS.get(n)))
     x, y = SWATCH['dial']; p.box(x, y, 41, 41, (.10, .75, .25), layer=1)
     im = p.pixels(0).astype(float)
     rng = np.random.default_rng(5)
     im *= 1 + .035 * rng.normal(0, 1, (H, W, 1))
     alpha = np.full((H, W, 1), 255, np.uint8)
     x, y = SWATCH['hud']; alpha[y:y + 42, x:x + 42] = 30
-    Image.fromarray(np.concatenate([im.clip(0, 255).astype(np.uint8), alpha], -1)).save(A + 'textures/entity/fighter_cockpit.png')
-    Image.fromarray(np.concatenate([p.pixels(1), alpha * 0 + 255], -1)).save(A + 'textures/entity/fighter_cockpit_e.png')
+    Image.fromarray(np.concatenate([im.clip(0, 255).astype(np.uint8), alpha], -1)).save(A + 'textures/entity/%s_cockpit.png' % name)
+    Image.fromarray(np.concatenate([p.pixels(1), alpha * 0 + 255], -1)).save(A + 'textures/entity/%s_cockpit_e.png' % name)
+
+
+def main():
+    a, b = f.build(1), su.build(1)
+    f.W, f.H = W, H
+    make(Fighter(), a, 'fighter')
+    make(Sukhoi(), b, 'su57')
 
 
 if __name__ == '__main__': main()

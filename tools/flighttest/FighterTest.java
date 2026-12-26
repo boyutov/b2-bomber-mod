@@ -6,14 +6,15 @@ import java.util.function.BiConsumer;
 import java.util.function.Predicate;
 
 /**
- * Flies the fighter without the game: take-off, speed, turns, tricks by hand, stall and landing.
+ * Flies a fighter without the game: take-off, speed, turns, tricks by hand, stall and landing. With the word su57 it is the Su-57.
  * <pre>
  * javac -d out src/main/java/io/github/boyutov/b2/flight/{FlightModel,Airframe,Vectors,Aerobatics}.java tools/flighttest/FighterTest.java
- * java -cp out FighterTest
+ * java -cp out FighterTest [su57]
  * </pre>
  */
 public class FighterTest {
 	static final double GROUND = 64;
+	static Airframe frame = Airframe.FIGHTER;
 	static final FlightModel.Terrain FLAT = new FlightModel.Terrain() {
 		public double surface(double x, double yTop, double z, double depth) { return GROUND <= yTop && GROUND >= yTop - depth ? GROUND : NONE; }
 		public boolean solid(double x, double y, double z) { return y < GROUND; }
@@ -21,7 +22,7 @@ public class FighterTest {
 
 	static FlightModel parked() {
 		FlightModel m = new FlightModel();
-		m.frame = Airframe.FIGHTER;
+		m.frame = frame;
 		m.setAttitude(0, 0, 0);
 		m.y = GROUND + FlightModel.CG_HEIGHT;
 		return m;
@@ -105,6 +106,7 @@ public class FighterTest {
 	}
 
 	public static void main(String[] arguments) {
+		if (arguments.length > 0) frame = Airframe.SUKHOI;
 		run("standing still", parked(), 4, 2, (c, t) -> { c.throttle = 0; aim(c, 0, 0); }, m -> false);
 		FlightModel m = parked();
 		run("take-off, nose up from 38 m/s, gear up at 8 m", m, 16, 1, (c, t) -> { c.throttle = 1; aim(c, 0, m.airspeed > 38 ? 14 : 0); c.gearDown = height(m) < 8; }, x -> false);

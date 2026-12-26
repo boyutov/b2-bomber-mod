@@ -264,16 +264,17 @@ public final class Effects {
 			float cold = (float) Mth.clamp((a.getY() - level.getSeaLevel() - 68) / 50, 0, 1), line = (a instanceof FighterEntity ? 0.42F : 0) + 0.5F * cold;
 			if (line > 0.05F) {
 				if (w.left == null || !Trails.alive(w.left)) w.left = new Trails.Ribbon(130, 0.30F, 0.010F, 0.55F);
-				w.left.add(a.toWorld(0, 2.65, 13), line);
+				w.left.add(a.toWorld(0, 2.65, a.nozzle()[2] + 3.3), line);
 			}
 		}
+		double[] tip = a.tip();
 		if (a.has(B2Entity.STUNT) && !ground && !(a instanceof FighterEntity)) {
 			if (w.smokeLeft == null || !Trails.alive(w.smokeLeft)) {
 				w.smokeLeft = new Trails.Ribbon(260, 0.20F, 0.006F, 0.86F);
 				w.smokeRight = new Trails.Ribbon(260, 0.20F, 0.006F, 0.86F);
 			}
-			w.smokeLeft.add(a.toWorld(-7.4, 2.66, 6.2), 1);
-			w.smokeRight.add(a.toWorld(7.4, 2.66, 6.2), 1);
+			w.smokeLeft.add(a.toWorld(-tip[0], tip[1], tip[2]), 1);
+			w.smokeRight.add(a.toWorld(tip[0], tip[1], tip[2]), 1);
 			w.smoked = time;
 		} else if (w.smokeLeft != null && time - w.smoked > 12) {
 			w.smokeLeft = w.smokeRight = null;
@@ -284,12 +285,20 @@ public final class Effects {
 				w.tipLeft = new Trails.Ribbon(40, 0.09F, 0.006F, 0.7F);
 				w.tipRight = new Trails.Ribbon(40, 0.09F, 0.006F, 0.7F);
 			}
-			w.tipLeft.add(a.toWorld(-7.4, 2.66, 5.9), pull);
-			w.tipRight.add(a.toWorld(7.4, 2.66, 5.9), pull);
+			w.tipLeft.add(a.toWorld(-tip[0], tip[1], tip[2] - 0.3), pull);
+			w.tipRight.add(a.toWorld(tip[0], tip[1], tip[2] - 0.3), pull);
 			// only over the wing: the pilot has to see something
 			for (int i = 0; i < 5 * pull; i++) {
 				double x = (1.6 + r.nextDouble() * 3.6) * (r.nextBoolean() ? 1 : -1);
 				add(level, new Puff.Builder(vapor).size(0.7, 1.5).life(5).alpha(0.32 * pull).velocity(v.scale(0.94)), a.toWorld(x, 3.5, 1.6 + r.nextDouble() * 4));
+			}
+		}
+		// the nose across the path: the air tears off the whole back
+		Vec3 flow = speed > 20 && a.has(B2Entity.STUNT) ? a.toBodyAxes(v) : Vec3.ZERO;
+		if (-flow.y > -flow.z * 0.7 && -flow.y > 10) {
+			for (int i = 0; i < 9; i++) {
+				double z = -6 + r.nextDouble() * 11, x = (r.nextDouble() * 2 - 1) * (z < -3 ? 1.2 : 1.6 + (z + 3) * 0.6);
+				add(level, new Puff.Builder(vapor).size(0.9, 2.6).life(9).alpha(0.40).velocity(v.scale(0.82).add(scatter(r, 2))), a.toWorld(x, 3.6, z));
 			}
 		}
 		// a cloud shaped like a disc and a clap of thunder at the speed of sound
@@ -311,7 +320,7 @@ public final class Effects {
 
 		if (a.has(B2Entity.FIRE) && a.rounds() > 0) {
 			boolean aboard = a.isLocalPilot() && Minecraft.getInstance().options.getCameraType().isFirstPerson();
-			Vec3 at = a.toWorld(JetEntity.MUZZLE[0], JetEntity.MUZZLE[1], JetEntity.MUZZLE[2] - 1.3);
+			Vec3 at = a.toWorld(a.mouth()[0], a.mouth()[1], a.mouth()[2] - 1.3);
 			Trails.flash(at, aboard ? 0.8F : 2.4F, 1, 0xFFC878);
 			if (time % 2 == 0) add(level, new Puff.Builder(smoke).size(0.2, aboard ? 0.7 : 1.5).life(14).alpha(aboard ? 0.16 : 0.3).colour(0xCFCAC2).velocity(v.scale(0.8)), at);
 		}
@@ -321,9 +330,10 @@ public final class Effects {
 			float health = a.engine(side < 0);
 			boolean fire = a.has(side < 0 ? B2Entity.FIRE_LEFT : B2Entity.FIRE_RIGHT);
 			if (health >= 0.62F && !fire) continue;
-			Vec3 nozzle = a.toWorld(side * 0.82, 2.65, 9.7);
+			double[] n = a.nozzle();
+			Vec3 nozzle = a.toWorld(side * n[0], n[1], n[2]);
 			if (fire) {
-				for (int i = 0; i < 2; i++) add(level, new Puff.Builder(fireball).flipbook().glow().size(0.6, 1.3).life(11).velocity(v.scale(0.75).add(scatter(r, 1.5))), a.toWorld(side * 0.9, 3.4, 6 + r.nextDouble() * 3));
+				for (int i = 0; i < 2; i++) add(level, new Puff.Builder(fireball).flipbook().glow().size(0.6, 1.3).life(11).velocity(v.scale(0.75).add(scatter(r, 1.5))), a.toWorld(side * n[0], n[1] + 0.7, n[2] - 0.7 - r.nextDouble() * 3));
 				for (int i = 0; i < 2; i++) add(level, new Puff.Builder(smoke).size(0.8, 4.4).life(90).alpha(0.8).colour(0x1C1A19).rise(1.8).velocity(v.scale(0.3).add(scatter(r, 1))), nozzle.subtract(v.scale(i / 40.0)));
 			} else if (a.power() > 0.05F || speed > 5) {
 				add(level, new Puff.Builder(smoke).size(0.5, 2.8).life(48).alpha(0.3 + 0.7 * (0.62 - health)).colour(health < 0.45F ? 0x2A2726 : 0x6E6A66).rise(1).velocity(v.scale(0.4)), nozzle);

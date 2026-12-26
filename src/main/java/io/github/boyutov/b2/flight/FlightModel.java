@@ -26,6 +26,8 @@ public final class FlightModel {
 	/** The extra thrust of the aerobatics fades away between these heights, so that a vertical climb ends by itself. */
 	private static final double STUNT_CEILING = 620, STUNT_HEIGHT = 400;
 	private static final double STROKE = 0.55;
+	/** Angle of attack with the nose across the path. */
+	private static final double ACROSS = Math.toRadians(86);
 
 	/** What the model needs to know about the world. */
 	public interface Terrain {
@@ -44,8 +46,10 @@ public final class FlightModel {
 		public double aimX, aimY, aimZ = 1;
 		/** Level the wings and hold the altitude instead of following the aim. */
 		public boolean hold;
-		/** -1 left .. 1 right, overrides the heading of the aim. */
+		/** -1 left .. 1 right, overrides the heading of the aim the more, the further it is from 0. */
 		public double roll;
+		/** No faster roll than this, rad/s, as long as it is not 0: the hand on the roll keys wants to feel what it does. */
+		public double calm;
 		/** 0..1 */
 		public double throttle;
 		public boolean brake;
@@ -58,6 +62,8 @@ public final class FlightModel {
 		public double upX, upY = 1, upZ;
 		/** Speed at which "up" is turning about the aim, rad/s, positive to the right. */
 		public double rolling;
+		/** In aerobatics: the nose shall stand across the flying path. */
+		public boolean rear;
 	}
 
 	/** Which aircraft this is. */
@@ -103,6 +109,8 @@ public final class FlightModel {
 	/** Height above the ground for the wing tips, which reach far down in a turn; once per tick is enough. */
 	private double room;
 	private double loadNow = 1, spoilers, spinTime;
+	/** 1 while the nose is on its way across the path: too quick for the wing to pull the path along. */
+	private double flat;
 
 	private final double[] tmp = new double[3];
 	private double fx, fy, fz, tx, ty, tz;
@@ -120,6 +128,7 @@ public final class FlightModel {
 		bay = approach(bay, c.bayOpen ? 1 : 0, 1 / 32.0);
 		airbrake = approach(airbrake, c.brake ? 1 : 0, 1 / 14.0);
 		stunt = approach(stunt, c.free ? 1 : 0, 1 / 10.0);
+		flat = approach(flat, c.free && c.rear ? 1 : 0, c.rear ? 1 / 3.0 : 1 / 12.0);
 		// the parachute comes out when the brakes are used at speed, and is thrown off at the end or when they are let go
 		chute = frame.chute > 0 && c.brake && wheelsOnGround > 1 && airspeed > (chute > 0 ? 6 : 22) ? Math.min(1, chute + 1 / 12.0) : 0;
 		if (!c.hold) holdAltitude = Double.NaN;
@@ -137,7 +146,8 @@ public final class FlightModel {
 		double forward = -bz;
 		airspeed = v;
 		alpha = v < 1 ? 0 : Math.atan2(-by, Math.max(forward, 0.01));
-		beta = v < 1 ? 0 : Math.atan2(bx, Math.max(forward, 0.01));
+		// with the nose across the path the slip is still measured against the whole speed
+		beta = v < 1 ? 0 : Math.atan2(bx, frame.vectored ? Math.max(Math.hypot(forward, by), 0.01) : Math.max(forward, 0.01));
 		stalled = v > 4 && alpha > frame.alphaStall;
 
 		// lift and drag; each wing carries its half, so damage to one side rolls the aircraft
@@ -158,7 +168,7 @@ public final class FlightModel {
 		// throttle closed just above the ground: spoilers settle the aircraft on the runway instead of letting it float
 		boolean flare = gear > 0.95 && c.throttle < 0.04 && height < 3.2 && vy < 0.6 && !c.unmanned;
 		spoilers = approach(spoilers, flare ? 1 : 0, dt * 0.7);
-		lift *= 1 - 0.34 * spoilers;
+		lift *= (1 - 0.34 * spoilers) * (1 - 0.8 * flat);
 
 		double ca = Math.cos(alpha), sa = Math.sin(alpha);
 		double thrust = frame.thrust * power * Math.max(0, 1 - Math.max(0, forward) / frame.thrustEnds);
@@ -232,7 +242,8 @@ public final class FlightModel {
 		// near the ground the bank is limited so that the wing tips stay clear of it
 		double clear = Math.asin(clamp((Math.max(0, room + Math.min(0, vy) * 1.2) + frame.tipHeight) / frame.tip, 0.05, room > frame.tip ? 1 : 0.8));
 		double maxBank = Math.min(clear, frame.bankSlow + frame.bankFast * (0.25 + 0.75 * slow));
-		double steer;
+		// with the wheels out even a nimble aircraft is flown gently
+		double calm = frame.quick > 1 ? 1 - 0.6 * gear : 1, steer;
 		if (c.hold || c.unmanned) {
 			aimPitch = c.unmanned ? Math.toRadians(-4) : clamp(0.012 * (holdAltitude - y), -0.14, 0.14);
 			bank = 0;
@@ -244,8 +255,9 @@ public final class FlightModel {
 			bank = clamp(frame.bankGain * error, -maxBank, maxBank);
 			steer = clamp(1.3 * error + 1.5 * wy, -1, 1);
 			if (c.roll != 0) {
-				bank = c.roll * (maxBank + Math.toRadians(6) * low);
-				steer = c.roll;
+				double rest = 1 - Math.abs(c.roll);
+				bank = bank * rest + c.roll * (maxBank + Math.toRadians(6) * low) * (0.35 + 0.65 * calm);
+				steer = steer * rest + c.roll;
 			}
 			// height comes before the turn: who sinks and does not want to, as with a torn wing, may bank less
 			bank *= 1 - 0.65 * clamp((aimPitch - climb) / Math.toRadians(7) - 0.3, 0, 1) * clamp(-climb / Math.toRadians(4), 0, 1);
@@ -253,8 +265,6 @@ public final class FlightModel {
 
 		// the flying path follows the aim: wanted climb rate -> wanted lift -> wanted angle of attack below the stall
 		double cosRoll = Math.max(Math.min(0.5, 1 / frame.loadMost), Math.cos(roll));
-		// with the wheels out even a nimble aircraft is flown gently
-		double calm = frame.quick > 1 ? 1 - 0.6 * gear : 1;
 		double bend = clamp(frame.bendGain * (aimPitch - climb), -frame.bendDown, frame.bendUp) * calm;
 		double load = clamp((Math.cos(climb) + v * bend / G) / cosRoll, frame.loadLeast, frame.loadMost);
 		double wing = Math.max(0.05, q * 0.5 * (wingLeft + wingRight) / G);
@@ -264,7 +274,7 @@ public final class FlightModel {
 		boolean rolling = wheelsOnGround > 0;
 		if (rolling) wanted = airspeed < frame.rotate * 0.8 || aimPitch < 0.035 ? 0 : clamp(1.6 * (frame.noseUp - pitch), 0, 0.16);
 		boolean scraping = Math.abs(roll) > clear + 0.02;
-		double fastest = Math.max(frame.rollRate, scraping ? Math.toRadians(46) : 0), bankRate = clamp((scraping ? Math.max(3.4, frame.rollGain) : frame.rollGain) * (bank - roll), -fastest, fastest);
+		double fastest = Math.max(c.calm > 0 ? Math.min(c.calm, frame.rollRate) : frame.rollRate, scraping ? Math.toRadians(46) : 0), bankRate = clamp((scraping ? Math.max(3.4, frame.rollGain) : frame.rollGain) * (bank - roll), -fastest, fastest);
 		double steepest = Math.max(1.2, frame.bankSlow + frame.bankFast), turn = wheelsOnGround > 1 ? 0 : G * Math.tan(clamp(roll, -steepest, steepest)) / v;
 		turn += 0.9 * beta * Math.min(1, grip * 2);
 
@@ -288,7 +298,8 @@ public final class FlightModel {
 		}
 		apply(rollRate, pitchRate, yawRate, dt, wheelsOnGround > 0 && wanted > 0 ? grip * 2.6 : grip, 1);
 
-		double limit = Math.toRadians(58) / (1 + airspeed * airspeed / 60);
+		// the faster, the less: a sharp turn on the ground would tip the aircraft over
+		double limit = Math.toRadians(58) / (1 + airspeed * airspeed / (4 * (frame.wheels[1][2] - frame.wheels[0][2])));
 		steering += (clamp(steer, -1, 1) * limit - steering) * Math.min(1, dt * 5);
 		stickRoll = approach(stickRoll, clamp((rollRate + wz) * 1.6 + bankRate * 0.6, -1, 1), dt * 3.5);
 		stickPitch = approach(stickPitch, clamp((pitchRate - wx) * 2.2 + wanted * 1.8, -1, 1), dt * 3.5);
@@ -310,21 +321,25 @@ public final class FlightModel {
 		double load = clamp(dot(pull, lift) / G, frame.stuntPush, frame.stuntLoad), push = clamp(dot(pull, side) / G, -1.15, 1.15);
 		double wing = Math.max(0.05, q * (1 + frame.stuntLift * stunt) * 0.5 * (wingLeft + wingRight) / G);
 		double wantedAlpha = clamp((load / wing - frame.cl0) / CL_ALPHA, Math.toRadians(-11), frame.alphaLimit);
+		// the nose across the path: the whole aircraft is the brake
+		if (c.rear) wantedAlpha = ACROSS;
 		double wantedBeta = clamp(-push * G / (SIDE_FORCE * (1 + frame.stuntSide * stunt) * v * v), Math.toRadians(-11), Math.toRadians(11));
 
 		// roll until the roof points where it should
 		double cos = dot(up, roof), sin = dot(up, right), rolling = -wz, off = cos * cos + sin * sin < 0.01 ? 0 : Math.atan2(sin, cos);
 		// upside down both ways are equally long: go on in the direction that was begun
 		if (Math.abs(off) > 2.4 && off * rolling < 0 && Math.abs(rolling) > 0.25) off = -off;
-		double rollRate = clamp(4.2 * off + c.rolling, -frame.stuntRoll, frame.stuntRoll);
+		double fastest = c.calm > 0 ? Math.min(c.calm, frame.stuntRoll) : frame.stuntRoll, rollRate = clamp(4.2 * off + c.rolling, -fastest, fastest);
 		// the nose has to follow the path that bends under it; a roll about the nose turns one angle into the other
-		double pitchRate = clamp(4 * (wantedAlpha - alpha) + G * (loadNow - lift[1]) / v + rolling * beta, -frame.stuntTurn, frame.stuntTurn + 0.2);
+		double pitchRate = clamp(4 * (wantedAlpha - alpha) + G * (loadNow - lift[1]) / v + rolling * beta, -frame.stuntTurn, frame.stuntTurn + 0.2 + flat);
 		double yawRate = clamp(4.5 * (beta - wantedBeta) + (sideNow - G * side[1]) / v + rolling * alpha, -1, 1);
 
 		// damage as in normal flight
 		yawRate += (thrustLeft - thrustRight) * 0.03;
 		rollRate += (wingLeft - wingRight) * 0.45;
 		double grip = clamp(0.4 + 0.6 * airspeed * airspeed / (REFERENCE_SPEED * REFERENCE_SPEED), 0.4, 1) * authority;
+		// nozzles that turn do not care how fast the air flows
+		if (frame.vectored) grip = Math.max(grip, clamp(power * 2.5, 0, 1) * authority);
 		double nimble = Math.min(2, Math.max(1, frame.quick / 3));
 		wz += clamp((-rollRate - wz) * 8, -7.5 * nimble, 7.5 * nimble) * grip * dt;
 		wx += clamp((pitchRate - wx) * 7, -5 * nimble, 5 * nimble) * grip * dt;
@@ -453,7 +468,7 @@ public final class FlightModel {
 		if (a > s) {
 			double peak = level + CL_ALPHA * s;
 			double t = clamp((a - s) / Math.toRadians(9), 0, 1);
-			return peak * (1 - 0.42 * t) * Math.max(0, Math.cos((a - s) * 1.2));
+			return peak * (1 - 0.42 * t) * Math.max(0, Math.cos(Math.min(Math.PI / 2, (a - s) * frame.fade)));
 		}
 		if (a < -s) return -(CL_ALPHA * s - level) * 0.7 * Math.max(0, Math.cos(-s - a));
 		return level + CL_ALPHA * a;
@@ -556,6 +571,7 @@ public final class FlightModel {
 		bay = o.bay;
 		airbrake = o.airbrake;
 		stunt = o.stunt;
+		flat = o.flat;
 		chute = o.chute;
 		engineLeft = o.engineLeft;
 		engineRight = o.engineRight;

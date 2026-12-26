@@ -2,6 +2,7 @@ package io.github.boyutov.b2.client.audio;
 
 import io.github.boyutov.b2.B2Registry;
 import io.github.boyutov.b2.entity.B2Entity;
+import io.github.boyutov.b2.entity.ParachuteEntity;
 import io.github.boyutov.b2.net.BlastPayload;
 import java.util.HashMap;
 import java.util.Map;
@@ -24,6 +25,8 @@ public final class Audio {
 	}
 
 	private static final Map<Integer, Set> SETS = new HashMap<>();
+	/** The air around a pilot under his parachute. */
+	private static SeatWind wind;
 
 	private Audio() {
 	}
@@ -50,9 +53,14 @@ public final class Audio {
 
 	public static void clear() {
 		SETS.clear();
+		wind = null;
 	}
 
 	public static void tick(ClientLevel level) {
+		if (Minecraft.getInstance().player != null && Minecraft.getInstance().player.getVehicle() instanceof ParachuteEntity seat && (wind == null || wind.isStopped())) {
+			wind = new SeatWind(seat);
+			Minecraft.getInstance().getSoundManager().play(wind);
+		}
 		SETS.keySet().removeIf(id -> !(level.getEntity(id) instanceof B2Entity));
 		for (Entity e : level.entitiesForRendering()) {
 			if (!(e instanceof B2Entity a)) continue;
@@ -69,6 +77,7 @@ public final class Audio {
 			if (set.known) {
 				// the short legs of a fighter are quicker
 				if (gear != set.gear) play("gear_move", a.toWorld(0, 2, -3), a.hasBay() ? 1 : 0.7F, a.hasBay() ? 1 : 1.7F, 0);
+				if (a.internal() && (bay != set.bay || a.has(B2Entity.AFT) && a.aft == 0 || a.has(B2Entity.FLANK) && a.flank == 0)) play("bay_move", a.toWorld(0, 2, -1), 0.7F, 1.8F, 0);
 				if (bay != set.bay) play(a.hasBay() ? "bay_move" : "switch", a.toWorld(0, 2, a.hasBay() ? -1 : -5), 1, 1, 0);
 				if (!cannon && set.cannon) play("cannon_end", a.muzzle(1), 1, 1, 0);
 			}

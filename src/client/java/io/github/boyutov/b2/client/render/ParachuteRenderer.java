@@ -50,7 +50,8 @@ public final class ParachuteRenderer extends EntityRenderer<ParachuteEntity, Par
 		super.extractRenderState(e, s, partial);
 		s.canopy = Mth.lerp(partial, e.canopyOld, e.canopy);
 		s.yaw = e.getYRot(partial);
-		s.sway = Mth.sin((e.tickCount + partial) * 0.07F) * 6;
+		// the full canopy swings slowly, the folded one flutters
+		s.sway = Mth.sin((e.tickCount + partial) * 0.07F) * 6 * s.canopy + Mth.sin((e.tickCount + partial) * 1.3F) * 3 * (1 - s.canopy);
 	}
 
 	@Override

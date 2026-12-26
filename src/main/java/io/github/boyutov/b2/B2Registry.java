@@ -8,6 +8,7 @@ import io.github.boyutov.b2.entity.FighterEntity;
 import io.github.boyutov.b2.entity.JetEntity;
 import io.github.boyutov.b2.entity.ParachuteEntity;
 import io.github.boyutov.b2.entity.RocketEntity;
+import io.github.boyutov.b2.entity.SukhoiEntity;
 import io.github.boyutov.b2.item.B2Item;
 import io.github.boyutov.b2.item.OpponentItem;
 import io.github.boyutov.b2.item.OrderItem;
@@ -38,6 +39,8 @@ public final class B2Registry {
 			.sized(9.0F, 4.6F).clientTrackingRange(64).updateInterval(1).fireImmune());
 	public static final EntityType<JetEntity> JET = entity("jet", EntityType.Builder.<JetEntity>of(JetEntity::new, MobCategory.MISC)
 			.sized(6.0F, 4.0F).clientTrackingRange(64).updateInterval(1).fireImmune());
+	public static final EntityType<SukhoiEntity> SUKHOI = entity("su57", EntityType.Builder.<SukhoiEntity>of(SukhoiEntity::new, MobCategory.MISC)
+			.sized(6.0F, 3.6F).clientTrackingRange(64).updateInterval(1).fireImmune());
 	public static final EntityType<FighterEntity> FIGHTER = entity("fighter", EntityType.Builder.<FighterEntity>of(FighterEntity::new, MobCategory.MISC)
 			.sized(6.0F, 4.0F).clientTrackingRange(64).updateInterval(1).fireImmune().noSave());
 	public static final EntityType<BombEntity> BOMB = entity("bomb", EntityType.Builder.<BombEntity>of(BombEntity::new, MobCategory.MISC)
@@ -54,6 +57,7 @@ public final class B2Registry {
 
 	public static final Item AIRCRAFT_ITEM = item("b2", p -> new B2Item(p, level -> new B2Entity(B2Registry.AIRCRAFT, level), "b2.message.no_room"), new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant());
 	public static final Item JET_ITEM = item("jet", p -> new B2Item(p, level -> new JetEntity(JET, level), "b2.message.no_room_jet"), new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant());
+	public static final Item SUKHOI_ITEM = item("su57", p -> new B2Item(p, level -> new SukhoiEntity(SUKHOI, level), "b2.message.no_room_jet"), new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant());
 	public static final Item BOMB_ITEM = item("bomb", Item::new, new Item.Properties().stacksTo(16));
 	public static final Item RUNWAY_KIT = item("runway_kit", RunwayKitItem::new, new Item.Properties().stacksTo(1).rarity(Rarity.RARE));
 	public static final Item ORDER = item("order", OrderItem::new, new Item.Properties().stacksTo(1).rarity(Rarity.RARE));
@@ -74,6 +78,7 @@ public final class B2Registry {
 				.displayItems((parameters, output) -> {
 					output.accept(AIRCRAFT_ITEM);
 					output.accept(JET_ITEM);
+					output.accept(SUKHOI_ITEM);
 					output.accept(BOMB_ITEM);
 					output.accept(RUNWAY_KIT);
 					output.accept(ORDER);

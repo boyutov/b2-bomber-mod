@@ -12,7 +12,7 @@ import io.github.boyutov.b2.client.fx.Trails;
 import io.github.boyutov.b2.client.hud.Hud;
 import io.github.boyutov.b2.client.hud.OrderScreen;
 import io.github.boyutov.b2.client.model.B2Model;
-import io.github.boyutov.b2.client.model.FighterModel;
+import io.github.boyutov.b2.client.model.JetModel;
 import io.github.boyutov.b2.client.render.B2Renderer;
 import io.github.boyutov.b2.client.render.BombRenderer;
 import io.github.boyutov.b2.client.render.DebrisRenderer;
@@ -55,6 +55,7 @@ public final class B2Client implements ClientModInitializer {
 
 		EntityRenderers.register(B2Registry.AIRCRAFT, B2Renderer::new);
 		EntityRenderers.register(B2Registry.JET, FighterRenderer::new);
+		EntityRenderers.register(B2Registry.SUKHOI, FighterRenderer::new);
 		EntityRenderers.register(B2Registry.FIGHTER, FighterRenderer::new);
 		EntityRenderers.register(B2Registry.BOMB, BombRenderer::new);
 		EntityRenderers.register(B2Registry.DEBRIS, DebrisRenderer::new);
@@ -107,8 +108,7 @@ public final class B2Client implements ClientModInitializer {
 		ClientPlayConnectionEvents.JOIN.register((handler, sender, game) -> game.execute(() -> {
 			B2Model.forget();
 			B2Model.get(game.getResourceManager());
-			FighterModel.forget();
-			FighterModel.get(game.getResourceManager());
+			JetModel.reload();
 			Puff.load();
 		}));
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, game) -> game.execute(() -> {

@@ -446,7 +446,7 @@ public final class Mission {
 		double watch = alarm && stands(BasePlan.Kind.RADAR) ? AWAKE : 1;
 		for (B2Entity a : wings) {
 			if (a.isRemoved() || a.has(B2Entity.GROUND) || a.has(B2Entity.DYING)) continue;
-			double range = (a.stealthy() ? QUIET : LOUD) * watch;
+			double range = (a.stealthy() ? QUIET * a.echo() : LOUD) * watch;
 			if (a.getY() - origin.getY() < 45) range *= 0.72;
 			if (flat(a.position(), middle()) < range) return true;
 		}

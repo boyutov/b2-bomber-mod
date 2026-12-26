@@ -70,7 +70,8 @@ if os.path.exists(I + 'plane.png'):
     s, c = surf(256, 256); c.translate(128, 128); c.set_source_rgb(.92, .20, .14); c.set_line_width(15); c.arc(0, 0, 104, 0, 7); c.stroke(); [(c.move_to(104 * math.cos(a), 104 * math.sin(a)), c.line_to(72 * math.cos(a), 72 * math.sin(a)), c.stroke()) for a in (0, math.pi / 2, math.pi, math.pi * 1.5)]
     save(s, I + 'ring.png', False); ring = Image.open(I + 'ring.png').convert('RGBA'); os.remove(I + 'ring.png'); q = pl.convert('RGBA').crop(pl.getbbox()); k = 168 / max(q.size); q = q.resize((int(q.width * k), int(q.height * k)), Image.LANCZOS); ring.alpha_composite(q, ((256 - q.width) // 2, (256 - q.height) // 2)); item(ring, 'opponent')
     item(Image.open(I + 'bomb.png'), 'bomb')
-if os.path.exists(I + 'jet.png'): item(Image.open(I + 'jet.png'), 'jet')
+for name in ('jet', 'su57'):
+    if os.path.exists(I + name + '.png'): item(Image.open(I + name + '.png'), name)
 s, c = surf(256, 256); q = [(74, 250), (182, 250), (140, 8), (116, 8)]; c.move_to(*q[0]); [c.line_to(*p) for p in q[1:]]; c.close_path(); c.set_source_rgb(.20, .21, .23); c.fill()
 for k in range(6):
     y0, y1 = 250 - 242 * (1 - (1 - k / 6) ** 1.0), 250 - 242 * (1 - (1 - (k + .55) / 6)); w0, w1 = 6.5 * (1 - k / 7.5), 6.5 * (1 - (k + .55) / 7.5); c.move_to(128 - w0, y0); c.line_to(128 + w0, y0); c.line_to(128 + w1, y1); c.line_to(128 - w1, y1); c.close_path(); c.set_source_rgb(.95, .95, .92); c.fill()

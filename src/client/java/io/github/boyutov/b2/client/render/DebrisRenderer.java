@@ -3,7 +3,7 @@ package io.github.boyutov.b2.client.render;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import io.github.boyutov.b2.client.model.B2Model;
-import io.github.boyutov.b2.client.model.FighterModel;
+import io.github.boyutov.b2.client.model.JetModel;
 import io.github.boyutov.b2.client.model.ObjMesh;
 import io.github.boyutov.b2.entity.DebrisEntity;
 import io.github.boyutov.b2.world.Blasts;
@@ -56,9 +56,9 @@ public final class DebrisRenderer extends EntityRenderer<DebrisEntity, DebrisRen
 
 	@Override
 	public void submit(State s, PoseStack stack, SubmitNodeCollector out, CameraRenderState camera) {
-		boolean small = s.piece >= Blasts.PIECES;
-		var resources = Minecraft.getInstance().getResourceManager();
-		List<ObjMesh.Part> wreck = small ? FighterModel.get(resources).wreck : B2Model.get(resources).wreck;
+		int kind = s.piece / Blasts.PIECES;
+		JetModel jet = kind == 0 ? null : kind == 1 ? JetModel.fighter() : JetModel.sukhoi();
+		List<ObjMesh.Part> wreck = jet == null ? B2Model.get(Minecraft.getInstance().getResourceManager()).wreck : jet.wreck;
 		if (wreck.isEmpty()) return;
 		var part = wreck.get(Math.floorMod(s.piece, Blasts.PIECES) % wreck.size());
 		stack.pushPose();
@@ -67,7 +67,7 @@ public final class DebrisRenderer extends EntityRenderer<DebrisEntity, DebrisRen
 		stack.mulPose(Axis.XP.rotationDegrees(s.spin));
 		stack.mulPose(Axis.ZP.rotationDegrees(s.spin * 0.4F));
 		int light = s.lightCoords;
-		out.submitCustomGeometry(stack, RenderTypes.entityCutoutNoCull(small ? FighterModel.TEXTURE : B2Model.TEXTURE), (pose, buffer) -> B2Model.part(pose, buffer, part, null, part.quads, 0xFF3A3532, light));
+		out.submitCustomGeometry(stack, RenderTypes.entityCutoutNoCull(jet == null ? B2Model.TEXTURE : jet.texture), (pose, buffer) -> B2Model.part(pose, buffer, part, null, part.quads, 0xFF3A3532, light));
 		stack.popPose();
 	}
 }

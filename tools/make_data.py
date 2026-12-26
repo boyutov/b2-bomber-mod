@@ -39,7 +39,7 @@ for n in REACH: assert os.path.exists(f'{ROOT}/assets/b2/sounds/{n}.ogg'), n
 put('assets/b2/sounds.json', sounds)
 
 # ---- items
-for name in ('b2', 'jet', 'bomb', 'runway_kit', 'opponent', 'order'):
+for name in ('b2', 'jet', 'su57', 'bomb', 'runway_kit', 'opponent', 'order'):
     put(f'assets/b2/items/{name}.json', {'model': {'type': 'minecraft:model', 'model': f'b2:item/{name}'}})
     put(f'assets/b2/models/item/{name}.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': f'b2:item/{name}'}})
 
@@ -52,6 +52,7 @@ def shaped(name, rows, key, count, unlock, category='misc'):
         'requirements': [['has_the_recipe', 'has_material']], 'rewards': {'recipes': [f'b2:{name}']}})
 shaped('b2', ['IRI', 'BDB', 'IRI'], dict(I='iron_block', R='redstone_block', B='blast_furnace', D='diamond_block'), 1, 'diamond_block', 'equipment')
 shaped('jet', [' G ', 'IFI', 'BRB'], dict(G='glass', I='iron_block', F='diamond', B='blast_furnace', R='redstone_block'), 1, 'diamond', 'equipment')
+shaped('su57', [' G ', 'IDI', 'BRB'], dict(G='glass', I='iron_block', D='diamond_block', B='blast_furnace', R='redstone_block'), 1, 'diamond_block', 'equipment')
 shaped('bomb', [' I ', 'ITI', ' R '], dict(I='iron_ingot', T='tnt', R='redstone'), 2, 'tnt', 'equipment')
 shaped('runway_kit', ['CLC', 'CKC', 'CLC'], dict(C='gray_concrete', L='sea_lantern', K='compass'), 1, 'compass')
 shaped('order', ['PRP', 'PMP', 'PPP'], dict(P='paper', R='red_dye', M='map'), 1, 'map')
@@ -59,7 +60,7 @@ shaped('order', ['PRP', 'PMP', 'PPP'], dict(P='paper', R='red_dye', M='map'), 1,
 # ---- texts: key -> (Russian, English)
 T = {
  'itemGroup.b2': ('Бомбардировщик B-2', 'B-2 bomber'),
- 'item.b2.b2': ('Бомбардировщик B-2', 'B-2 bomber'), 'item.b2.jet': ('Истребитель БК-52', 'BK-52 fighter'), 'entity.b2.jet': ('Истребитель БК-52', 'BK-52 fighter'), 'item.b2.bomb': ('Управляемая авиабомба', 'Guided bomb'), 'item.b2.runway_kit': ('Набор для постройки ВПП', 'Runway kit'),
+ 'item.b2.b2': ('Бомбардировщик B-2', 'B-2 bomber'), 'item.b2.jet': ('Истребитель БК-52', 'BK-52 fighter'), 'entity.b2.jet': ('Истребитель БК-52', 'BK-52 fighter'), 'item.b2.su57': ('Истребитель Су-57', 'Su-57 fighter'), 'entity.b2.su57': ('Истребитель Су-57', 'Su-57 fighter'), 'item.b2.bomb': ('Управляемая авиабомба', 'Guided bomb'), 'item.b2.runway_kit': ('Набор для постройки ВПП', 'Runway kit'),
  'item.b2.opponent': ('Учебный противник', 'Training opponent'), 'item.b2.order': ('Боевой приказ', 'Combat order'), 'entity.b2.fighter': ('Истребитель противника', 'Enemy fighter'), 'entity.b2.rocket': ('Ракета', 'Missile'), 'entity.b2.decoy': ('Ловушка', 'Flare'),
  'entity.b2.b2': ('Бомбардировщик B-2', 'B-2 bomber'), 'entity.b2.bomb': ('Авиабомба', 'Bomb'), 'entity.b2.debris': ('Обломок самолёта', 'Aircraft wreckage'), 'entity.b2.parachute': ('Парашют', 'Parachute'),
  'key.category.b2.aircraft': ('Самолёты B-2 Bomber', 'B-2 Bomber aircraft'),
@@ -73,7 +74,7 @@ T = {
  'b2.message.repair_first': ('Сначала почини самолёт железными слитками', 'Repair the aircraft with iron ingots first'), 'b2.message.bombs_full': ('Бомболюк полон', 'The bomb bay is full'),
  'b2.message.bombs': ('Бомб на борту: %s из %s', 'Bombs aboard: %s of %s'), 'b2.message.intact': ('Самолёт цел', 'The aircraft is intact'), 'b2.message.hull': ('Прочность корпуса: %s%%', 'Hull: %s%%'),
  'b2.message.lock_aircraft': ('Сначала захвати самолёт: %s', 'Lock an aircraft first: %s'), 'b2.message.not_ahead': ('Цель должна быть впереди, не дальше 280 метров', 'The target has to be ahead, within 280 metres'),
- 'b2.message.too_low': ('Для бочки низко, поднимись выше', 'Too low for a roll, climb first'),
+ 'b2.message.fall': ('Держи %s, чтобы спускаться быстрее', 'Hold %s to come down faster'), 'b2.message.too_low': ('Для бочки низко, поднимись выше', 'Too low for a roll, climb first'),
  'b2.message.wheels_first': ('Хочешь трюки? Сначала убери шасси: %s', 'For stunts raise the landing gear first: %s'),
  'b2.message.no_fight': ('В этого игрока стрелять нельзя', 'You cannot shoot at this player'), 'b2.message.opponent': ('Учебный противник в воздухе', 'Training opponent in the air'), 'b2.message.opponent_name': ('Учебный противник', 'Training opponent'),
  'b2.message.shot_down': ('%s сбивает самолёт: %s', '%s shot down an aircraft: %s'),
@@ -91,17 +92,17 @@ T = {
  'b2.hud.down': ('выпущено', 'down'), 'b2.hud.up': ('убрано', 'up'), 'b2.hud.shut': ('закрыты', 'shut'), 'b2.hud.open': ('открыты', 'open'),
  'b2.hud.runway': ('ПОЛОСА %s   %s м', 'RUNWAY %s   %s m'), 'b2.hud.flat': ('ПЛОЩАДКА РОВНАЯ, МОЖНО САДИТЬСЯ', 'FLAT GROUND, CLEAR TO LAND'), 'b2.hud.rough': ('ЗДЕСЬ НЕ САДИСЬ: ПЕРЕПАД %s', 'DO NOT LAND: UNEVEN BY %s'),
  'b2.hud.terrain': ('мир впереди ещё загружается', 'terrain ahead is still loading'), 'b2.hud.start': ('Держи %s, чтобы дать тягу', 'Hold %s for thrust'), 'b2.hud.rotate': ('ПОДНИМАЙ НОС', 'ROTATE'),
- 'b2.help.mouse': ('мышь', 'mouse'), 'b2.help.thrust': ('больше тяги', 'more thrust'), 'b2.help.keep': ('держать скорость', 'hold this speed'), 'b2.help.pull': ('нос вверх: свеча, петля', 'nose up: climb, loop'), 'b2.help.steer': ('куда лететь', 'where to fly'), 'b2.help.roll': ('бочка, качать крыльями', 'roll, rock the wings'),
- 'b2.help.brake': ('тормоз и меньше тяги', 'brake and less thrust'), 'b2.help.gear': ('шасси', 'landing gear'), 'b2.help.bay': ('створки бомболюка', 'bomb bay doors'), 'b2.help.drop': ('сбросить бомбу', 'drop a bomb'), 'b2.help.mode': ('пушка или бомбы', 'guns or bombs'), 'b2.help.cannon': ('стрелять, сбросить бомбу', 'fire, drop a bomb'),
+ 'b2.help.mouse': ('мышь', 'mouse'), 'b2.help.thrust': ('больше тяги', 'more thrust'), 'b2.help.keep': ('держать скорость', 'hold this speed'), 'b2.help.pull': ('нос вверх: свеча, петля', 'nose up: climb, loop'), 'b2.help.steer': ('куда лететь', 'where to fly'), 'b2.help.roll': ('крен, держать: бочка', 'bank, hold: roll'),
+ 'b2.help.brake': ('тормоз и меньше тяги', 'brake and less thrust'), 'b2.help.cobra': ('тормоз, с %s + %s кобра', 'brake, with %s + %s cobra'), 'b2.help.gear': ('шасси', 'landing gear'), 'b2.help.bay': ('створки бомболюка', 'bomb bay doors'), 'b2.help.drop': ('сбросить бомбу', 'drop a bomb'), 'b2.help.mode': ('пушка или бомбы', 'guns or bombs'), 'b2.help.cannon': ('стрелять, сбросить бомбу', 'fire, drop a bomb'),
  'b2.help.sight': ('прицел: обзор, зум, выкл', 'sight: wide, zoom, off'), 'b2.help.lock': ('захват цели / следующая', 'lock target / next one'), 'b2.help.look': ('осмотреться', 'look around'),
  'b2.figure.roll': ('Бочка', 'Barrel roll'), 'b2.figure.rolls': ('Бочка ×%s', 'Barrel roll ×%s'), 'b2.figure.loop': ('Мёртвая петля', 'Loop'), 'b2.figure.climb': ('Свеча вверх', 'Vertical climb'),
- 'b2.figure.circle': ('Крутой вираж', 'Full circle'), 'b2.figure.dive': ('Пике', 'Dive'), 'b2.figure.inverted': ('Полёт вверх ногами', 'Inverted flight'), 'b2.figure.knife': ('Полёт на ребре', 'Knife edge'), 'b2.figure.wings': ('Качаю крыльями', 'Rocking the wings'), 'b2.figure.nose': ('Качаю носом', 'Nodding'),
+ 'b2.figure.circle': ('Крутой вираж', 'Full circle'), 'b2.figure.dive': ('Пике', 'Dive'), 'b2.figure.inverted': ('Полёт вверх ногами', 'Inverted flight'), 'b2.figure.knife': ('Полёт на ребре', 'Knife edge'), 'b2.figure.wings': ('Качаю крыльями', 'Rocking the wings'), 'b2.figure.nose': ('Качаю носом', 'Nodding'), 'b2.figure.cobra': ('Кобра', 'Cobra'),
  'b2.sign.wings': ('%s качает крыльями', '%s rocks the wings'), 'b2.sign.nose': ('%s качает носом', '%s nods with the nose'), 'b2.sign.wheels': ('%s выпускает шасси', '%s lowers the landing gear'),
  'b2.hud.back': ('Двинь мышью, и самолёт выровняется', 'Move the mouse to level out'),
  'b2.help.rocket': ('ракета по самолёту', 'missile at an aircraft'), 'b2.help.decoys': ('бросить ловушки', 'drop flares'),
  'b2.help.camera': ('вид из кабины / снаружи', 'cockpit / outside view'), 'b2.help.eject': ('держать: катапульта', 'hold: eject'), 'b2.help.help': ('скрыть подсказку', 'hide this help'),
  'b2.order.title': ('Боевой приказ', 'Combat order'), 'b2.order.stamp': ('СЕКРЕТНО', 'SECRET'),
- 'b2.order.text': ('Уничтожь цели, оторвись от истребителей и сядь дома. Бомбардировщик с закрытым люком заметят позже. Истребители возвращаются на базу за ракетами: их склад в ангаре.', 'Destroy the targets, shake off the fighters and land at home. A bomber with its bay shut is noticed later. The fighters return to base for missiles: they keep them in the hangar.'),
+ 'b2.order.text': ('Уничтожь цели, оторвись от истребителей и сядь дома. B-2 и Су-57 с закрытыми отсеками заметят позже. Истребители возвращаются на базу за ракетами: их склад в ангаре.', 'Destroy the targets, shake off the fighters and land at home. A B-2 or Su-57 with its bays shut is noticed later. The fighters return to base for missiles: they keep them in the hangar.'),
  'b2.order.choose': ('Сложность:', 'Difficulty:'), 'b2.order.sign': ('Подписать и лететь', 'Sign and fly'), 'b2.order.cancel': ('Отменить', 'Cancel'), 'b2.order.hand_in': ('Сдать приказ', 'Hand in'),
  'b2.order.level0': ('3 цели и 1 истребитель. Зениток нет.', '3 targets and 1 fighter. No guns.'), 'b2.order.level1': ('5 целей, 2 истребителя, 2 зенитки.', '5 targets, 2 fighters, 2 guns.'),
  'b2.order.level2': ('6 целей, 4 истребителя, 4 зенитки. Лучше лететь вдвоём.', '6 targets, 4 fighters, 4 guns. Better with a friend.'),

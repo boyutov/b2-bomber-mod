@@ -6,6 +6,7 @@ import io.github.boyutov.b2.B2Mod;
 import io.github.boyutov.b2.client.fx.Trails;
 import io.github.boyutov.b2.entity.B2Entity;
 import io.github.boyutov.b2.entity.JetEntity;
+import io.github.boyutov.b2.entity.SukhoiEntity;
 import io.github.boyutov.b2.flight.FlightModel;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
@@ -14,14 +15,14 @@ import net.minecraft.world.phys.Vec3;
 
 /** The outline of the aircraft laid over the ground below it, softer and paler the higher it flies. */
 public final class GroundShadow {
-	private static final Identifier BOMBER = B2Mod.id("textures/effect/shadow.png"), FIGHTER = B2Mod.id("textures/effect/shadow_fighter.png");
+	private static final Identifier BOMBER = B2Mod.id("textures/effect/shadow.png"), FIGHTER = B2Mod.id("textures/effect/shadow_fighter.png"), SUKHOI = B2Mod.id("textures/effect/shadow_su57.png");
 	private static final int NX = 16, NZ = 8;
 	private static final float REACH = 46;
 	private final float[] points = new float[(NX + 1) * (NZ + 1) * 4];
-	private boolean small;
+	private Identifier texture;
 
 	public Identifier texture() {
-		return small ? FIGHTER : BOMBER;
+		return texture;
 	}
 
 	/** @return the shadow relative to the interpolated position of the aircraft, or null when it flies too high */
@@ -29,9 +30,10 @@ public final class GroundShadow {
 		Vec3 origin = new Vec3(Mth.lerp(partial, aircraft.xo, aircraft.getX()), Mth.lerp(partial, aircraft.yo, aircraft.getY()), Mth.lerp(partial, aircraft.zo, aircraft.getZ()));
 		if (aircraft.terrain.surface(origin.x, origin.y + 1, origin.z, REACH) == FlightModel.Terrain.NONE) return null;
 		GroundShadow s = new GroundShadow();
-		s.small = aircraft instanceof JetEntity;
+		boolean small = aircraft instanceof JetEntity;
+		s.texture = aircraft instanceof SukhoiEntity ? SUKHOI : small ? FIGHTER : BOMBER;
 		// the part of the plan view that the picture shows
-		double half = s.small ? 10 : 28, front = s.small ? -13 : -13.6, length = s.small ? 26 : 28;
+		double half = small ? 10 : 28, front = small ? -13 : -13.6, length = small ? 26 : 28;
 		float dark = 0.62F * (Trails.daylight(aircraft.level()) - 0.1F) / 0.9F;
 		int o = 0;
 		for (int j = 0; j <= NZ; j++) {

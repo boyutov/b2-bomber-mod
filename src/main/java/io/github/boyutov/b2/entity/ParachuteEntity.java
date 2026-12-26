@@ -5,6 +5,7 @@ import io.github.boyutov.b2.flight.FlightModel;
 import io.github.boyutov.b2.flight.LevelTerrain;
 import io.github.boyutov.b2.net.BlastPayload;
 import io.github.boyutov.b2.net.Net;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -22,16 +23,20 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 
-/** The ejection seat: a rocket kick, then a canopy that brings the pilot down gently towards where he looks. */
+/** The ejection seat: a rocket kick, then a canopy that brings the pilot down gently towards where he looks. While he holds the sneak key it stays folded and he falls, until the ground is near. */
 public class ParachuteEntity extends Entity {
 	private static final int OPEN_AFTER = 22;
-	private static final EntityDataAccessor<Boolean> OPEN = SynchedEntityData.defineId(ParachuteEntity.class, EntityDataSerializers.BOOLEAN);
+	/** Sinking under the full and under the folded canopy, blocks per second, and how many blocks above the ground it fills again. */
+	private static final double GENTLE = 5.5, FAST = 26, NEAR = 17;
+	private static final EntityDataAccessor<Boolean> OPEN = SynchedEntityData.defineId(ParachuteEntity.class, EntityDataSerializers.BOOLEAN), FOLDED = SynchedEntityData.defineId(ParachuteEntity.class, EntityDataSerializers.BOOLEAN);
 
 	private final InterpolationHandler interpolation = new InterpolationHandler(this, 3);
 	private final LevelTerrain terrain;
 	private Vec3 velocity = Vec3.ZERO;
-	/** How far the canopy has filled, 0..1, on the client. */
-	public float canopy, canopyOld;
+	/** The pilot has found out that he can fall faster. */
+	private boolean known;
+	/** On the client: how far the canopy has filled, 0..1, and the speed in blocks per second. */
+	public float canopy, canopyOld, speed;
 
 	public ParachuteEntity(EntityType<? extends ParachuteEntity> type, Level level) {
 		super(type, level);
@@ -55,18 +60,25 @@ public class ParachuteEntity extends Entity {
 		return entityData.get(OPEN);
 	}
 
+	private boolean folded() {
+		return entityData.get(FOLDED);
+	}
+
 	@Override
 	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		builder.define(OPEN, false);
+		builder.define(FOLDED, false);
 	}
 
 	@Override
 	public void tick() {
 		super.tick();
 		if (!(level() instanceof ServerLevel level)) {
+			Vec3 before = position();
 			interpolation.interpolate();
+			speed += ((float) position().distanceTo(before) * 20 - speed) * 0.25F;
 			canopyOld = canopy;
-			if (open()) canopy += (1 - canopy) * 0.16F;
+			if (open()) canopy += folded() ? (0.16F - canopy) * 0.3F : (1 - canopy) * 0.16F;
 			return;
 		}
 		Entity rider = getFirstPassenger();
@@ -76,12 +88,20 @@ public class ParachuteEntity extends Entity {
 		}
 		if (!open() && tickCount >= OPEN_AFTER) {
 			entityData.set(OPEN, true);
-			level.playSound(null, getX(), getY(), getZ(), SoundEvents.PHANTOM_FLAP, SoundSource.PLAYERS, 1.6F, 0.6F);
+			flap(level);
 		}
 		if (open()) {
-			double yaw = Math.toRadians(rider.getYRot());
-			Vec3 wanted = new Vec3(-Math.sin(yaw) * 5.5, -4.2, Math.cos(yaw) * 5.5);
-			velocity = velocity.add(wanted.subtract(velocity).scale(0.075));
+			boolean near = !LevelTerrain.loaded(level, getBlockX(), getBlockZ()) || terrain.surface(getX(), getY() + 1, getZ(), NEAR + 1) != FlightModel.Terrain.NONE, fold = !near && rider instanceof ServerPlayer pilot && pilot.getLastClientInput().shift();
+			if (fold != folded()) {
+				entityData.set(FOLDED, fold);
+				known = true;
+				if (!fold) flap(level);
+			}
+			if (!known && !near && (tickCount == OPEN_AFTER || tickCount % 90 == 0 && tickCount < 400) && rider instanceof ServerPlayer player) player.displayClientMessage(Component.translatable("b2.message.fall", Component.keybind("key.sneak")), true);
+			double yaw = Math.toRadians(rider.getYRot()), ahead = fold ? 3 : 6;
+			Vec3 wanted = new Vec3(-Math.sin(yaw) * ahead, fold ? -FAST : -GENTLE, Math.cos(yaw) * ahead);
+			// the folded canopy fills quickly, so that the ground is met gently in any case
+			velocity = velocity.add(wanted.subtract(velocity).scale(fold ? 0.1 : velocity.y < -GENTLE - 2 ? 0.17 : 0.075));
 			setYRot(rider.getYRot());
 		} else {
 			velocity = new Vec3(velocity.x * 0.985, velocity.y - 0.9, velocity.z * 0.985);
@@ -102,6 +122,10 @@ public class ParachuteEntity extends Entity {
 		}
 		setPos(next.x, next.y, next.z);
 		setDeltaMovement(velocity.scale(0.05));
+	}
+
+	private void flap(ServerLevel level) {
+		level.playSound(null, getX(), getY(), getZ(), SoundEvents.PHANTOM_FLAP, SoundSource.PLAYERS, 1.6F, 0.6F);
 	}
 
 	@Override

@@ -98,8 +98,8 @@ public final class Blasts {
 		}
 	}
 
-	/** The same for a small aircraft. */
-	public static void crashSmall(ServerLevel level, B2Entity aircraft, Entity attacker) {
+	/** The same for a small aircraft. @param kind whose pieces fly: 1 the BK-52, 2 the Su-57 */
+	public static void crashSmall(ServerLevel level, B2Entity aircraft, Entity attacker, int kind) {
 		RandomSource random = level.getRandom();
 		Vec3 speed = aircraft.velocity(), centre = aircraft.toWorld(0, 2.6, 2);
 		Net.blast(level, new BlastPayload(BlastPayload.CRASH, centre, 0.62F, speed));
@@ -114,7 +114,7 @@ public final class Blasts {
 		}
 		for (int i = 0; i < SMALL_PIECES; i++) {
 			double side = i == 1 ? -4 : i == 2 ? 4 : (random.nextDouble() - 0.5) * 6;
-			fling(level, PIECES + i, aircraft.toWorld(side, 3 + random.nextDouble(), i == 0 ? -6 : i == 3 ? 6 : (random.nextDouble() - 0.5) * 9), centre, speed);
+			fling(level, PIECES * kind + i, aircraft.toWorld(side, 3 + random.nextDouble(), i == 0 ? -6 : i == 3 ? 6 : (random.nextDouble() - 0.5) * 9), centre, speed);
 		}
 	}
 

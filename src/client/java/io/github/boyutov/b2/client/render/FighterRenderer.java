@@ -6,7 +6,7 @@ import com.mojang.math.Axis;
 import io.github.boyutov.b2.client.Compat;
 import io.github.boyutov.b2.client.Sight;
 import io.github.boyutov.b2.client.model.B2Model;
-import io.github.boyutov.b2.client.model.FighterModel;
+import io.github.boyutov.b2.client.model.JetModel;
 import io.github.boyutov.b2.entity.B2Entity;
 import io.github.boyutov.b2.entity.FighterEntity;
 import io.github.boyutov.b2.entity.JetEntity;
@@ -24,11 +24,11 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
-/** The fighter, flown by a player or by the enemy. */
+/** The fighters, flown by a player or by the enemy. */
 public final class FighterRenderer extends EntityRenderer<JetEntity, B2RenderState> {
 	private static final int[] LAMPS = {0xFF3030, 0x30FF60, 0xFFFFFF};
-	/** The bombs of the bomber, a size smaller. */
-	private static final float BOMB = 0.72F;
+	/** The bombs of the bomber, a size smaller, and what fits into a bay; rockets with short fins fit there too. */
+	private static final float BOMB = 0.72F, INNER_BOMB = 0.52F, FINS = 0.62F;
 
 	public FighterRenderer(EntityRendererProvider.Context context) {
 		super(context);
@@ -54,6 +54,7 @@ public final class FighterRenderer extends EntityRenderer<JetEntity, B2RenderSta
 		super.extractRenderState(e, s, partial);
 		Minecraft game = Minecraft.getInstance();
 		boolean aboard = game.player != null && game.player.getVehicle() == e;
+		s.model = JetModel.of(e);
 		s.attitude = e.attitude(partial);
 		s.gear = Mth.lerp(partial, e.gearOld, e.gear);
 		s.hatch = Mth.lerp(partial, e.hatchOld, e.hatch);
@@ -61,10 +62,19 @@ public final class FighterRenderer extends EntityRenderer<JetEntity, B2RenderSta
 		s.chute = Mth.lerp(partial, e.chuteOld, e.chute);
 		s.pitch = Mth.lerp(partial, e.pitchStickOld, e.pitchStick);
 		s.roll = Mth.lerp(partial, e.rollStickOld, e.rollStick);
+		s.yaw = Mth.lerp(partial, e.yawStickOld, e.yawStick);
+		s.bay = Mth.lerp(partial, e.bayOld, e.bay);
+		s.aft = Mth.lerp(partial, e.aftOld, e.aft);
+		s.flank = Mth.lerp(partial, e.flankOld, e.flank);
+		Vector3f flow = new Quaternionf(s.attitude).conjugate().transform(e.velocity().toVector3f());
+		s.alpha = flow.length() < 12 ? 0 : (float) Mth.atan2(-flow.y, Math.max(-flow.z, 0.01));
 		s.power = e.has(B2Entity.DYING) ? 0 : e.power();
 		s.stores = e.stores();
 		s.rockets = e.rockets();
 		s.enemy = e instanceof FighterEntity;
+		s.rails = e.rails();
+		s.pylons = e.pylons();
+		s.internal = e.internal();
 		s.manned = e.manned();
 		s.scorch = Mth.clamp((70 - e.hull()) / 70F, 0, 1);
 		s.hidden = aboard && Sight.active();
@@ -78,7 +88,7 @@ public final class FighterRenderer extends EntityRenderer<JetEntity, B2RenderSta
 	@Override
 	public void submit(B2RenderState s, PoseStack stack, SubmitNodeCollector out, CameraRenderState camera) {
 		if (s.shadow != null) out.order(B2Renderer.SHADOW).submitCustomGeometry(stack, RenderTypes.entityShadow(s.shadow.texture()), s.shadow::draw);
-		FighterModel model = FighterModel.get(Minecraft.getInstance().getResourceManager());
+		JetModel model = s.model;
 		B2Model shared = B2Model.get(Minecraft.getInstance().getResourceManager());
 		if (!model.ready() || s.hidden) return;
 		int light = s.lightCoords, tint = B2Model.grey(1 - 0.6F * s.scorch);
@@ -87,17 +97,17 @@ public final class FighterRenderer extends EntityRenderer<JetEntity, B2RenderSta
 		stack.mulPose(s.attitude);
 		stack.translate(0, -B2Entity.CG, 0);
 		if (s.distance > 190 && s.gear >= 1) {
-			out.submitCustomGeometry(stack, RenderTypes.entitySolid(FighterModel.TEXTURE), (pose, buffer) -> B2Model.part(pose, buffer, model.far, null, model.far.quads, tint, light));
+			out.submitCustomGeometry(stack, RenderTypes.entitySolid(model.texture), (pose, buffer) -> B2Model.part(pose, buffer, model.far, null, model.far.quads, tint, light));
 		} else {
-			out.submitCustomGeometry(stack, RenderTypes.entitySolid(FighterModel.TEXTURE), (pose, buffer) -> model.draw(pose, buffer, s, tint, light));
-			out.submitCustomGeometry(stack, RenderTypes.entitySolid(FighterModel.COCKPIT), (pose, buffer) -> model.drawCockpit(pose, buffer, s, light));
-			out.order(B2Renderer.GLOW).submitCustomGeometry(stack, RenderTypes.eyes(FighterModel.GLOW), (pose, buffer) -> model.drawGlow(pose, buffer, s));
+			out.submitCustomGeometry(stack, RenderTypes.entitySolid(model.texture), (pose, buffer) -> model.draw(pose, buffer, s, tint, light));
+			out.submitCustomGeometry(stack, RenderTypes.entitySolid(model.cockpitTexture), (pose, buffer) -> model.drawCockpit(pose, buffer, s, light));
+			out.order(B2Renderer.GLOW).submitCustomGeometry(stack, RenderTypes.eyes(model.glow), (pose, buffer) -> model.drawGlow(pose, buffer, s));
 			if (s.manned && s.distance < 90) {
-				out.order(B2Renderer.GLOW).submitCustomGeometry(stack, RenderTypes.eyes(FighterModel.COCKPIT_GLOW), (pose, buffer) -> model.drawCockpitGlow(pose, buffer, s));
-				out.order(B2Renderer.GLASS).submitCustomGeometry(stack, RenderTypes.entityTranslucent(FighterModel.COCKPIT), (pose, buffer) -> model.drawPane(pose, buffer, light));
+				out.order(B2Renderer.GLOW).submitCustomGeometry(stack, RenderTypes.eyes(model.cockpitGlow), (pose, buffer) -> model.drawCockpitGlow(pose, buffer, s));
+				out.order(B2Renderer.GLASS).submitCustomGeometry(stack, RenderTypes.entityTranslucent(model.cockpitTexture), (pose, buffer) -> model.drawPane(pose, buffer, light));
 			}
-			out.order(B2Renderer.GLASS).submitCustomGeometry(stack, RenderTypes.entityTranslucent(FighterModel.TEXTURE), (pose, buffer) -> {
-				if (!s.enemy) model.drawMarks(pose, buffer, tint, light);
+			out.order(B2Renderer.GLASS).submitCustomGeometry(stack, RenderTypes.entityTranslucent(model.texture), (pose, buffer) -> {
+				if (!s.enemy) model.drawMarks(pose, buffer, s, tint, light);
 				if (!s.inside) model.drawGlass(pose, buffer, s, light);
 			});
 			load(s, shared, stack, out, tint, light);
@@ -110,21 +120,24 @@ public final class FighterRenderer extends EntityRenderer<JetEntity, B2RenderSta
 	/** Rockets and bombs that are still there. */
 	private static void load(B2RenderState s, B2Model shared, PoseStack stack, SubmitNodeCollector out, int tint, int light) {
 		if (shared.rocket != null) {
-			for (int i = 1; i <= Math.min(s.rockets, JetEntity.RAILS.length * 2); i++) {
-				double[] at = JetEntity.RAILS[JetEntity.RAILS.length - 1 - (i - 1) / 2];
+			for (int i = 1; i <= Math.min(s.rockets, s.rails.length * 2); i++) {
+				double[] at = s.rails[s.rails.length - 1 - (i - 1) / 2];
+				if (s.internal && (i > 2 ? s.aft : s.flank) <= 0) continue;
 				stack.pushPose();
 				stack.translate((i & 1) == 1 ? -at[0] : at[0], at[1], at[2]);
+				if (s.internal) stack.scale(FINS, FINS, 1);
 				out.submitCustomGeometry(stack, RenderTypes.entityCutoutNoCull(B2Model.ROCKET), (pose, buffer) -> B2Model.part(pose, buffer, shared.rocket, null, shared.rocket.quads, tint, light));
 				stack.popPose();
 			}
 		}
-		if (shared.bomb == null || s.enemy) return;
-		for (int i = 0; i < JetEntity.RACKS.length; i++) {
+		if (shared.bomb == null || s.enemy || s.internal && s.bay <= 0) return;
+		float size = s.internal ? INNER_BOMB : BOMB;
+		for (int i = 0; i < s.pylons.length; i++) {
 			if ((s.stores >> i & 1) == 0) continue;
-			double[] at = JetEntity.RACKS[i];
+			double[] at = s.pylons[i];
 			stack.pushPose();
 			stack.translate(at[0], at[1], at[2]);
-			stack.scale(BOMB, BOMB, BOMB);
+			stack.scale(size, size, size);
 			out.submitCustomGeometry(stack, RenderTypes.entitySolid(B2Model.TEXTURE), (pose, buffer) -> B2Model.part(pose, buffer, shared.bomb, null, shared.bomb.quads, tint, light));
 			stack.popPose();
 		}
@@ -134,7 +147,7 @@ public final class FighterRenderer extends EntityRenderer<JetEntity, B2RenderSta
 	private static void chute(B2RenderState s, PoseStack stack, SubmitNodeCollector out, int light) {
 		float open = s.chute * s.chute * (3 - 2 * s.chute), wave = Mth.sin(s.ageInTicks * 0.21F) * 2.2F, nod = Mth.sin(s.ageInTicks * 0.16F + 1) * 1.6F;
 		stack.pushPose();
-		stack.translate(0, 2.66, 10.3);
+		stack.translate(s.model.tail.x, s.model.tail.y, s.model.tail.z);
 		stack.mulPose(Axis.YP.rotationDegrees(wave));
 		// the opening of the dome looks forward, a little below the line of the hull
 		stack.mulPose(Axis.XP.rotationDegrees(88 + nod));
@@ -148,28 +161,29 @@ public final class FighterRenderer extends EntityRenderer<JetEntity, B2RenderSta
 		float flame = Mth.clamp((s.power - 0.45F) / 0.5F, 0, 1), flicker = 0.92F + 0.08F * Mth.sin(s.ageInTicks * 2.7F);
 		out.order(B2Renderer.HALOS).submitCustomGeometry(stack, RenderTypes.eyes(B2Renderer.FLARE), (pose, buffer) -> {
 			float grow = 0.25F + s.distance * 0.006F;
-			for (int i = 0; i < 3; i++) B2Renderer.halo(pose, buffer, FighterModel.LIGHTS[i], facing, i == 2 ? grow * (0.7F + s.beacon) : grow, LAMPS[i], 0.8F);
+			for (int i = 0; i < 3; i++) B2Renderer.halo(pose, buffer, s.model.lights[i], facing, i == 2 ? grow * (0.7F + s.beacon) : grow, LAMPS[i], 0.8F);
 			if (flame <= 0) return;
 			for (int side = -1; side <= 1; side += 2) {
-				Vector3f nozzle = new Vector3f(FighterModel.NOZZLE).mul(side, 1, 1);
-				plume(pose, buffer, nozzle, facing, 7.5F * flame * flicker, 0.72F, 0xFF7A2C, 0.75F * flame);
-				plume(pose, buffer, nozzle, facing, 4.2F * flame * flicker, 0.42F, 0xFFE0B0, 0.9F * flame);
+				Vector3f nozzle = new Vector3f(), back = new Vector3f();
+				s.model.jet(side, s, nozzle, back);
+				plume(pose, buffer, nozzle, back, facing, 7.5F * flame * flicker, 0.72F, 0xFF7A2C, 0.75F * flame);
+				plume(pose, buffer, nozzle, back, facing, 4.2F * flame * flicker, 0.42F, 0xFFE0B0, 0.9F * flame);
 				B2Renderer.halo(pose, buffer, nozzle, facing, 1.1F + s.distance * 0.008F, 0xFF9A50, 0.75F * flame);
 				// bright knots where the pressure waves in the jet cross
-				if (s.distance < 120) for (int i = 1; i < 5; i++) B2Renderer.halo(pose, buffer, new Vector3f(nozzle).add(0, 0, i * 1.15F * flicker), facing, 0.42F - 0.07F * i, 0xFFE8C8, (0.62F - 0.1F * i) * flame);
+				if (s.distance < 120) for (int i = 1; i < 5; i++) B2Renderer.halo(pose, buffer, new Vector3f(back).mul(i * 1.15F * flicker).add(nozzle), facing, 0.42F - 0.07F * i, 0xFFE8C8, (0.62F - 0.1F * i) * flame);
 			}
 		});
 	}
 
-	/** A flame that points backwards: the round glow drawn out along the axis of the aircraft, turned to the camera. */
-	private static void plume(PoseStack.Pose pose, VertexConsumer out, Vector3f at, Quaternionf facing, float length, float width, int rgb, float alpha) {
-		Vector3f across = facing.transform(new Vector3f(0, 0, 1)).cross(new Vector3f(0, 0, 1));
+	/** A flame: the round glow drawn out along the jet, turned to the camera. */
+	private static void plume(PoseStack.Pose pose, VertexConsumer out, Vector3f at, Vector3f back, Quaternionf facing, float length, float width, int rgb, float alpha) {
+		Vector3f across = facing.transform(new Vector3f(0, 0, 1)).cross(back);
 		if (across.lengthSquared() < 1e-3F) return;
 		across.normalize(width);
 		int colour = Mth.clamp((int) (alpha * 255), 0, 255) << 24 | rgb;
 		for (int k = 0; k < 4; k++) {
 			float a = k == 0 || k == 3 ? -1 : 1, z = k < 2 ? -length * 0.3F : length;
-			out.addVertex(pose, at.x + across.x * a, at.y + across.y * a, at.z + z).setColor(colour).setUv((a + 1) / 2, k < 2 ? 0 : 1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xF000F0).setNormal(pose, 0, 1, 0);
+			out.addVertex(pose, at.x + across.x * a + back.x * z, at.y + across.y * a + back.y * z, at.z + across.z * a + back.z * z).setColor(colour).setUv((a + 1) / 2, k < 2 ? 0 : 1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xF000F0).setNormal(pose, 0, 1, 0);
 		}
 	}
 }

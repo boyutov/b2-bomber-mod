@@ -40,14 +40,17 @@ public final class RocketEntity extends Entity {
 	private boolean fast;
 	private B2Entity carrier;
 	private ServerPlayer owner;
+	/** Blocks per tick by which it is pushed out of a bay before it flies on its own. */
+	private Vec3 push = Vec3.ZERO;
 
 	public RocketEntity(EntityType<? extends RocketEntity> type, Level level) {
 		super(type, level);
 		this.noPhysics = true;
 	}
 
-	/** @param by the pilot, or null when the training opponent shoots */
-	public void launch(B2Entity from, ServerPlayer by, B2Entity prey, Vec3 at, Vec3 motion) {
+	/** @param by the pilot, or null when the training opponent shoots, @param push how it leaves a bay, blocks per tick */
+	public void launch(B2Entity from, ServerPlayer by, B2Entity prey, Vec3 at, Vec3 motion, Vec3 push) {
+		this.push = push;
 		carrier = from;
 		owner = by;
 		entityData.set(PREY, prey.getId());
@@ -89,6 +92,7 @@ public final class RocketEntity extends Entity {
 			burst(level);
 			return;
 		}
+		if (tickCount < 7) setPos(position().add(push));
 		steer(level);
 		speed = Math.min(fast ? FAST : SPEED, speed + 0.22);
 		List<B2Entity> near = level.getEntitiesOfClass(B2Entity.class, getBoundingBox().inflate(36), a -> (a != carrier || tickCount > 40) && !(carrier instanceof FighterEntity && a instanceof FighterEntity));

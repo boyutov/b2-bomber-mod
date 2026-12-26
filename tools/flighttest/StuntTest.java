@@ -19,7 +19,7 @@ public class StuntTest {
 		public boolean solid(double x, double y, double z) { return false; }
 	};
 	/** Nose, tail, wing tips and belly. */
-	static final double[][] CORNERS = {{0, 0, -10}, {0, 0, 11}, {26, 0, 8}, {-26, 0, 8}, {0, -2, 0}};
+	static final double[][] CORNERS = {{0, 0, -10}, {0, 0, 11}, {26, 0, 8}, {-26, 0, 8}, {0, -2, 0}}, SMALL = {{0, 0, -12}, {0, 0, 9}, {7, 0, 4}, {-7, 0, 4}, {0, -2, 0}};
 
 	/** Mouse (degrees per tick up and right), roll key, pull key, thrust. */
 	record Hand(double up, double right, double roll, boolean pull, double thrust) {
@@ -84,7 +84,7 @@ public class StuntTest {
 		double widest = 0;
 		for (int first = 1; first < 40; first++) {
 			for (int second = 12; second < 24; second += 4) {
-				FlightModel m = flying(frame == Airframe.FIGHTER ? 80 : 50, 200);
+				FlightModel m = flying(frame == Airframe.BOMBER ? 50 : 80, 200);
 				m.frame = frame;
 				Aerobatics wish = new Aerobatics();
 				FlightModel.Controls c = new FlightModel.Controls();
@@ -105,7 +105,56 @@ public class StuntTest {
 				if (first <= 4) widest = Math.max(widest, -least);
 			}
 		}
-		System.out.printf(Locale.ROOT, "%s: %d times the other roll key at once, %d times the wrong way, a short touch banks up to %.0f degrees%n", frame == Airframe.FIGHTER ? "fighter" : "bomber", tried, wrong, Math.toDegrees(widest));
+		System.out.printf(Locale.ROOT, "%s: %d times the other roll key at once, %d times the wrong way, a short touch banks up to %.0f degrees%n", name(frame), tried, wrong, Math.toDegrees(widest));
+	}
+
+	static String name(Airframe frame) {
+		return frame == Airframe.BOMBER ? "bomber" : frame == Airframe.FIGHTER ? "fighter" : "Su-57";
+	}
+
+	/** The cobra from every speed: how high it climbs, how slow it gets, how long it takes until the nose is back. */
+	static void cobras() {
+		Aerobatics.Ground ground = (x, z) -> 0;
+		for (double climb = -15; climb <= 25; climb += 20) {
+			for (double speed = 40; speed < 108; speed += 16) {
+				for (int held = 8; held <= 70; held += 31) {
+					FlightModel m = flying(speed, 200);
+					m.frame = Airframe.SUKHOI;
+					m.vy = speed * Math.sin(Math.toRadians(climb));
+					m.vz = speed * Math.cos(Math.toRadians(climb));
+					m.setAttitude(0, Math.toRadians(climb + 2), 0);
+					Aerobatics wish = new Aerobatics();
+					FlightModel.Controls c = new FlightModel.Controls();
+					c.gearDown = false;
+					wish.byHand(m, m.path(), SKY);
+					for (int t = 0; t < 6; t++) {
+						c.throttle = 0.6;
+						wish.tick(m, c, 0, false);
+						m.tick(c, AIR);
+					}
+					if (!Aerobatics.mayRear(m, ground)) {
+						System.out.printf(Locale.ROOT, "cobra from %2.0f m/s, %+3.0f deg: not possible%n", speed, climb);
+						break;
+					}
+					wish.rear();
+					double most = 0, slowest = speed, wing = 0, before = m.y, away = 0;
+					double[] way = m.path();
+					int t = 0;
+					for (; t < 200 && (t < held || wish.rearing()); t++) {
+						c.throttle = 1;
+						c.brake = t < held;
+						wish.tick(m, c, 0, false);
+						m.tick(c, AIR);
+						most = Math.max(most, m.alpha);
+						slowest = Math.min(slowest, m.airspeed);
+						wing = Math.max(wing, Math.abs(m.axis(0)[1]));
+						away = Math.max(away, Math.acos(Math.min(1, m.path()[0] * way[0] + m.path()[1] * way[1] + m.path()[2] * way[2])));
+					}
+					System.out.printf(Locale.ROOT, "cobra from %2.0f m/s, %+3.0f deg, key for %3.1f s: nose up to %3.0f deg from the path, down to %2.0f m/s, over after %3.1f s, height %+4.0f, path turns by %2.0f deg, wings %2.0f deg%n", speed, climb, held / 20.0,
+							Math.toDegrees(most), slowest, t / 20.0, m.y - before, Math.toDegrees(away), Math.toDegrees(Math.asin(wing)));
+				}
+			}
+		}
 	}
 
 	static double bank(FlightModel m) {
@@ -149,12 +198,14 @@ public class StuntTest {
 	}
 
 	/** Twenty seconds each; the aircraft has to keep itself out of the ground. */
-	static void wild(double hills, int flights) {
+	static void wild(Airframe frame, double hills, int flights) {
 		Aerobatics.Ground ground = (x, z) -> 64 + hills * (Math.sin(x / 61) * Math.cos(z / 47) + 0.5 * Math.sin(x / 23 + z / 31));
 		Random r = new Random(5);
-		int crashes = 0, saves = 0;
+		int crashes = 0, saves = 0, cobras = 0;
+		boolean small = frame != Airframe.BOMBER;
 		for (int i = 0; i < flights; i++) {
-			FlightModel m = flying(35 + r.nextDouble() * 25, 94 + hills * 1.5 + r.nextDouble() * 160);
+			FlightModel m = flying((35 + r.nextDouble() * 25) * (small ? 1.5 : 1), 94 + hills * 1.5 + r.nextDouble() * 160);
+			m.frame = frame;
 			m.x = r.nextDouble() * 1000;
 			m.z = r.nextDouble() * 1000;
 			Aerobatics wish = new Aerobatics();
@@ -166,14 +217,18 @@ public class StuntTest {
 				if (t % 20 == 0) h = new Hand((r.nextDouble() - 0.5) * 9, (r.nextDouble() - 0.5) * 9, r.nextInt(3) - 1, r.nextInt(4) == 0, r.nextDouble());
 				if (!wish.active()) wish.byHand(m, m.path(), SKY);
 				wish.look(Math.toRadians(h.up), Math.toRadians(h.right));
+				c.brake = small && h.thrust < 0.5;
+				if (c.brake && h.pull && !wish.rearing() && Aerobatics.mayRear(m, ground)) {
+					wish.rear();
+					cobras++;
+				}
 				if (wish.guard(m, ground)) saves++;
 				c.throttle = h.thrust;
-				c.brake = false;
 				wish.tick(m, c, h.roll, h.pull);
 				m.tick(c, AIR);
 				double[] wing = m.axis(0), roof = m.axis(1), nose = m.axis(2);
 				double room = 1e9;
-				for (double[] p : CORNERS) {
+				for (double[] p : small ? SMALL : CORNERS) {
 					double x = m.x + wing[0] * p[0] + roof[0] * p[1] - nose[0] * p[2], y = m.y + wing[1] * p[0] + roof[1] * p[1] - nose[1] * p[2], z = m.z + wing[2] * p[0] + roof[2] * p[1] - nose[2] * p[2];
 					room = Math.min(room, y - ground.height(x, z));
 				}
@@ -183,7 +238,7 @@ public class StuntTest {
 				}
 			}
 		}
-		System.out.printf("hills of %2.0f m: %d wild flights, taken over %d times, touched the ground %d times%n", hills * 1.5, flights, saves, crashes);
+		System.out.printf("hills of %2.0f m: %d wild flights, taken over %d times, touched the ground %d times%s%n", hills * 1.5, flights, saves, crashes, small ? ", " + name(frame) + (cobras > 0 ? ", cobras " + cobras : "") : "");
 	}
 
 	public static void main(String[] args) {
@@ -201,6 +256,10 @@ public class StuntTest {
 		otherWay(Airframe.BOMBER);
 		otherWay(Airframe.FIGHTER);
 		System.out.println("== close to the ground");
-		for (double hills : new double[] {0, 14, 30}) wild(hills, 500);
+		for (double hills : new double[] {0, 14, 30}) wild(Airframe.BOMBER, hills, 500);
+		for (Airframe frame : new Airframe[] {Airframe.FIGHTER, Airframe.SUKHOI}) for (double hills : new double[] {0, 14, 30}) wild(frame, hills, 500);
+		System.out.println("== the nose across the path");
+		otherWay(Airframe.SUKHOI);
+		cobras();
 	}
 }

@@ -13,19 +13,17 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The fighter: small, fast and nimble, for one pilot, with a cannon, six rockets and four bombs. Everybody notices it, but it can defend itself.
- * {@link FighterEntity} is the same aircraft in the hands of the enemy.
+ * The fighter BK-52: small, fast and nimble, for one pilot, with a cannon, six rockets and four bombs. Everybody notices it, but it can defend itself.
+ * {@link FighterEntity} is the same aircraft in the hands of the enemy, {@link SukhoiEntity} another one that flies with the same controls.
  */
 public class JetEntity extends B2Entity {
 	private static final double[][] BOXES = {
 			{-1.9, 1.7, -4.2, 1.9, 3.7, 9.8}, {-1, 1.9, -11, 1, 4.5, -4.2}, {1.9, 2.4, -2, 7.4, 3.2, 7.2}, {-7.4, 2.4, -2, -1.9, 3.2, 7.2}, {1.2, 3, 3.6, 3, 5.7, 8.6}, {-3, 3, 3.6, -1.2, 5.7, 8.6}
 	};
-	/** Where rockets hang on the right side, those that go first at the beginning; the left side is a mirror image. */
-	public static final double[][] RAILS = {{7.44, 2.64, 4.4}, {4.95, 2.24, 3.7}, {3.35, 2.21, 2.9}};
-	/** Where bombs hang: two in a row under the middle, one under each engine. */
-	public static final double[][] RACKS = {{0, 1.62, -2.3}, {0, 1.62, 1.5}, {1.42, 1.42, -1.5}, {-1.42, 1.42, -1.5}};
-	/** Mouth of the cannon, beside the cockpit. */
-	public static final double[] MUZZLE = {0.98, 3.0, -5.6};
+	private static final double[][] RAILS = {{7.44, 2.64, 4.4}, {4.95, 2.24, 3.7}, {3.35, 2.21, 2.9}};
+	/** Two in a row under the middle, one under each engine. */
+	private static final double[][] RACKS = {{0, 1.62, -2.3}, {0, 1.62, 1.5}, {1.42, 1.42, -1.5}, {-1.42, 1.42, -1.5}};
+	private static final double[] MUZZLE = {0.98, 3.0, -5.6}, TIP = {7.4, 2.66, 6.2}, NOZZLE = {0.82, 2.65, 9.7};
 	private static final double[] WATCH = {17, 4.1, 22};
 
 	public JetEntity(EntityType<? extends JetEntity> type, Level level) {
@@ -36,6 +34,31 @@ public class JetEntity extends B2Entity {
 	@Override
 	protected double[][] boxes() {
 		return BOXES;
+	}
+
+	/** Where rockets hang on the right side, those that go first at the beginning; the left side is a mirror image. */
+	public double[][] rails() {
+		return RAILS;
+	}
+
+	/** Where bombs hang. */
+	public double[][] pylons() {
+		return RACKS;
+	}
+
+	/** Mouth of the cannon. */
+	public double[] mouth() {
+		return MUZZLE;
+	}
+
+	/** Rear end of the right wing tip. */
+	public double[] tip() {
+		return TIP;
+	}
+
+	/** End of the right engine. */
+	public double[] nozzle() {
+		return NOZZLE;
 	}
 
 	@Override
@@ -62,7 +85,7 @@ public class JetEntity extends B2Entity {
 
 	@Override
 	public int maxRockets() {
-		return RAILS.length * 2;
+		return rails().length * 2;
 	}
 
 	@Override
@@ -87,19 +110,21 @@ public class JetEntity extends B2Entity {
 
 	@Override
 	protected Vec3 rack(int bit) {
-		double[] r = RACKS[bit % RACKS.length];
+		double[] r = pylons()[bit % pylons().length];
 		return new Vec3(r[0], r[1] - 0.3, r[2]);
 	}
 
 	@Override
 	protected Vec3 rail(int left) {
-		double[] r = RAILS[RAILS.length - 1 - Math.clamp((left - 1) / 2, 0, RAILS.length - 1)];
+		double[][] all = rails();
+		double[] r = all[all.length - 1 - Math.clamp((left - 1) / 2, 0, all.length - 1)];
 		return new Vec3((left & 1) == 1 ? -r[0] : r[0], r[1], r[2]);
 	}
 
 	@Override
 	public Vec3 muzzle(float partial) {
-		return toWorld(MUZZLE[0], MUZZLE[1], MUZZLE[2], partial);
+		double[] m = mouth();
+		return toWorld(m[0], m[1], m[2], partial);
 	}
 
 	@Override
@@ -114,7 +139,7 @@ public class JetEntity extends B2Entity {
 
 	@Override
 	protected void wreck(ServerLevel level, Entity attacker) {
-		Blasts.crashSmall(level, this, attacker);
+		Blasts.crashSmall(level, this, attacker, 1);
 	}
 
 	@Override

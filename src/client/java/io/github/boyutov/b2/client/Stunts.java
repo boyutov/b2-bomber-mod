@@ -33,6 +33,10 @@ public final class Stunts {
 	private static int asked, told;
 	/** The aircraft had to save itself: the roll keys work again when they have been let go. */
 	private static boolean blocked;
+	/** How far the mouse has raised the nose within the last moments, degrees, and where the pilot looked a tick ago. */
+	private static float raised, pitchBefore;
+	/** The brake key has done its work for this time; and so has the key that raises the nose, which would only stall the slow aircraft after the cobra. */
+	private static boolean braked, spent;
 
 	/** How much of the picture is taken with the camera of this class, 0..1. */
 	private static float share, shareOld;
@@ -52,7 +56,7 @@ public final class Stunts {
 	/** What was flown: angles that have come together, ticks in one position, and the name for the display. */
 	private static double rolled, circled, steepest, deepest;
 	private static int rolls, still, straight;
-	private static final int[] kept = new int[4];
+	private static final int[] kept = new int[5];
 	private static double[] pathBefore;
 	private static Component feat;
 	private static int featAge = 1000, leaning;
@@ -76,6 +80,11 @@ public final class Stunts {
 	/** Levelling out, by wish or because the ground came near. */
 	public static boolean levelling() {
 		return WISH.mode == Mode.LEVELLING;
+	}
+
+	/** The nose stands across the path on purpose. */
+	static boolean rearing() {
+		return WISH.rearing();
 	}
 
 	/** The mouse moves the aim, so it is worth a mark on the display. */
@@ -103,7 +112,8 @@ public final class Stunts {
 		share = shareOld = 0;
 		featAge = 1000;
 		leaning = 0;
-		blocked = false;
+		blocked = braked = spent = false;
+		raised = 0;
 	}
 
 	// ---- beginning and end ---------------------------------------------------------------------------------------------------
@@ -115,9 +125,21 @@ public final class Stunts {
 	 * @param roll  the roll keys, -1 left to 1 right
 	 * @param pull  the key that raises the nose
 	 * @param look  the pilot only looks around
+	 * @param brake the brake key: together with a nose that goes up it makes a brake of the whole aircraft, if the nozzles can turn
 	 * @return whether the aircraft flies without limits now
 	 */
-	static boolean begin(B2Entity a, LocalPlayer player, boolean clean, double roll, boolean pull, boolean look) {
+	static boolean begin(B2Entity a, LocalPlayer player, boolean clean, double roll, boolean pull, boolean look, boolean brake) {
+		raised = raised * 0.75F + (active() || look ? 0 : pitchBefore - player.getXRot());
+		pitchBefore = player.getXRot();
+		if (!brake) braked = false;
+		if (!pull) spent = false;
+		if (brake && !braked && clean && (!active() || byHand()) && (pull || raised > 16) && Aerobatics.mayRear(a.flight, a.terrain)) {
+			if (!active()) start(a, player, true);
+			WISH.rear();
+			braked = spent = true;
+			return true;
+		}
+		pull &= !spent;
 		if (roll == 0) blocked = false;
 		boolean pressed = roll != 0 && roll != rollBefore;
 		rollBefore = roll;
@@ -181,7 +203,7 @@ public final class Stunts {
 			Voice.say("recover", 30, null);
 			blocked = true;
 		}
-		WISH.tick(a.flight, c, roll, pull);
+		WISH.tick(a.flight, c, roll, pull && !spent);
 		// over before the camera was here at all: the pilot must not look at the ground again
 		if (!active() && share < 1) giveBack(Minecraft.getInstance().player);
 	}
@@ -243,6 +265,7 @@ public final class Stunts {
 			return true;
 		}
 		if (!steering()) return true;
+		raised += up;
 		// the picture follows the hand at once, the aircraft later
 		Vector3f before = vector(WISH.aim);
 		WISH.look(Math.toRadians(up), Math.toRadians(right));
@@ -318,6 +341,7 @@ public final class Stunts {
 		}
 		pathBefore = path;
 		boolean level = Math.abs(path[1]) < 0.35;
+		keep(4, WISH.rearing() && f.alpha > 1.1, 3, "cobra");
 		keep(0, path[1] > 0.95, 20, "climb");
 		keep(1, path[1] < -0.94 && circled < 1.8, 14, "dive");
 		keep(2, level && roof[1] < -0.9, 30, "inverted");

@@ -42,14 +42,21 @@ final class Signals {
 			reset();
 			return;
 		}
+		if (Stunts.rearing()) {
+			// the cobra swings the nose as well, and what follows is only the way out of it
+			reset();
+			pause = 60;
+			return;
+		}
 		double[] ahead = {path[0], 0, path[2]};
 		if (swings == 0 && nods == 0) course = ahead;
 		else if (Vectors.angle(course, ahead) > 0.42) swings = nods = 0;
 
 		double bank = f.roll();
 		int now = bank > BANK ? 1 : bank < -BANK ? -1 : 0;
-		if (++sideAge > TIME) side = swings = 0;
-		if (now != 0) {
+		// a roll goes from one side to the other as well, but over the back
+		if (++sideAge > TIME || Math.abs(bank) > 1.8) side = swings = 0;
+		if (now != 0 && Math.abs(bank) <= 1.8) {
 			if (now != side) {
 				if (side != 0) swings++;
 				side = now;
