@@ -9,15 +9,20 @@ import io.github.boyutov.b2.client.fx.Puff;
 import io.github.boyutov.b2.client.fx.PuffGroup;
 import io.github.boyutov.b2.client.fx.Trails;
 import io.github.boyutov.b2.client.hud.Hud;
+import io.github.boyutov.b2.client.hud.OrderScreen;
 import io.github.boyutov.b2.client.model.B2Model;
+import io.github.boyutov.b2.client.model.FighterModel;
 import io.github.boyutov.b2.client.render.B2Renderer;
 import io.github.boyutov.b2.client.render.BombRenderer;
 import io.github.boyutov.b2.client.render.DebrisRenderer;
+import io.github.boyutov.b2.client.render.FighterRenderer;
 import io.github.boyutov.b2.client.render.ParachuteRenderer;
 import io.github.boyutov.b2.client.render.RocketRenderer;
 import io.github.boyutov.b2.entity.B2Entity;
+import io.github.boyutov.b2.item.OrderItem;
 import io.github.boyutov.b2.net.ActionPayload;
 import io.github.boyutov.b2.net.BlastPayload;
+import io.github.boyutov.b2.net.MissionPayload;
 import io.github.boyutov.b2.net.RadarPayload;
 import io.github.boyutov.b2.net.VoicePayload;
 import java.util.List;
@@ -47,6 +52,7 @@ public final class B2Client implements ClientModInitializer {
 		B2Entity.localPilot = PilotController::fly;
 
 		EntityRenderers.register(B2Registry.AIRCRAFT, B2Renderer::new);
+		EntityRenderers.register(B2Registry.FIGHTER, FighterRenderer::new);
 		EntityRenderers.register(B2Registry.BOMB, BombRenderer::new);
 		EntityRenderers.register(B2Registry.DEBRIS, DebrisRenderer::new);
 		EntityRenderers.register(B2Registry.PARACHUTE, ParachuteRenderer::new);
@@ -68,6 +74,8 @@ public final class B2Client implements ClientModInitializer {
 			if (context.client().level != null) Effects.blast(context.client().level, payload);
 		});
 		ClientPlayNetworking.registerGlobalReceiver(RadarPayload.TYPE, (payload, context) -> Sight.receive(payload));
+		ClientPlayNetworking.registerGlobalReceiver(MissionPayload.TYPE, (payload, context) -> Briefing.receive(payload));
+		OrderItem.reader = () -> Minecraft.getInstance().setScreen(new OrderScreen());
 		ClientPlayNetworking.registerGlobalReceiver(VoicePayload.TYPE, (payload, context) -> Voice.say(payload.line(), 24, payload.count()));
 
 		ClientTickEvents.START_CLIENT_TICK.register(B2Client::climbAboard);
@@ -77,6 +85,7 @@ public final class B2Client implements ClientModInitializer {
 			Audio.tick(game.level);
 			Voice.tick();
 			Hud.tick();
+			Briefing.tick(game);
 			if (Hud.aircraft() == null) Threats.clear();
 			else Threats.tick(game.level, game.player, Hud.aircraft());
 			if (Hud.aircraft() == null) {
@@ -90,6 +99,8 @@ public final class B2Client implements ClientModInitializer {
 		ClientPlayConnectionEvents.JOIN.register((handler, sender, game) -> game.execute(() -> {
 			B2Model.forget();
 			B2Model.get(game.getResourceManager());
+			FighterModel.forget();
+			FighterModel.get(game.getResourceManager());
 			Puff.load();
 		}));
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, game) -> game.execute(() -> {
@@ -98,6 +109,7 @@ public final class B2Client implements ClientModInitializer {
 			Voice.clear();
 			Sight.reset();
 			PilotController.reset();
+			Briefing.clear();
 		}));
 		// the attack button drops bombs, so it must not hit anything
 		ClientPreAttackCallback.EVENT.register((game, player, clicks) -> player.getVehicle() instanceof B2Entity);

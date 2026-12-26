@@ -6,6 +6,7 @@ import io.github.boyutov.b2.entity.B2Entity;
 import io.github.boyutov.b2.entity.BombEntity;
 import io.github.boyutov.b2.flight.LevelTerrain;
 import io.github.boyutov.b2.net.ActionPayload;
+import io.github.boyutov.b2.net.MissionPayload;
 import io.github.boyutov.b2.net.RadarPayload;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -67,7 +68,7 @@ public final class Sight {
 	}
 
 	private static boolean threat() {
-		for (RadarPayload.Contact c : contacts) if (c.kind() == RadarPayload.HOSTILE || c.kind() == RadarPayload.AIRCRAFT) return true;
+		for (RadarPayload.Contact c : contacts) if (c.kind() == RadarPayload.HOSTILE || c.flies()) return true;
 		return false;
 	}
 
@@ -141,7 +142,7 @@ public final class Sight {
 
 	public static boolean lockedAircraft() {
 		if (lockedId < 0) return false;
-		for (RadarPayload.Contact c : contacts) if (c.id() == lockedId) return c.kind() == RadarPayload.AIRCRAFT;
+		for (RadarPayload.Contact c : contacts) if (c.id() == lockedId) return c.flies();
 		ClientLevel level = Minecraft.getInstance().level;
 		return level != null && level.getEntity(lockedId) instanceof B2Entity;
 	}
@@ -171,6 +172,27 @@ public final class Sight {
 		return e == null ? new Vec3(c.x(), c.y() + 1, c.z()) : e.getPosition(partial).add(0, e.getBbHeight() * 0.5, 0);
 	}
 
+	/** The place of a destroyed building is no target any more. */
+	static void forget(Vec3 point) {
+		if (lockedPoint != null && lockedId < 0 && lockedPoint.distanceToSqr(point) < 9) unlock();
+	}
+
+	/** Buildings of the enemy base, one after the other, those ahead first. */
+	private static boolean lockBuilding(B2Entity aircraft) {
+		List<Vec3> list = new ArrayList<>();
+		Vec3 at = aircraft.position(), way = aircraft.velocity().normalize();
+		for (MissionPayload.Target t : Briefing.targets()) if (Briefing.middle(t).distanceTo(at) < 900) list.add(Briefing.middle(t));
+		if (list.isEmpty()) return false;
+		list.sort(Comparator.comparingDouble(p -> {
+			Vec3 to = p.subtract(at);
+			return to.length() * (to.normalize().dot(way) > 0.2 ? 1 : 4);
+		}));
+		int next = 0;
+		if (lockedId < 0 && lockedPoint != null) for (int i = 0; i < list.size(); i++) if (list.get(i).distanceToSqr(lockedPoint) < 1) next = (i + 1) % list.size();
+		lock(-1, list.get(next));
+		return true;
+	}
+
 	/** The lock key: whatever is under the cross in the sight, otherwise the next radar contact. */
 	public static void lockNext(LocalPlayer player, B2Entity aircraft) {
 		if (mode > 0) {
@@ -183,6 +205,15 @@ public final class Sight {
 				if (along > 0 && s < score) {
 					score = s;
 					best = c.id();
+					at = middle;
+				}
+			}
+			for (MissionPayload.Target t : Briefing.targets()) {
+				Vec3 middle = Briefing.middle(t), to = middle.subtract(from);
+				double along = to.dot(direction), off = to.subtract(direction.scale(along)).length(), s = off / (7 + along * 0.02);
+				if (along > 0 && s < score) {
+					score = s;
+					best = -1;
 					at = middle;
 				}
 			}
@@ -199,11 +230,13 @@ public final class Sight {
 			}
 			return;
 		}
+		// with the doors open the pilot means the ground, otherwise the sky comes first
+		if ((aircraft.has(B2Entity.BAY) || contacts.stream().noneMatch(RadarPayload.Contact::flies)) && lockBuilding(aircraft)) return;
 		List<RadarPayload.Contact> list = new ArrayList<>(contacts);
 		list.removeIf(c -> c.kind() == RadarPayload.NEUTRAL);
 		if (list.isEmpty()) list = new ArrayList<>(contacts);
 		// other aircraft come first
-		list.sort(Comparator.comparingDouble(c -> aircraft.distanceToSqr(c.x(), c.y(), c.z()) + (c.kind() == RadarPayload.AIRCRAFT ? 0 : 1e7)));
+		list.sort(Comparator.comparingDouble(c -> aircraft.distanceToSqr(c.x(), c.y(), c.z()) + (c.kind() == RadarPayload.FIGHTER ? 0 : c.kind() == RadarPayload.AIRCRAFT ? 1e6 : 1e7)));
 		if (list.isEmpty()) {
 			unlock();
 			return;
@@ -262,6 +295,9 @@ public final class Sight {
 	}
 
 	public static ActionPayload drop() {
+		// a bomb cannot follow an aircraft in the air
+		boolean flying = Minecraft.getInstance().level.getEntity(lockedId) instanceof B2Entity other && !other.has(B2Entity.GROUND);
+		if (flying) return new ActionPayload(ActionPayload.DROP, 0, 0, 0, 0);
 		if (lockedId >= 0) return new ActionPayload(ActionPayload.DROP_AT_ENTITY, lockedId, 0, 0, 0);
 		if (lockedPoint != null) return new ActionPayload(ActionPayload.DROP_AT_POINT, 0, lockedPoint.x, lockedPoint.y, lockedPoint.z);
 		return new ActionPayload(ActionPayload.DROP, 0, 0, 0, 0);

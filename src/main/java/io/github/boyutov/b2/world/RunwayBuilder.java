@@ -32,7 +32,7 @@ public final class RunwayBuilder {
 	private static final int CLEAR = 30;
 	private static final int MAX_UNEVEN = 5;
 	private static final int MAX_SIDE_CUT = 9;
-	private static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS;
+	static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS;
 
 	/** 3 x 5 digits, rows from the top. */
 	private static final int[] DIGITS = {0b111_101_101_101_111, 0b010_110_010_010_111, 0b111_001_111_100_111, 0b111_001_111_001_111, 0b101_101_111_001_001,
@@ -123,13 +123,13 @@ public final class RunwayBuilder {
 	}
 
 	/** Height of the topmost block of real ground, below trees and plants. */
-	private static int ground(ServerLevel level, int x, int z) {
+	static int ground(ServerLevel level, int x, int z) {
 		BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1, z);
 		while (p.getY() > level.getMinY() && !isGround(level.getBlockState(p))) p.move(Direction.DOWN);
 		return p.getY();
 	}
 
-	private static boolean isGround(BlockState state) {
+	static boolean isGround(BlockState state) {
 		return !state.isAir() && state.getFluidState().isEmpty() && !LevelTerrain.yields(state) && !state.is(BlockTags.LOGS);
 	}
 

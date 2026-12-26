@@ -46,6 +46,17 @@ LINES = {
  'no_decoys': (1, 'Ловушек больше нет.', 'No flares left.'),
  'rearmed': (0, 'Ракеты и ловушки на борту.', 'Missiles and flares loaded.'),
  'recover': (2, 'Земля! Вывожу!', 'Terrain! Recovering!'),
+ 'order': (0, 'Приказ принят.', 'Orders received.'),
+ 'target_marked': (0, 'Цель отмечена на радаре.', 'Target marked on the radar.'),
+ 'target_near': (0, 'Подходим к цели.', 'Approaching the target.'),
+ 'spotted': (2, 'Нас обнаружили! Истребители!', 'We are spotted! Fighters incoming!'),
+ 'flak': (1, 'Зенитный огонь!', 'Anti-aircraft fire!'),
+ 'target_down': (0, 'Объект уничтожен.', 'Target destroyed.'),
+ 'all_down': (1, 'Все цели уничтожены! Уходим!', 'All targets destroyed! Get out of here!'),
+ 'clear': (0, 'Истребители отстали.', 'The fighters broke off.'),
+ 'clear_home': (0, 'Чисто. Возвращаемся домой.', 'All clear. Returning home.'),
+ 'mission_done': (0, 'Задание выполнено. Отличная работа!', 'Mission accomplished. Great work!'),
+ 'mission_failed': (1, 'Задание провалено.', 'Mission failed.'),
 }
 if len(sys.argv) > 3: LINES = {k: LINES[k] for k in sys.argv[3:]}
 os.makedirs(OUT, exist_ok=True)

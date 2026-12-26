@@ -78,9 +78,11 @@ public final class LoopSound extends AbstractTickableSoundInstance {
 			return;
 		}
 		float p = aircraft.power();
+		// smaller engines sing higher
+		float key = aircraft.size() < 0.5 ? 1.24F : 1;
 		float base = switch (kind) {
-			case NEAR -> 0.62F + 0.5F * p;
-			case FAR -> 0.75F + 0.35F * p;
+			case NEAR -> (0.62F + 0.5F * p) * key;
+			case FAR -> (0.75F + 0.35F * p) * key;
 			case CABIN -> 0.8F + 0.3F * p;
 			case WIND -> 0.75F + (float) aircraft.velocity().length() / 110;
 			case FIRE -> 1;

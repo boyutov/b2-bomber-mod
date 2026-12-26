@@ -79,7 +79,7 @@ public final class B2Renderer extends EntityRenderer<B2Entity, B2RenderState> {
 
 	@Override
 	public void submit(B2RenderState s, PoseStack stack, SubmitNodeCollector out, CameraRenderState camera) {
-		if (s.shadow != null) out.order(SHADOW).submitCustomGeometry(stack, RenderTypes.entityShadow(GroundShadow.TEXTURE), s.shadow::draw);
+		if (s.shadow != null) out.order(SHADOW).submitCustomGeometry(stack, RenderTypes.entityShadow(s.shadow.texture()), s.shadow::draw);
 		if (s.hidden) return;
 		B2Model model = B2Model.get(Minecraft.getInstance().getResourceManager());
 		if (model.near == null) return;
@@ -91,7 +91,7 @@ public final class B2Renderer extends EntityRenderer<B2Entity, B2RenderState> {
 		boolean clean = s.gear >= 1 && s.bay <= 0;
 		if (clean && s.distance > 150 || s.distance > 420) {
 			var part = s.distance > 330 ? model.far : model.near;
-			out.submitCustomGeometry(stack, RenderTypes.entitySolid(B2Model.TEXTURE), (pose, buffer) -> model.part(pose, buffer, part, null, part.quads, tint, light));
+			out.submitCustomGeometry(stack, RenderTypes.entitySolid(B2Model.TEXTURE), (pose, buffer) -> B2Model.part(pose, buffer, part, null, part.quads, tint, light));
 		} else {
 			Matrix4f[] poses = model.pose(s);
 			out.submitCustomGeometry(stack, RenderTypes.entitySolid(B2Model.TEXTURE), (pose, buffer) -> model.draw(pose, buffer, poses, tint, light));

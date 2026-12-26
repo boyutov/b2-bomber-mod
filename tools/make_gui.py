@@ -33,7 +33,11 @@ def bank(c): c.move_to(0, -10); c.line_to(9, 7); c.line_to(-9, 7); c.close_path(
 def nose(c): c.move_to(-26, 0); c.line_to(-11, 0); c.line_to(0, 11); c.line_to(11, 0); c.line_to(26, 0); c.stroke()
 def eject(c): c.move_to(0, -22); c.line_to(18, 6); c.line_to(-18, 6); c.close_path(); c.stroke(); c.move_to(-18, 18); c.line_to(18, 18); c.stroke()
 def cross(c): [(c.move_to(*a), c.line_to(*b), c.stroke()) for a, b in (((-26, 0), (-8, 0)), ((8, 0), (26, 0)), ((0, -26), (0, -8)), ((0, 8), (0, 26)))]
-for k, f in enumerate((fpm, aim, box, diamond, pip, plane, tri, dot, sq, rwy, arrow, bank, nose, eject, cross)): cell(k % 8, k // 8, f)
+def star(c, full=True):
+    p = [((24 if k % 2 == 0 else 10) * math.sin(k * math.pi / 5), -(24 if k % 2 == 0 else 10) * math.cos(k * math.pi / 5) + 2) for k in range(10)]; c.move_to(*p[0]); [c.line_to(*q) for q in p[1:]]; c.close_path(); c.stroke_preserve(); c.fill() if full else c.new_path()
+def check(c): c.move_to(-19, 2); c.line_to(-6, 16); c.line_to(20, -15); c.stroke()
+def home(c): c.move_to(-23, 1); c.line_to(0, -21); c.line_to(23, 1); c.stroke(); c.move_to(-15, 1); c.line_to(-15, 20); c.line_to(15, 20); c.line_to(15, 1); c.stroke()
+for k, f in enumerate((fpm, aim, box, diamond, pip, plane, tri, dot, sq, rwy, arrow, bank, nose, eject, cross, star, lambda c: star(c, False), check, home)): cell(k % 8, k // 8, f, 7 if f in (check, home) else 4.6)
 save(s, G + 'symbols.png')
 
 # radar face: dark glass, range rings, bearing ticks, bezel; the map and the blips are drawn in between by the mod
@@ -68,5 +72,13 @@ for sx in (-1, 1):
     c.move_to(128 + sx * 54, 250); c.line_to(128 + sx * 12, 8); c.set_source_rgb(.95, .95, .92); c.set_line_width(5); c.stroke()
     for k in range(6): t = k / 5.4; x = 128 + sx * (66 - 46 * t); y = 240 - 226 * t; c.arc(x, y, 8.5 * (1 - t * .62), 0, 7); c.set_source_rgb(1, .80, .25) if k else c.set_source_rgb(.35, 1, .45); c.fill()
 buf = I + 'runway.png'; save(s, buf, False); item(Image.open(buf), 'runway_kit'); os.remove(buf)
+# the order: a sheet with lines, a small aircraft and a red stamp
+s, c = surf(256, 256); c.translate(128, 128); c.rotate(-.14); c.translate(-128, -128); q = [(52, 18), (176, 18), (208, 50), (208, 240), (52, 240)]; c.move_to(*q[0]); [c.line_to(*p) for p in q[1:]]; c.close_path()
+gr = C.LinearGradient(52, 18, 208, 240); gr.add_color_stop_rgb(0, .98, .95, .86); gr.add_color_stop_rgb(1, .87, .81, .67); c.set_source(gr); c.fill(); c.move_to(176, 18); c.line_to(176, 50); c.line_to(208, 50); c.close_path(); c.set_source_rgb(.74, .67, .52); c.fill()
+c.set_source_rgb(.27, .25, .21); c.set_line_width(9)
+for y, w in ((134, 122), (158, 122), (182, 74), (206, 58)): c.move_to(69, y); c.line_to(69 + w, y); c.stroke()
+c.save(); c.translate(118, 78); c.scale(1.75, 1.75); c.set_line_width(3); plane(c); c.restore()
+c.save(); c.translate(172, 196); c.rotate(-.3); c.set_source_rgb(.80, .16, .11); c.set_line_width(10); c.arc(0, 0, 32, 0, 7); c.stroke(); c.move_to(0, -19); c.line_to(13, 0); c.line_to(0, 19); c.line_to(-13, 0); c.close_path(); c.fill(); c.restore()
+buf = I + 'order.png'; save(s, buf, False); item(Image.open(buf), 'order'); os.remove(buf)
 if os.path.exists(I + 'plane.png'):
     bg = Image.new('RGBA', (256, 256)); yy = np.linspace(0, 1, 256)[:, None, None]; grad = (np.array([92, 142, 196]) * (1 - yy) + np.array([196, 218, 236]) * yy).repeat(256, 1); bg = Image.fromarray(np.concatenate([grad, np.full((256, 256, 1), 255)], -1).astype(np.uint8), 'RGBA'); p = pl.crop(pl.getbbox()); k = 236 / max(p.size); p = p.resize((int(p.width * k), int(p.height * k)), Image.LANCZOS); bg.alpha_composite(p, ((256 - p.width) // 2, (256 - p.height) // 2)); bg.convert('RGB').save(A + 'icon.png')

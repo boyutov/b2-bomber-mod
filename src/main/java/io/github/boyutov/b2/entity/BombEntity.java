@@ -4,6 +4,7 @@ import io.github.boyutov.b2.B2Registry;
 import io.github.boyutov.b2.net.BlastPayload;
 import io.github.boyutov.b2.net.Net;
 import io.github.boyutov.b2.net.VoicePayload;
+import io.github.boyutov.b2.world.Mission;
 import java.util.List;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -100,7 +101,7 @@ public class BombEntity extends Entity {
 		Vec3 from = position(), to = from.add(velocity.scale(0.05));
 		HitResult hit = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
 		if (hit.getType() != HitResult.Type.MISS) to = hit.getLocation();
-		HitResult body = ProjectileUtil.getEntityHitResult(level, this, from, to, getBoundingBox().expandTowards(to.subtract(from)).inflate(1), e -> e.isAlive() && e.isPickable() && !e.isSpectator() && !(e instanceof BombEntity) && (tickCount > 25 || e != carrier && e.getVehicle() != carrier), 0.4F);
+		HitResult body = ProjectileUtil.getEntityHitResult(level, this, from, to, getBoundingBox().expandTowards(to.subtract(from)).inflate(1), e -> e.isAlive() && e.isPickable() && !e.isSpectator() && !(e instanceof BombEntity) && !(e instanceof FighterEntity f && !f.has(B2Entity.GROUND)) && (tickCount > 25 || e != carrier && e.getVehicle() != carrier), 0.4F);
 		if (body != null) {
 			hit = body;
 			to = body.getLocation();
@@ -124,11 +125,12 @@ public class BombEntity extends Entity {
 		List<LivingEntity> near = level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(14), e -> e.isAlive() && e != owner);
 		boolean onTarget = aim != null && aim.distanceTo(at) < 7;
 		DamageSource source = level.damageSources().explosion(this, owner);
-		level.explode(this, source, null, at.x, at.y + 0.3, at.z, POWER, true, Level.ExplosionInteraction.TNT);
+		level.explode(this, source, null, at.x, at.y + 0.3, at.z, POWER, true, Level.ExplosionInteraction.BLOCK);
 		Net.blast(level, new BlastPayload(BlastPayload.BOMB, at, 1, Vec3.ZERO));
+		boolean building = Mission.blast(level, at);
 		int killed = 0;
 		for (LivingEntity e : near) if (!e.isAlive()) killed++;
-		if (owner != null && !owner.hasDisconnected() && (killed > 0 || onTarget)) ServerPlayNetworking.send(owner, new VoicePayload("hit", killed));
+		if (owner != null && !owner.hasDisconnected() && !building && (killed > 0 || onTarget)) ServerPlayNetworking.send(owner, new VoicePayload("hit", killed));
 		discard();
 	}
 

@@ -3,11 +3,14 @@ package io.github.boyutov.b2.client.hud;
 import com.mojang.blaze3d.platform.NativeImage;
 import io.github.boyutov.b2.B2Mod;
 import io.github.boyutov.b2.B2Registry;
+import io.github.boyutov.b2.client.Briefing;
 import io.github.boyutov.b2.client.Sight;
 import io.github.boyutov.b2.entity.B2Entity;
 import io.github.boyutov.b2.entity.RocketEntity;
 import io.github.boyutov.b2.flight.LevelTerrain;
+import io.github.boyutov.b2.net.MissionPayload;
 import io.github.boyutov.b2.net.RadarPayload;
+import io.github.boyutov.b2.world.Mission;
 import io.github.boyutov.b2.world.Runway;
 import java.util.List;
 import net.minecraft.client.Minecraft;
@@ -91,6 +94,24 @@ final class RadarScope {
 		}
 	}
 
+	/** The buildings of the enemy base as red squares, or the way to it, or the way home, at the rim. */
+	private static void mission(GuiGraphics g, Vec3 own, float cx, float cy, float scale, double sin, double cos) {
+		Mission.Stage stage = Briefing.stage();
+		if (stage == null) return;
+		boolean seen = false;
+		for (MissionPayload.Target t : Briefing.targets()) {
+			double dx = t.x() - own.x, dz = t.z() - own.z;
+			if (dx * dx + dz * dz > RANGE * RANGE * 0.94) continue;
+			seen = true;
+			Draw.symbol(g, Draw.SQUARE, cx + (float) (-dx * cos - dz * sin) * scale, cy - (float) (-dx * sin + dz * cos) * scale, 7.5F, 0, Draw.RED);
+		}
+		boolean back = stage == Mission.Stage.RETURN || stage == Mission.Stage.ESCAPE;
+		if (seen || !back && Briefing.targets().isEmpty()) return;
+		Vec3 to = (back ? Briefing.home() : Briefing.base()).subtract(own);
+		double d = to.horizontalDistance(), k = d > RANGE * 0.9 ? RANGE * 0.9 / d : 1;
+		Draw.symbol(g, back ? Draw.HOME : Draw.DIAMOND, cx + (float) ((-to.x * cos - to.z * sin) * k) * scale, cy - (float) ((-to.x * sin + to.z * cos) * k) * scale, 11, 0, back ? Draw.GREEN : Draw.AMBER);
+	}
+
 	static void draw(GuiGraphics g, B2Entity a, float cx, float cy, float radius, float partial) {
 		double yaw = Math.toRadians(a.getYRot(partial)), sin = Math.sin(yaw), cos = Math.cos(yaw);
 		float size = radius / RIM * 2, scale = (float) (radius / RANGE);
@@ -113,6 +134,7 @@ final class RadarScope {
 			float turn = (float) Math.toDegrees(Math.atan2(r.stepX(false), -r.stepZ(false))) + 180 - a.getYRot(partial);
 			Draw.symbol(g, Draw.RUNWAY, cx + (float) (-mx * cos - mz * sin) * scale * (float) k, cy - (float) (-mx * sin + mz * cos) * scale * (float) k, k < 1 ? 9 : 17, turn, Draw.WHITE);
 		}
+		mission(g, own, cx, cy, scale, sin, cos);
 		for (RadarPayload.Contact c : Sight.contacts) {
 			Entity e = a.level().getEntity(c.id());
 			Vec3 p = e != null ? e.getPosition(partial) : new Vec3(c.x(), c.y(), c.z());
@@ -126,6 +148,7 @@ final class RadarScope {
 			switch (c.kind()) {
 				case RadarPayload.HOSTILE -> Draw.symbol(g, Draw.TRIANGLE, cx + x, cy + y, 6.5F, 0, Draw.alpha(Draw.RED, locked ? 1 : k));
 				case RadarPayload.PLAYER -> Draw.symbol(g, Draw.SQUARE, cx + x, cy + y, 6.5F, 0, Draw.alpha(0xFF6FD6FF, locked ? 1 : k));
+				case RadarPayload.FIGHTER -> Draw.symbol(g, Draw.PLANE, cx + x, cy + y, 9.5F, e == null ? 0 : e.getYRot() - a.getYRot(partial), Draw.alpha(Draw.RED, locked ? 1 : Math.max(0.55F, k)));
 				case RadarPayload.AIRCRAFT -> Draw.symbol(g, Draw.PLANE, cx + x, cy + y, 11, e == null ? 0 : e.getYRot() - a.getYRot(partial), Draw.alpha(Draw.AMBER, locked ? 1 : k));
 				default -> Draw.symbol(g, Draw.DOT, cx + x, cy + y, 3.6F, 0, Draw.alpha(Draw.GREEN, k * 0.8F));
 			}

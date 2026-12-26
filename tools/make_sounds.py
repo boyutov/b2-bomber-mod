@@ -81,6 +81,15 @@ def main():
     ogg('decoys', hall(at(2.4, *[(d, pop()) for d in (.02, .17, .32)], *[(d + .03, fizz()) for d in (.02, .17, .32)]), .9, .2, 3200))
     t = T(.11); ogg('alarm', np.sin(2 * np.pi * (1480 - 420 * (t > .055)) * t) * np.clip(np.minimum(t, .11 - t) / .004, 0, 1), peak=.6)
     t = T(.07); ogg('switch', (bp(noise(.07), 900, 5000) * np.exp(-t * 90) + modes(.07, (2100, 3300), (70, 90), (.5, .4))), peak=.6)
+    mission()
+
+def mission():
+    # siren of the enemy base: a horn that climbs, holds and dies away, heard across a valley
+    t = T(7.6); f = np.interp(t, (0, 1.9, 3.6, 7.6), (210, 610, 640, 230)); ph = 2 * np.pi * np.cumsum(f * (1 + .004 * np.sin(2 * np.pi * 5.2 * t))) / SR
+    horn = bp(sum(np.sin(k * ph) / k ** .8 for k in range(1, 9)) * (1 + .22 * np.sign(np.sin(6 * ph))), 240, 2400) * np.interp(t, (0, .5, 5.6, 7.5, 7.6), (0, 1, 1, .02, 0))
+    ogg('siren', hall(horn, 2.4, .42, 1500), peak=.8)
+    # a shell from the ground bursts in the air
+    t = T(1.5); ogg('flak', hall((lp(noise(1.5), 420) * np.exp(-t * 11) * 9 + bp(noise(1.5), 500, 4200) * np.exp(-t * 24) * 3 + np.sin(2 * np.pi * (70 + 60 * np.exp(-t * 20)) * t) * np.exp(-t * 9) * 1.6), 1.1, .25, 1800))
 
 if __name__ == '__main__':
     main(); fs = [f for f in os.listdir(OUT) if f.endswith('.ogg')]; print(len(fs), 'sounds', sum(os.path.getsize(f'{OUT}/{f}') for f in fs) // 1024, 'KB')

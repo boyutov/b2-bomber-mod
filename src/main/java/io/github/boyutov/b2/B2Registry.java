@@ -4,10 +4,12 @@ import io.github.boyutov.b2.entity.B2Entity;
 import io.github.boyutov.b2.entity.BombEntity;
 import io.github.boyutov.b2.entity.DebrisEntity;
 import io.github.boyutov.b2.entity.DecoyEntity;
+import io.github.boyutov.b2.entity.FighterEntity;
 import io.github.boyutov.b2.entity.ParachuteEntity;
 import io.github.boyutov.b2.entity.RocketEntity;
 import io.github.boyutov.b2.item.B2Item;
 import io.github.boyutov.b2.item.OpponentItem;
+import io.github.boyutov.b2.item.OrderItem;
 import io.github.boyutov.b2.item.RunwayKitItem;
 import io.github.boyutov.b2.world.Runway;
 import java.util.List;
@@ -33,6 +35,8 @@ import net.minecraft.world.item.Rarity;
 public final class B2Registry {
 	public static final EntityType<B2Entity> AIRCRAFT = entity("b2", EntityType.Builder.<B2Entity>of(B2Entity::new, MobCategory.MISC)
 			.sized(9.0F, 4.6F).clientTrackingRange(64).updateInterval(1).fireImmune());
+	public static final EntityType<FighterEntity> FIGHTER = entity("fighter", EntityType.Builder.<FighterEntity>of(FighterEntity::new, MobCategory.MISC)
+			.sized(6.0F, 4.0F).clientTrackingRange(64).updateInterval(1).fireImmune().noSave());
 	public static final EntityType<BombEntity> BOMB = entity("bomb", EntityType.Builder.<BombEntity>of(BombEntity::new, MobCategory.MISC)
 			.sized(0.5F, 0.5F).clientTrackingRange(32).updateInterval(1).fireImmune());
 	public static final EntityType<DebrisEntity> DEBRIS = entity("debris", EntityType.Builder.<DebrisEntity>of(DebrisEntity::new, MobCategory.MISC)
@@ -48,6 +52,7 @@ public final class B2Registry {
 	public static final Item AIRCRAFT_ITEM = item("b2", B2Item::new, new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant());
 	public static final Item BOMB_ITEM = item("bomb", Item::new, new Item.Properties().stacksTo(16));
 	public static final Item RUNWAY_KIT = item("runway_kit", RunwayKitItem::new, new Item.Properties().stacksTo(1).rarity(Rarity.RARE));
+	public static final Item ORDER = item("order", OrderItem::new, new Item.Properties().stacksTo(1).rarity(Rarity.RARE));
 	public static final Item OPPONENT = item("opponent", OpponentItem::new, new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON));
 
 	/** Runways of a world: saved with it and sent to every player, so that the cockpit can guide the landing. */
@@ -66,6 +71,7 @@ public final class B2Registry {
 					output.accept(AIRCRAFT_ITEM);
 					output.accept(BOMB_ITEM);
 					output.accept(RUNWAY_KIT);
+					output.accept(ORDER);
 					output.accept(OPPONENT);
 				}).build());
 	}

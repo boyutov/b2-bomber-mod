@@ -186,6 +186,24 @@
 			}
 		]
 	},
+	"siren": {
+		"subtitle": "subtitles.b2.siren",
+		"sounds": [
+			{
+				"name": "b2:siren",
+				"attenuation_distance": 560
+			}
+		]
+	},
+	"flak": {
+		"subtitle": "subtitles.b2.explosion",
+		"sounds": [
+			{
+				"name": "b2:flak",
+				"attenuation_distance": 230
+			}
+		]
+	},
 	"voice.eject.ru": {
 		"sounds": [
 			"b2:voice/eject_ru"
@@ -574,6 +592,116 @@
 	"voice.recover.en": {
 		"sounds": [
 			"b2:voice/recover_en"
+		]
+	},
+	"voice.order.ru": {
+		"sounds": [
+			"b2:voice/order_ru"
+		]
+	},
+	"voice.order.en": {
+		"sounds": [
+			"b2:voice/order_en"
+		]
+	},
+	"voice.target_marked.ru": {
+		"sounds": [
+			"b2:voice/target_marked_ru"
+		]
+	},
+	"voice.target_marked.en": {
+		"sounds": [
+			"b2:voice/target_marked_en"
+		]
+	},
+	"voice.target_near.ru": {
+		"sounds": [
+			"b2:voice/target_near_ru"
+		]
+	},
+	"voice.target_near.en": {
+		"sounds": [
+			"b2:voice/target_near_en"
+		]
+	},
+	"voice.spotted.ru": {
+		"sounds": [
+			"b2:voice/spotted_ru"
+		]
+	},
+	"voice.spotted.en": {
+		"sounds": [
+			"b2:voice/spotted_en"
+		]
+	},
+	"voice.flak.ru": {
+		"sounds": [
+			"b2:voice/flak_ru"
+		]
+	},
+	"voice.flak.en": {
+		"sounds": [
+			"b2:voice/flak_en"
+		]
+	},
+	"voice.target_down.ru": {
+		"sounds": [
+			"b2:voice/target_down_ru"
+		]
+	},
+	"voice.target_down.en": {
+		"sounds": [
+			"b2:voice/target_down_en"
+		]
+	},
+	"voice.all_down.ru": {
+		"sounds": [
+			"b2:voice/all_down_ru"
+		]
+	},
+	"voice.all_down.en": {
+		"sounds": [
+			"b2:voice/all_down_en"
+		]
+	},
+	"voice.clear.ru": {
+		"sounds": [
+			"b2:voice/clear_ru"
+		]
+	},
+	"voice.clear.en": {
+		"sounds": [
+			"b2:voice/clear_en"
+		]
+	},
+	"voice.clear_home.ru": {
+		"sounds": [
+			"b2:voice/clear_home_ru"
+		]
+	},
+	"voice.clear_home.en": {
+		"sounds": [
+			"b2:voice/clear_home_en"
+		]
+	},
+	"voice.mission_done.ru": {
+		"sounds": [
+			"b2:voice/mission_done_ru"
+		]
+	},
+	"voice.mission_done.en": {
+		"sounds": [
+			"b2:voice/mission_done_en"
+		]
+	},
+	"voice.mission_failed.ru": {
+		"sounds": [
+			"b2:voice/mission_failed_ru"
+		]
+	},
+	"voice.mission_failed.en": {
+		"sounds": [
+			"b2:voice/mission_failed_en"
 		]
 	}
 }

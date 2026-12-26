@@ -4,11 +4,15 @@ import io.github.boyutov.b2.client.audio.Audio;
 import io.github.boyutov.b2.entity.B2Entity;
 import io.github.boyutov.b2.entity.DebrisEntity;
 import io.github.boyutov.b2.entity.DecoyEntity;
+import io.github.boyutov.b2.entity.FighterEntity;
 import io.github.boyutov.b2.entity.ParachuteEntity;
 import io.github.boyutov.b2.entity.RocketEntity;
 import io.github.boyutov.b2.flight.FlightModel;
 import io.github.boyutov.b2.net.BlastPayload;
+import io.github.boyutov.b2.world.Blasts;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -31,6 +35,16 @@ public final class Effects {
 		long seen, smoked;
 	}
 
+	/** A shell on its way from a gun to the place where it bursts, and a column of smoke over something that burns. */
+	private record Shell(Vec3 from, Vec3 to, long born, int life) {
+	}
+
+	private record Plume(Vec3 at, float size, long born) {
+	}
+
+	private static final int PLUME_LIFE = 20 * 90;
+	private static final List<Shell> SHELLS = new ArrayList<>();
+	private static final List<Plume> PLUMES = new ArrayList<>();
 	private static final Map<Integer, Wake> WAKES = new HashMap<>();
 	private static final Vec3 UP = new Vec3(0, 1, 0);
 	private static float shake;
@@ -57,6 +71,8 @@ public final class Effects {
 
 	public static void clear() {
 		WAKES.clear();
+		SHELLS.clear();
+		PLUMES.clear();
 		Trails.clear();
 		shake = 0;
 	}
@@ -66,7 +82,8 @@ public final class Effects {
 		shake *= 0.88F;
 		Trails.tick();
 		for (Entity e : level.entitiesForRendering()) {
-			if (e instanceof B2Entity aircraft) aircraft(level, aircraft);
+			if (e instanceof FighterEntity fighter) fighter(level, fighter);
+			else if (e instanceof B2Entity aircraft) aircraft(level, aircraft);
 			else if (e instanceof DebrisEntity debris) debris(level, debris);
 			else if (e instanceof RocketEntity rocket) rocket(level, rocket);
 			else if (e instanceof DecoyEntity decoy) decoy(level, decoy);
@@ -75,7 +92,42 @@ public final class Effects {
 				add(level, new Puff.Builder(fireball).flipbook().glow().size(0.7, 1).life(7).velocity(new Vec3(0, -8, 0)), seat.position());
 			}
 		}
+		SHELLS.removeIf(shell -> fly(level, shell));
+		PLUMES.removeIf(plume -> smoulder(level, plume));
 		if (time % 200 == 0) WAKES.values().removeIf(w -> time - w.seen > 200);
+	}
+
+	/** A streak of light, then a black puff. @return whether it is over */
+	private static boolean fly(ClientLevel level, Shell s) {
+		RandomSource r = level.random;
+		float t = (float) (time - s.born) / s.life;
+		if (t < 1) {
+			Vec3 step = s.to.subtract(s.from).scale(1.0 / s.life);
+			for (int i = 0; i < 3; i++) {
+				Vec3 p = s.from.lerp(s.to, t).add(step.scale(i / 3.0));
+				Trails.flash(p, 1.5F, 1, 0xFFD27A);
+				add(level, new Puff.Builder(spark).glow().still().size(0.34, 0.1).life(3).colour(0xFFE6B0).velocity(step.scale(20)), p);
+			}
+			return false;
+		}
+		Trails.flash(s.to, 9, 3, 0xFFC070);
+		for (int i = 0; i < 7; i++) add(level, new Puff.Builder(smoke).dense().size(1.4, 4.4 + r.nextDouble() * 1.6).life(74).alpha(0.85).colour(0x1D1B1A).drag(0.86).velocity(scatter(r, 9)), s.to.add(scatter(r, 0.8)));
+		sparks(level, s.to, 7, 14, Vec3.ZERO);
+		double distance = Minecraft.getInstance().gameRenderer.getMainCamera().position().distanceTo(s.to);
+		Audio.play("flak", s.to, distance < 60 ? 1 : 0.7F, 0.9F + r.nextFloat() * 0.25F, (int) (distance / 340 * 20));
+		if (distance < 70) addShake((float) (0.5 * (1 - distance / 70)));
+		return true;
+	}
+
+	/** Thick black smoke that rises for a minute and a half, with flames at its foot. */
+	private static boolean smoulder(ClientLevel level, Plume p) {
+		long age = time - p.born;
+		if (age > PLUME_LIFE) return true;
+		RandomSource r = level.random;
+		float k = 1 - (float) age / PLUME_LIFE;
+		if (age % 3 == 0) add(level, new Puff.Builder(smoke).size(2.2 * p.size, (11 + r.nextDouble() * 5) * p.size).life(300).alpha(0.30 + 0.5 * k).colour(0x201D1C).rise(1.1).drag(0.99).velocity(new Vec3(0.9, 4.5 + r.nextDouble() * 1.6, 0.5)), p.at.add(scatter(r, 2.4 * p.size)).add(0, 2, 0));
+		if (r.nextFloat() < k * 0.9F) add(level, new Puff.Builder(fireball).flipbook().glow().size(1.1 * p.size, (2.6 + r.nextDouble() * 1.6) * p.size).life(16).rise(4).velocity(new Vec3(0, 2.4, 0)), p.at.add(scatter(r, 3.2 * p.size)).add(0, 1, 0));
+		return false;
 	}
 
 	// ---- the aircraft -------------------------------------------------------------------------------------------------------
@@ -185,6 +237,42 @@ public final class Effects {
 		}
 	}
 
+	/** A thin line of exhaust that betrays the interceptor, clouds over its wing in hard turns, fire when it is hit. */
+	private static void fighter(ClientLevel level, FighterEntity a) {
+		RandomSource r = level.random;
+		Wake w = WAKES.computeIfAbsent(a.getId(), id -> new Wake());
+		w.seen = time;
+		Vec3 v = a.velocity();
+		double speed = v.length();
+		boolean ground = a.has(B2Entity.GROUND);
+		if (a.has(B2Entity.DYING)) {
+			Vec3 at = a.toWorld(0, 3, 3 + r.nextDouble() * 5);
+			for (int i = 0; i < 3; i++) add(level, new Puff.Builder(fireball).flipbook().glow().size(1.1, 2.2).life(13).velocity(v.scale(0.7).add(scatter(r, 2))), at.subtract(v.scale(i / 60.0)));
+			for (int i = 0; i < 3; i++) add(level, new Puff.Builder(smoke).size(1.0, 6).life(150).alpha(0.85).colour(0x181615).rise(2).velocity(v.scale(0.22).add(scatter(r, 1.2))), at.subtract(v.scale(i / 60.0)));
+			if (r.nextInt(2) == 0) add(level, new Puff.Builder(spark).glow().still().size(0.10, 0.02).life(20).colour(0xFFC070).drag(0.99).velocity(v.scale(0.6).add(scatter(r, 6))), at);
+			return;
+		}
+		if (speed > 30 && !ground) {
+			float cold = (float) Mth.clamp((a.getY() - level.getSeaLevel() - 68) / 50, 0, 1);
+			if (w.left == null || !Trails.alive(w.left)) w.left = new Trails.Ribbon(130, 0.30F, 0.010F, 0.55F);
+			w.left.add(a.toWorld(0, 2.65, 13), 0.42F + 0.5F * cold);
+		}
+		float pull = Mth.clamp((a.load() - 2) / 2, 0, 1);
+		if (pull > 0.05F && speed > 30) {
+			if (w.tipLeft == null || !Trails.alive(w.tipLeft)) {
+				w.tipLeft = new Trails.Ribbon(40, 0.09F, 0.006F, 0.7F);
+				w.tipRight = new Trails.Ribbon(40, 0.09F, 0.006F, 0.7F);
+			}
+			w.tipLeft.add(a.toWorld(-7.4, 2.66, 5.9), pull);
+			w.tipRight.add(a.toWorld(7.4, 2.66, 5.9), pull);
+			for (int i = 0; i < 5 * pull; i++) add(level, new Puff.Builder(vapor).size(0.7, 1.5).life(5).alpha(0.32 * pull).velocity(v.scale(0.94)), a.toWorld((r.nextDouble() - 0.5) * 9, 3.7, 1 + r.nextDouble() * 4));
+		}
+		if (a.power() > 0.3F && a.getY() - a.terrain.surface(a.getX(), a.getY() + 1, a.getZ(), 10) < 7) {
+			Vec3 blow = a.toWorld(0, 0, 10).subtract(a.toWorld(0, 0, 0)).normalize().scale(16);
+			for (int i = 0; i < 2; i++) add(level, new Puff.Builder(smoke).size(0.5, 2.8).life(30).alpha(0.24).colour(0xB8B0A4).rise(0.8).velocity(blow.add(scatter(r, 2)).add(0, 1.2, 0)), a.toWorld((r.nextDouble() - 0.5) * 4, 0.4, 11 + r.nextDouble() * 5));
+		}
+	}
+
 	/** A bright flame and a long white trail. */
 	private static void rocket(ClientLevel level, RocketEntity e) {
 		RandomSource r = level.random;
@@ -219,7 +307,7 @@ public final class Effects {
 	private static void debris(ClientLevel level, DebrisEntity d) {
 		RandomSource r = level.random;
 		int age = d.tickCount;
-		boolean big = d.piece() < 4;
+		boolean big = d.piece() % Blasts.PIECES < 4;
 		if (!d.landed()) {
 			add(level, new Puff.Builder(smoke).size(0.5, big ? 4.2 : 2.6).life(70).alpha(0.7).colour(0x1E1B1A).rise(1.4), d.position().add(scatter(r, 0.4)));
 			if (age < 90) add(level, new Puff.Builder(fireball).flipbook().glow().size(0.6, big ? 2.2 : 1.1).life(11), d.position().add(scatter(r, 0.3)));
@@ -240,6 +328,17 @@ public final class Effects {
 	public static void blast(ClientLevel level, BlastPayload b) {
 		Vec3 at = new Vec3(b.x(), b.y(), b.z()), v = new Vec3(b.vx(), b.vy(), b.vz());
 		float s = b.scale();
+		if (b.kind() == BlastPayload.FLAK) {
+			Vec3 gun = at.add(v);
+			SHELLS.add(new Shell(gun, at, time, Math.max(2, (int) (s * 20))));
+			Trails.flash(gun, 5, 2, 0xFFD890);
+			for (int i = 0; i < 2; i++) add(level, new Puff.Builder(smoke).size(0.4, 1.8).life(26).alpha(0.5).colour(0xC8C4BC).velocity(v.normalize().scale(-6).add(scatter(level.random, 1.5))), gun);
+			return;
+		}
+		if (b.kind() == BlastPayload.PLUME) {
+			PLUMES.add(new Plume(at, s, time));
+			return;
+		}
 		Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().position();
 		double distance = camera.distanceTo(at);
 		switch (b.kind()) {

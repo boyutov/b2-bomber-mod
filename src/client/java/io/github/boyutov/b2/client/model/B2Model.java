@@ -47,7 +47,7 @@ public final class B2Model {
 	public final List<ObjMesh.Part> wreck = new ArrayList<>();
 	/** Middle of the lights: left, right, tail, top, bottom. */
 	public final Vector3f[] lights = new Vector3f[5];
-	private float[] scratch = new float[0];
+	private static float[] scratch = new float[0];
 
 	private static B2Model instance;
 
@@ -69,7 +69,7 @@ public final class B2Model {
 		instance = null;
 	}
 
-	private static ObjMesh mesh(ResourceManager resources, String name) throws IOException {
+	static ObjMesh mesh(ResourceManager resources, String name) throws IOException {
 		try (BufferedReader reader = resources.openAsReader(B2Mod.id("meshes/" + name))) {
 			return ObjMesh.read(reader);
 		}
@@ -148,7 +148,7 @@ public final class B2Model {
 	}
 
 	/** Faces with light-emitting pixels, so that the second, full-bright pass only draws those. */
-	private static int[] glowing(ObjMesh.Part part, NativeImage image) {
+	static int[] glowing(ObjMesh.Part part, NativeImage image) {
 		int w = image.getWidth(), h = image.getHeight(), n = 0;
 		int[] out = new int[part.quads.length];
 		for (int q = 0; q < part.quads.length; q += 4) {
@@ -279,7 +279,7 @@ public final class B2Model {
 	}
 
 	/** Transforms a part and writes its faces. Each vertex is transformed once, however many faces share it. */
-	public synchronized void part(PoseStack.Pose pose, VertexConsumer out, ObjMesh.Part p, Matrix4f local, int[] quads, int colour, int light) {
+	public static synchronized void part(PoseStack.Pose pose, VertexConsumer out, ObjMesh.Part p, Matrix4f local, int[] quads, int colour, int light) {
 		Matrix4f m = new Matrix4f(pose.pose());
 		if (local != null) m.mul(local);
 		int n = p.vertices();

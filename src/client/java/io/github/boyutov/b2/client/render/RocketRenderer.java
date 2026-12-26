@@ -44,7 +44,7 @@ public final class RocketRenderer extends EntityRenderer<RocketEntity, RocketRen
 		stack.mulPose(Axis.XP.rotationDegrees(-s.pitch));
 		stack.mulPose(Axis.ZP.rotationDegrees(s.spin));
 		int light = s.lightCoords;
-		out.submitCustomGeometry(stack, RenderTypes.entityCutoutNoCull(B2Model.ROCKET), (pose, buffer) -> model.part(pose, buffer, model.rocket, null, model.rocket.quads, 0xFFFFFFFF, light));
+		out.submitCustomGeometry(stack, RenderTypes.entityCutoutNoCull(B2Model.ROCKET), (pose, buffer) -> B2Model.part(pose, buffer, model.rocket, null, model.rocket.quads, 0xFFFFFFFF, light));
 		stack.popPose();
 	}
 }

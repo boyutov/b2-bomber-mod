@@ -21,6 +21,8 @@ import net.minecraft.world.phys.Vec3;
 public final class Blasts {
 	/** Pieces of wreckage the renderer knows; the first ones are the big parts of the airframe. */
 	public static final int PIECES = 16;
+	/** Pieces of a small aircraft; their numbers follow those of the bomber. */
+	public static final int SMALL_PIECES = 8;
 
 	private static final class Pending {
 		int delay;
@@ -91,21 +93,46 @@ public final class Blasts {
 		}
 		if (!air) later(level, 30, () -> spreadFire(level, centre, random));
 		for (int i = 0; i < PIECES; i++) {
-			DebrisEntity piece = new DebrisEntity(B2Registry.DEBRIS, level);
 			double side = i == 0 ? -10 : i == 1 ? 10 : (random.nextDouble() - 0.5) * (i < 4 ? 8 : 34);
-			Vec3 at = aircraft.toWorld(side, 3.6 + random.nextDouble(), (random.nextDouble() - 0.4) * 9);
-			Vec3 kick = new Vec3((random.nextDouble() - 0.5) * 20, 7 + random.nextDouble() * 13, (random.nextDouble() - 0.5) * 20).add(at.subtract(centre).scale(0.55));
-			piece.launch(i, at, speed.scale(0.42).add(i < 4 ? kick.scale(0.6) : kick), random.nextFloat() * 360);
-			level.addFreshEntity(piece);
+			fling(level, i, aircraft.toWorld(side, 3.6 + random.nextDouble(), (random.nextDouble() - 0.4) * 9), centre, speed);
 		}
 	}
 
+	/** The same for a small aircraft. */
+	public static void crashSmall(ServerLevel level, B2Entity aircraft, Entity attacker) {
+		RandomSource random = level.getRandom();
+		Vec3 speed = aircraft.velocity(), centre = aircraft.toWorld(0, 2.6, 2);
+		Net.blast(level, new BlastPayload(BlastPayload.CRASH, centre, 0.62F, speed));
+		explode(level, aircraft, attacker, centre, 4, true);
+		for (int i = 0; i < 3; i++) {
+			Vec3 at = aircraft.toWorld((random.nextDouble() - 0.5) * 7, 2.8, i * 5 - 6).add(speed.scale(0.1 + i * 0.12));
+			later(level, 5 + i * 6, () -> {
+				Vec3 p = settle(level, at);
+				Net.blast(level, new BlastPayload(BlastPayload.SECONDARY, p, 0.6F, speed.scale(0.2)));
+				explode(level, null, attacker, p, 2.5F, true);
+			});
+		}
+		for (int i = 0; i < SMALL_PIECES; i++) {
+			double side = i == 1 ? -4 : i == 2 ? 4 : (random.nextDouble() - 0.5) * 6;
+			fling(level, PIECES + i, aircraft.toWorld(side, 3 + random.nextDouble(), i == 0 ? -6 : i == 3 ? 6 : (random.nextDouble() - 0.5) * 9), centre, speed);
+		}
+	}
+
+	/** @param piece number of the piece; the first four of each aircraft are the big ones */
+	public static void fling(ServerLevel level, int piece, Vec3 at, Vec3 centre, Vec3 speed) {
+		RandomSource random = level.getRandom();
+		DebrisEntity debris = new DebrisEntity(B2Registry.DEBRIS, level);
+		Vec3 kick = new Vec3((random.nextDouble() - 0.5) * 20, 7 + random.nextDouble() * 13, (random.nextDouble() - 0.5) * 20).add(at.subtract(centre).scale(0.55));
+		debris.launch(piece, at, speed.scale(0.42).add(piece % PIECES < 4 ? kick.scale(0.6) : kick), random.nextFloat() * 360);
+		level.addFreshEntity(debris);
+	}
+
 	private static void explode(ServerLevel level, Entity source, Entity attacker, Vec3 at, float power, boolean fire) {
-		level.explode(source, level.damageSources().explosion(source, attacker), null, at.x, at.y, at.z, power, fire, Level.ExplosionInteraction.TNT);
+		level.explode(source, level.damageSources().explosion(source, attacker), null, at.x, at.y, at.z, power, fire, Level.ExplosionInteraction.BLOCK);
 	}
 
 	/** Secondary explosions belong on the ground, not inside it. */
-	private static Vec3 settle(ServerLevel level, Vec3 at) {
+	static Vec3 settle(ServerLevel level, Vec3 at) {
 		int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING, BlockPos.containing(at).getX(), BlockPos.containing(at).getZ());
 		return at.y < top + 0.5 && at.y > top - 6 ? new Vec3(at.x, top + 0.5, at.z) : at;
 	}

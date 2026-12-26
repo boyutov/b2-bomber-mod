@@ -3,6 +3,7 @@ package io.github.boyutov.b2;
 import io.github.boyutov.b2.entity.B2Entity;
 import io.github.boyutov.b2.net.Net;
 import io.github.boyutov.b2.world.Blasts;
+import io.github.boyutov.b2.world.Mission;
 import io.github.boyutov.b2.world.RunwayBuilder;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
@@ -28,10 +29,12 @@ public final class B2Mod implements ModInitializer {
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			Blasts.tick();
 			RunwayBuilder.tick();
+			Mission.tick();
 		});
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
 			Blasts.clear();
 			RunwayBuilder.clear();
+			Mission.clear();
 		});
 		// the crew sits inside the hull: whatever hits the aircraft does not reach them until it blows up
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) ->

@@ -37,7 +37,7 @@ public final class RocketEntity extends Entity {
 	private final InterpolationHandler interpolation = new InterpolationHandler(this, 2);
 	private Vec3 heading = new Vec3(0, 0, 1);
 	private double speed;
-	private Entity carrier;
+	private B2Entity carrier;
 	private ServerPlayer owner;
 
 	public RocketEntity(EntityType<? extends RocketEntity> type, Level level) {
@@ -84,7 +84,7 @@ public final class RocketEntity extends Entity {
 		}
 		steer(level);
 		speed = Math.min(SPEED, speed + 0.22);
-		List<B2Entity> near = level.getEntitiesOfClass(B2Entity.class, getBoundingBox().inflate(36), a -> a != carrier || tickCount > 40);
+		List<B2Entity> near = level.getEntitiesOfClass(B2Entity.class, getBoundingBox().inflate(36), a -> (a != carrier || tickCount > 40) && !(carrier instanceof FighterEntity && a instanceof FighterEntity));
 		for (int i = 0; i < 4; i++) {
 			Vec3 from = position(), to = from.add(heading.scale(speed / 4));
 			setPos(to.x, to.y, to.z);
@@ -95,7 +95,7 @@ public final class RocketEntity extends Entity {
 				}
 			}
 			if (level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, this)).getType() != HitResult.Type.MISS) {
-				level.explode(this, level.damageSources().explosion(this, owner), null, from.x, from.y, from.z, 2.5F, false, Level.ExplosionInteraction.TNT);
+				level.explode(this, level.damageSources().explosion(this, owner), null, from.x, from.y, from.z, 2.5F, false, Level.ExplosionInteraction.BLOCK);
 				burst(level);
 				return;
 			}
@@ -136,7 +136,7 @@ public final class RocketEntity extends Entity {
 	private void hit(ServerLevel level, B2Entity aircraft) {
 		Vec3 at = position();
 		Net.blast(level, new BlastPayload(BlastPayload.ROCKET, at, 1, aircraft.velocity().scale(0.7)));
-		aircraft.struck(level, at, owner);
+		aircraft.struck(level, at, owner, carrier);
 		if (owner != null && !owner.hasDisconnected()) ServerPlayNetworking.send(owner, new VoicePayload(aircraft.isAlive() && !aircraft.has(B2Entity.DYING) ? "hit" : "splash", 0));
 		discard();
 	}

@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.boyutov.b2.B2Mod;
 import io.github.boyutov.b2.client.fx.Trails;
 import io.github.boyutov.b2.entity.B2Entity;
+import io.github.boyutov.b2.entity.FighterEntity;
 import io.github.boyutov.b2.flight.FlightModel;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
@@ -13,21 +14,29 @@ import net.minecraft.world.phys.Vec3;
 
 /** The outline of the aircraft laid over the ground below it, softer and paler the higher it flies. */
 public final class GroundShadow {
-	public static final Identifier TEXTURE = B2Mod.id("textures/effect/shadow.png");
+	private static final Identifier BOMBER = B2Mod.id("textures/effect/shadow.png"), FIGHTER = B2Mod.id("textures/effect/shadow_fighter.png");
 	private static final int NX = 16, NZ = 8;
 	private static final float REACH = 46;
 	private final float[] points = new float[(NX + 1) * (NZ + 1) * 4];
+	private boolean small;
+
+	public Identifier texture() {
+		return small ? FIGHTER : BOMBER;
+	}
 
 	/** @return the shadow relative to the interpolated position of the aircraft, or null when it flies too high */
 	public static GroundShadow of(B2Entity aircraft, float partial) {
 		Vec3 origin = new Vec3(Mth.lerp(partial, aircraft.xo, aircraft.getX()), Mth.lerp(partial, aircraft.yo, aircraft.getY()), Mth.lerp(partial, aircraft.zo, aircraft.getZ()));
 		if (aircraft.terrain.surface(origin.x, origin.y + 1, origin.z, REACH) == FlightModel.Terrain.NONE) return null;
 		GroundShadow s = new GroundShadow();
+		s.small = aircraft instanceof FighterEntity;
+		// the part of the plan view that the picture shows
+		double half = s.small ? 10 : 28, front = s.small ? -13 : -13.6, length = s.small ? 26 : 28;
 		float dark = 0.62F * (Trails.daylight(aircraft.level()) - 0.1F) / 0.9F;
 		int o = 0;
 		for (int j = 0; j <= NZ; j++) {
 			for (int i = 0; i <= NX; i++, o += 4) {
-				Vec3 p = aircraft.toWorld(-28 + 56.0 * i / NX, 3, -13.6 + 28.0 * j / NZ, partial);
+				Vec3 p = aircraft.toWorld(half * (2.0 * i / NX - 1), 3, front + length * j / NZ, partial);
 				double ground = aircraft.terrain.surface(p.x, p.y + 0.5, p.z, REACH);
 				boolean none = ground == FlightModel.Terrain.NONE;
 				s.points[o] = (float) (p.x - origin.x);

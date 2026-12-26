@@ -18,7 +18,7 @@ final class Draw {
 	private static final Identifier SYMBOLS = B2Mod.id("textures/gui/symbols.png");
 
 	/** Cells of the symbol sheet. */
-	static final int PATH = 0, AIM = 1, BOX = 2, DIAMOND = 3, PIP = 4, PLANE = 5, TRIANGLE = 6, DOT = 7, SQUARE = 8, RUNWAY = 9, ARROW = 10, BANK = 11, NOSE = 12, EJECT = 13, CROSS = 14;
+	static final int PATH = 0, AIM = 1, BOX = 2, DIAMOND = 3, PIP = 4, PLANE = 5, TRIANGLE = 6, DOT = 7, SQUARE = 8, RUNWAY = 9, ARROW = 10, BANK = 11, NOSE = 12, EJECT = 13, CROSS = 14, STAR = 15, NO_STAR = 16, CHECK = 17, HOME = 18;
 
 	/** Vertical field of view of the last frame, degrees; reported by the game renderer. */
 	static float fov = 70;

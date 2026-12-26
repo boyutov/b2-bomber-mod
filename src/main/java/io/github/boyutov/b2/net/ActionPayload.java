@@ -15,6 +15,10 @@ public record ActionPayload(int action, int target, double x, double y, double z
 	public static final int DECOYS = 5;
 	/** The player has another aircraft in his sight: its pilot gets a warning. */
 	public static final int AIMED = 6;
+	/** The order in the hand of the player is signed ({@code target}: difficulty), torn up, or handed in before everything is destroyed. */
+	public static final int ORDER = 7;
+	public static final int CANCEL_ORDER = 8;
+	public static final int HAND_IN = 9;
 	public static final Type<ActionPayload> TYPE = new Type<>(B2Mod.id("action"));
 	public static final StreamCodec<RegistryFriendlyByteBuf, ActionPayload> CODEC = CustomPacketPayload.codec(ActionPayload::write, ActionPayload::new);
 

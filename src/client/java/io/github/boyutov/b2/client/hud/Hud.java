@@ -55,9 +55,13 @@ public final class Hud {
 	public static void render(GuiGraphics g, DeltaTracker delta) {
 		B2Entity a = aircraft();
 		Minecraft game = Minecraft.getInstance();
-		if (a == null || game.options.hideGui) return;
+		if (game.options.hideGui) return;
 		float partial = delta.getGameTimeDeltaPartialTick(false);
 		int w = g.guiWidth(), h = g.guiHeight();
+		if (a == null) {
+			if (!game.getDebugOverlay().showDebugScreen()) MissionBoard.render(g, null, w, h);
+			return;
+		}
 		boolean pilot = a.isLocalPilot(), sight = Sight.active(), ground = a.has(B2Entity.GROUND);
 		Vec3 v = a.velocity();
 		double speed = v.length();
@@ -76,6 +80,7 @@ public final class Hud {
 		if (pilot && !Stunts.active()) landing(g, a, w, h, v, ground);
 		if (pilot && !sight) stunts(g, a, w, h, partial);
 		if (help > 0 && !sight) help(g, w);
+		MissionBoard.render(g, a, w, h);
 		messages(g, a, w, h, ground);
 	}
 
@@ -170,21 +175,23 @@ public final class Hud {
 				if (c.kind() == RadarPayload.NEUTRAL || c.id() == Sight.lockedId()) continue;
 				float[] p = Draw.project(g, Sight.middle(c, partial));
 				if (p == null) continue;
-				boolean aircraft = c.kind() == RadarPayload.AIRCRAFT;
-				Draw.symbol(g, aircraft ? Draw.PLANE : c.kind() == RadarPayload.PLAYER ? Draw.SQUARE : Draw.TRIANGLE, p[0], p[1], aircraft ? 11 : 7, 0, aircraft ? Draw.AMBER : c.kind() == RadarPayload.PLAYER ? 0xFF6FD6FF : Draw.RED);
+				boolean aircraft = c.flies();
+				Draw.symbol(g, aircraft ? Draw.PLANE : c.kind() == RadarPayload.PLAYER ? Draw.SQUARE : Draw.TRIANGLE, p[0], p[1], aircraft ? 11 : 7, 0, c.kind() == RadarPayload.AIRCRAFT ? Draw.AMBER : c.kind() == RadarPayload.PLAYER ? 0xFF6FD6FF : Draw.RED);
 			}
 		}
 		if (!Sight.active()) {
 			// other aircraft are small in the sky: mark them in the normal view too
 			for (RadarPayload.Contact c : Sight.contacts) {
-				if (c.kind() != RadarPayload.AIRCRAFT || c.id() == Sight.lockedId()) continue;
+				if (!c.flies() || c.id() == Sight.lockedId()) continue;
 				Vec3 at = Sight.middle(c, partial);
 				float[] p = Draw.project(g, at);
 				if (p == null) continue;
-				Draw.symbol(g, Draw.BOX, p[0], p[1], 17, 0, Draw.alpha(Draw.WHITE, 0.75F));
-				Draw.text(g, Component.translatable("b2.hud.metres", (int) at.distanceTo(a.position())), p[0], p[1] + 10, 0.6F, 1, Draw.alpha(Draw.WHITE, 0.75F));
+				int colour = c.kind() == RadarPayload.FIGHTER ? Draw.alpha(Draw.RED, 0.9F) : Draw.alpha(Draw.WHITE, 0.75F);
+				Draw.symbol(g, Draw.BOX, p[0], p[1], 17, 0, colour);
+				Draw.text(g, Component.translatable("b2.hud.metres", (int) at.distanceTo(a.position())), p[0], p[1] + 10, 0.6F, 1, colour);
 			}
 		}
+		MissionBoard.marks(g, a, partial, w, h);
 		threats(g, a, partial, w, h);
 		Vec3 target = Sight.target(partial);
 		if (target == null) return;
@@ -204,7 +211,7 @@ public final class Hud {
 	}
 
 	/** An arrow near the edge of the screen that shows where to look. */
-	private static void arrow(GuiGraphics g, Vec3 target, boolean behind, int w, int h, float reach, float size, int distance, int colour) {
+	static void arrow(GuiGraphics g, Vec3 target, boolean behind, int w, int h, float reach, float size, int distance, int colour) {
 		Vec3 to = target.subtract(Minecraft.getInstance().gameRenderer.getMainCamera().position()).normalize();
 		float[] q = Draw.direction(g, to.scale(behind ? -1 : 1));
 		float dx = q == null ? 0 : (q[0] - w / 2F) * (behind ? -1 : 1), dy = q == null ? 1 : (q[1] - h / 2F) * (behind ? -1 : 1), k = Math.min(w * 0.36F * reach / Math.max(1, Math.abs(dx)), h * 0.33F * reach / Math.max(1, Math.abs(dy)));
@@ -389,19 +396,20 @@ public final class Hud {
 
 	private static void messages(GuiGraphics g, B2Entity a, int w, int h, boolean ground) {
 		Component caption = Voice.caption();
+		float top = MissionBoard.below(h * 0.285F, h);
 		if (caption != null) {
 			int urgency = Voice.captionUrgency();
 			boolean blink = urgency >= 2 && System.currentTimeMillis() % 360 < 150;
-			Draw.text(g, caption, w / 2F, h * 0.285F, urgency >= 2 ? 1.5F : 1.05F, 1, blink ? Draw.WHITE : urgency >= 2 ? Draw.RED : urgency == 1 ? Draw.AMBER : Draw.WHITE);
+			Draw.text(g, caption, w / 2F, top, urgency >= 2 ? 1.5F : 1.05F, 1, blink ? Draw.WHITE : urgency >= 2 ? Draw.RED : urgency == 1 ? Draw.AMBER : Draw.WHITE);
 		}
-		if (PilotController.waiting) Draw.text(g, Component.translatable("b2.hud.terrain"), w / 2F, h * 0.36F, 0.75F, 1, Draw.AMBER);
+		if (PilotController.waiting) Draw.text(g, Component.translatable("b2.hud.terrain"), w / 2F, Math.max(h * 0.36F, top + 16), 0.75F, 1, Draw.AMBER);
 		if (!ground && PilotController.leaving > 1) {
 			float k = Mth.clamp(PilotController.leaving / 13F, 0, 1);
 			Draw.symbol(g, Draw.EJECT, w / 2F, h * 0.60F, 20, 0, Draw.RED);
 			g.fill((int) (w / 2F - 25), (int) (h * 0.60F + 13), (int) (w / 2F - 25 + 50 * k), (int) (h * 0.60F + 16), Draw.RED);
 		}
 		if (ground && a.isLocalPilot() && a.velocity().length() < 2 && PilotController.throttle < 0.05F) {
-			Draw.text(g, Component.translatable("b2.hud.start", Minecraft.getInstance().options.keyUp.getTranslatedKeyMessage()), w / 2F, h * 0.60F, 0.85F, 1, Draw.WHITE);
+			Draw.text(g, Component.translatable("b2.hud.start", Minecraft.getInstance().options.keyUp.getTranslatedKeyMessage()), w / 2F, MissionBoard.below(h * 0.60F, h), 0.85F, 1, Draw.WHITE);
 		} else if (ground && a.isLocalPilot() && a.velocity().length() > FlightModel.ROTATE_SPEED * 0.88 && PilotController.throttle > 0.5F) {
 			Draw.text(g, Component.translatable("b2.hud.rotate"), w / 2F, h * 0.62F, 1.2F, 1, System.currentTimeMillis() % 400 < 200 ? Draw.WHITE : Draw.GREEN);
 		}

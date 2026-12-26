@@ -99,6 +99,12 @@ public final class FlightModel {
 		public double rolling;
 	}
 
+	// ---- what is different in other aircraft; these are the values of the bomber -----------------------------------
+	/** Points that must not touch anything. */
+	public double[][] hull = HULL;
+	/** Speed up to which the engines have extra thrust in aerobatics, and speed above which the air brakes a dive, m/s. */
+	public double boostSpeed = 60, diveSpeed = 66;
+
 	// ---- state --------------------------------------------------------------------------------------------------
 	public double x, y, z;
 	public double vx, vy, vz;
@@ -127,7 +133,7 @@ public final class FlightModel {
 	public int wheelsOnGround;
 	/** Largest speed against the wheels / the airframe during the last tick, m/s. */
 	public double wheelImpact, hullImpact;
-	/** Index in {@link #HULL} of the point that was hit hardest, or -1. */
+	/** Index in {@link #hull} of the point that was hit hardest, or -1. */
 	public int hullPoint = -1;
 	/** Deflections for the animation, -1..1. */
 	public double stickPitch, stickRoll, stickYaw;
@@ -190,7 +196,7 @@ public final class FlightModel {
 
 		double ca = Math.cos(alpha), sa = Math.sin(alpha);
 		double thrust = THRUST * power * Math.max(0, 1 - Math.max(0, forward) / THRUST_ZERO_SPEED);
-		if (stunt > 0) thrust += STUNT_THRUST * stunt * power * clamp((60 - forward) / 15, 0, 1) * clamp((STUNT_CEILING - y) / (STUNT_CEILING - STUNT_HEIGHT), 0, 1);
+		if (stunt > 0) thrust += STUNT_THRUST * stunt * power * clamp((boostSpeed - forward) / 15, 0, 1) * clamp((STUNT_CEILING - y) / (STUNT_CEILING - STUNT_HEIGHT), 0, 1);
 		double thrustLeft = thrust * 0.5 * engineLeft, thrustRight = thrust * 0.5 * engineRight;
 		double ax = -SIDE_FORCE * (1 + STUNT_SIDE * stunt) * v * v * beta;
 		double ay = lift * ca;
@@ -204,7 +210,7 @@ public final class FlightModel {
 		if (v > 0.01) {
 			double d = q * cd / v;
 			// a vertical dive must not outrun the world
-			if (stunt > 0) d += stunt * Math.max(0, v - 66) * 0.6 / v;
+			if (stunt > 0) d += stunt * Math.max(0, v - diveSpeed) * 0.6 / v;
 			fx -= vx * d;
 			fy -= vy * d;
 			fz -= vz * d;
@@ -415,8 +421,8 @@ public final class FlightModel {
 				addForce(rx, ry, rz, dx * fa - dz * fs, n, dz * fa + dx * fs);
 			}
 		}
-		for (int i = 0; i < HULL.length; i++) {
-			double[] h = HULL[i];
+		for (int i = 0; i < hull.length; i++) {
+			double[] h = hull[i];
 			toWorld(h[0], h[1] - CG_HEIGHT, h[2]);
 			double rx = tmp[0], ry = tmp[1], rz = tmp[2];
 			double px = x + rx, py = y + ry, pz = z + rz;
@@ -555,6 +561,9 @@ public final class FlightModel {
 
 	/** Takes over the state of another aircraft, to try out what would happen to it. */
 	public void copy(FlightModel o) {
+		hull = o.hull;
+		boostSpeed = o.boostSpeed;
+		diveSpeed = o.diveSpeed;
 		x = o.x;
 		y = o.y;
 		z = o.z;

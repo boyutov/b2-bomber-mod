@@ -1,6 +1,8 @@
 package io.github.boyutov.b2.net;
 
+import io.github.boyutov.b2.B2Registry;
 import io.github.boyutov.b2.entity.B2Entity;
+import io.github.boyutov.b2.world.Mission;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -18,6 +20,7 @@ public final class Net {
 		PayloadTypeRegistry.playS2C().register(BlastPayload.TYPE, BlastPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(RadarPayload.TYPE, RadarPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(VoicePayload.TYPE, VoicePayload.CODEC);
+		PayloadTypeRegistry.playS2C().register(MissionPayload.TYPE, MissionPayload.CODEC);
 
 		ServerPlayNetworking.registerGlobalReceiver(ControlPayload.TYPE, (payload, context) -> {
 			if (context.player().getVehicle() instanceof B2Entity aircraft && aircraft.getId() == payload.entity() && aircraft.isPilot(context.player())) {
@@ -25,7 +28,12 @@ public final class Net {
 			}
 		});
 		ServerPlayNetworking.registerGlobalReceiver(ActionPayload.TYPE, (payload, context) -> {
-			if (payload.action() == ActionPayload.BOARD) {
+			if (payload.action() == ActionPayload.ORDER || payload.action() == ActionPayload.CANCEL_ORDER || payload.action() == ActionPayload.HAND_IN) {
+				if (!context.player().isHolding(B2Registry.ORDER) || context.player().isSpectator()) return;
+				if (payload.action() == ActionPayload.ORDER) Mission.begin(context.player(), payload.target());
+				else if (payload.action() == ActionPayload.HAND_IN) Mission.handIn(context.player());
+				else Mission.cancel(context.player());
+			} else if (payload.action() == ActionPayload.BOARD) {
 				if (context.player().level().getEntity(payload.target()) instanceof B2Entity aircraft && aircraft.reach(context.player().getEyePosition()) < 7) {
 					aircraft.board(context.player());
 				}

@@ -8,8 +8,8 @@ def put(path, data):
 
 # ---- sounds: name -> how many blocks away it can be heard
 REACH = dict(engine_near=130, engine_far=420, engine_cabin=16, wind=80, fire=70, gear_move=45, bay_move=45, bomb_release=60, bomb_fall=110, explosion_near=260, explosion_huge=460,
-             explosion_far=900, crash=130, tyre=90, eject=110, ping=16, locked=16, beep=16, switch=16, alarm=16, rocket_launch=220, decoys=160)
-HEARD = dict(engine_near='engine', engine_far='engine', fire='fire', bomb_fall='bomb', explosion_near='explosion', explosion_huge='explosion', explosion_far='explosion', crash='crash', eject='eject', rocket_launch='rocket', decoys='decoys')
+             explosion_far=900, crash=130, tyre=90, eject=110, ping=16, locked=16, beep=16, switch=16, alarm=16, rocket_launch=220, decoys=160, siren=560, flak=230)
+HEARD = dict(engine_near='engine', engine_far='engine', fire='fire', bomb_fall='bomb', explosion_near='explosion', explosion_huge='explosion', explosion_far='explosion', crash='crash', eject='eject', rocket_launch='rocket', decoys='decoys', siren='siren', flak='explosion')
 sounds = {n: {**({'subtitle': 'subtitles.b2.' + HEARD[n]} if n in HEARD else {}), 'sounds': [{'name': 'b2:' + n, 'attenuation_distance': d}]} for n, d in REACH.items()}
 VOICE = {
  'eject': ('Катапультируйся!', 'EJECT!'), 'fire_left': ('Пожар левого двигателя', 'Fire: left engine'), 'fire_right': ('Пожар правого двигателя', 'Fire: right engine'),
@@ -24,6 +24,10 @@ VOICE = {
  'splash': ('Самолёт сбит!', 'Enemy down!'), 'rocket_away': ('Ракета пошла', 'Missile away'), 'no_rockets': ('Ракет больше нет', 'No missiles left'), 'no_decoys': ('Ловушек больше нет', 'No flares left'),
  'rearmed': ('Ракеты и ловушки на борту', 'Missiles and flares loaded'),
  'recover': ('Земля! Вывожу!', 'TERRAIN! RECOVERING!'),
+ 'order': ('Приказ принят', 'Orders received'), 'target_marked': ('Цель отмечена на радаре', 'Target marked on the radar'), 'target_near': ('Подходим к цели', 'Approaching the target'),
+ 'spotted': ('Нас обнаружили! Истребители!', 'WE ARE SPOTTED! FIGHTERS!'), 'flak': ('Зенитный огонь!', 'Anti-aircraft fire!'), 'target_down': ('Объект уничтожен', 'Target destroyed'),
+ 'all_down': ('Все цели уничтожены! Уходим!', 'All targets destroyed! Get out!'), 'clear': ('Истребители отстали', 'The fighters broke off'), 'clear_home': ('Чисто. Возвращаемся домой', 'All clear. Returning home'),
+ 'mission_done': ('Задание выполнено. Отличная работа!', 'Mission accomplished. Great work!'), 'mission_failed': ('Задание провалено', 'Mission failed'),
 }
 for v in VOICE:
     for lang in ('ru', 'en'):
@@ -33,7 +37,7 @@ for n in REACH: assert os.path.exists(f'{ROOT}/assets/b2/sounds/{n}.ogg'), n
 put('assets/b2/sounds.json', sounds)
 
 # ---- items
-for name in ('b2', 'bomb', 'runway_kit', 'opponent'):
+for name in ('b2', 'bomb', 'runway_kit', 'opponent', 'order'):
     put(f'assets/b2/items/{name}.json', {'model': {'type': 'minecraft:model', 'model': f'b2:item/{name}'}})
     put(f'assets/b2/models/item/{name}.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': f'b2:item/{name}'}})
 
@@ -47,12 +51,13 @@ def shaped(name, rows, key, count, unlock, category='misc'):
 shaped('b2', ['IRI', 'BDB', 'IRI'], dict(I='iron_block', R='redstone_block', B='blast_furnace', D='diamond_block'), 1, 'diamond_block', 'equipment')
 shaped('bomb', [' I ', 'ITI', ' R '], dict(I='iron_ingot', T='tnt', R='redstone'), 2, 'tnt', 'equipment')
 shaped('runway_kit', ['CLC', 'CKC', 'CLC'], dict(C='gray_concrete', L='sea_lantern', K='compass'), 1, 'compass')
+shaped('order', ['PRP', 'PMP', 'PPP'], dict(P='paper', R='red_dye', M='map'), 1, 'map')
 
 # ---- texts: key -> (Russian, English)
 T = {
  'itemGroup.b2': ('Бомбардировщик B-2', 'B-2 bomber'),
  'item.b2.b2': ('Бомбардировщик B-2', 'B-2 bomber'), 'item.b2.bomb': ('Управляемая авиабомба', 'Guided bomb'), 'item.b2.runway_kit': ('Набор для постройки ВПП', 'Runway kit'),
- 'item.b2.opponent': ('Учебный противник', 'Training opponent'), 'entity.b2.rocket': ('Ракета', 'Missile'), 'entity.b2.decoy': ('Ловушка', 'Flare'),
+ 'item.b2.opponent': ('Учебный противник', 'Training opponent'), 'item.b2.order': ('Боевой приказ', 'Combat order'), 'entity.b2.fighter': ('Истребитель противника', 'Enemy fighter'), 'entity.b2.rocket': ('Ракета', 'Missile'), 'entity.b2.decoy': ('Ловушка', 'Flare'),
  'entity.b2.b2': ('Бомбардировщик B-2', 'B-2 bomber'), 'entity.b2.bomb': ('Авиабомба', 'Bomb'), 'entity.b2.debris': ('Обломок самолёта', 'Aircraft wreckage'), 'entity.b2.parachute': ('Парашют', 'Parachute'),
  'key.category.b2.aircraft': ('Бомбардировщик B-2', 'B-2 bomber'),
  'key.b2.gear': ('Шасси', 'Landing gear'), 'key.b2.bay': ('Створки бомболюка', 'Bomb bay doors'), 'key.b2.lock': ('Захват цели', 'Lock target'), 'key.b2.sight': ('Прицел', 'Targeting camera'),
@@ -60,7 +65,7 @@ T = {
  'key.b2.look': ('Осмотреться', 'Look around'), 'key.b2.help': ('Подсказка по управлению', 'Controls help'),
  'subtitles.b2.engine': ('Гудят реактивные двигатели', 'Jet engines roar'), 'subtitles.b2.fire': ('Горит самолёт', 'Aircraft burns'), 'subtitles.b2.bomb': ('Падает бомба', 'Bomb falls'),
  'subtitles.b2.rocket': ('Взлетает ракета', 'Missile launches'), 'subtitles.b2.decoys': ('Шипят ловушки', 'Flares hiss'),
- 'subtitles.b2.explosion': ('Взрыв', 'Explosion'), 'subtitles.b2.crash': ('Скрежет металла', 'Metal grinds'), 'subtitles.b2.eject': ('Срабатывает катапульта', 'Seat ejects'),
+ 'subtitles.b2.siren': ('Воет сирена', 'Siren wails'), 'subtitles.b2.explosion': ('Взрыв', 'Explosion'), 'subtitles.b2.crash': ('Скрежет металла', 'Metal grinds'), 'subtitles.b2.eject': ('Срабатывает катапульта', 'Seat ejects'),
  'b2.message.repair_first': ('Сначала почини самолёт железными слитками', 'Repair the aircraft with iron ingots first'), 'b2.message.bombs_full': ('Бомболюк полон', 'The bomb bay is full'),
  'b2.message.bombs': ('Бомб на борту: %s из %s', 'Bombs aboard: %s of %s'), 'b2.message.intact': ('Самолёт цел', 'The aircraft is intact'), 'b2.message.hull': ('Прочность корпуса: %s%%', 'Hull: %s%%'),
  'b2.message.lock_aircraft': ('Сначала захвати самолёт: %s', 'Lock an aircraft first: %s'), 'b2.message.not_ahead': ('Цель должна быть впереди, не дальше 280 метров', 'The target has to be ahead, within 280 metres'),
@@ -89,6 +94,23 @@ T = {
  'b2.hud.back': ('Двинь мышью, и самолёт выровняется', 'Move the mouse to level out'),
  'b2.help.rocket': ('ракета по самолёту', 'missile at an aircraft'), 'b2.help.decoys': ('бросить ловушки', 'drop flares'),
  'b2.help.camera': ('вид из кабины / снаружи', 'cockpit / outside view'), 'b2.help.eject': ('держать: катапульта', 'hold: eject'), 'b2.help.help': ('скрыть подсказку', 'hide this help'),
+ 'b2.order.title': ('Боевой приказ', 'Combat order'), 'b2.order.stamp': ('СЕКРЕТНО', 'SECRET'),
+ 'b2.order.text': ('Разведка нашла базу противника. Уничтожь отмеченные цели, оторвись от истребителей и посади самолёт дома. Подходи с закрытым бомболюком: так тебя заметят позже.', 'Scouts have found an enemy base. Destroy the marked targets, shake off the fighters and land at home. Keep the bomb bay shut on the way in: they will notice you later.'),
+ 'b2.order.choose': ('Сложность:', 'Difficulty:'), 'b2.order.sign': ('Подписать и лететь', 'Sign and fly'), 'b2.order.cancel': ('Отменить', 'Cancel'), 'b2.order.hand_in': ('Сдать приказ', 'Hand in'),
+ 'b2.order.level0': ('3 цели и 1 истребитель. Зениток нет.', '3 targets and 1 fighter. No guns.'), 'b2.order.level1': ('5 целей, 2 истребителя, 2 зенитки.', '5 targets, 2 fighters, 2 guns.'),
+ 'b2.order.level2': ('6 целей, 4 истребителя, 4 зенитки. Лучше лететь вдвоём.', '6 targets, 4 fighters, 4 guns. Better with a friend.'),
+ 'b2.order.running': ('Задание идёт. Цели:', 'The mission is on. Targets:'), 'b2.order.hand_in_hint': ('Сдай приказ, когда самолёт стоит дома, и задание засчитают и без остальных целей.', 'Hand it in while the aircraft stands at home, and the mission counts without the other targets.'),
+ 'b2.mission.level0': ('Лёгкое', 'Easy'), 'b2.mission.level1': ('Обычное', 'Normal'), 'b2.mission.level2': ('Сложное', 'Hard'),
+ 'b2.mission.title': ('ЗАДАНИЕ: %s', 'MISSION: %s'), 'b2.mission.planning': ('Разведка ищет базу…', 'Scouts look for the base…'), 'b2.mission.board': ('Садись в самолёт и взлетай', 'Board the aircraft and take off'),
+ 'b2.mission.approach': ('Лети к базе: %s м', 'Fly to the base: %s m'), 'b2.mission.strike': ('Уничтожь цели!', 'Destroy the targets!'), 'b2.mission.come_back': ('Цели ещё стоят, база: %s м', 'Targets left, base: %s m'),
+ 'b2.mission.escape': ('Уходи! Отстанут через %s м', 'Get away! Safe in %s m'), 'b2.mission.return': ('Садись дома: %s м', 'Land at home: %s m'), 'b2.mission.fighters': ('В погоне %s, сбито %s из %s', 'Chasing %s, down %s of %s'),
+ 'b2.mission.base': ('БАЗА', 'BASE'), 'b2.mission.home': ('ДОМ', 'HOME'), 'b2.mission.won': ('ЗАДАНИЕ ВЫПОЛНЕНО', 'MISSION ACCOMPLISHED'), 'b2.mission.lost': ('ЗАДАНИЕ ПРОВАЛЕНО', 'MISSION FAILED'),
+ 'b2.mission.result.targets': ('Целей уничтожено: %s из %s', 'Targets destroyed: %s of %s'), 'b2.mission.result.fighters': ('Истребителей сбито: %s из %s', 'Fighters shot down: %s of %s'), 'b2.mission.result.hull': ('Самолёт цел на %s%%', 'Aircraft intact: %s%%'),
+ 'b2.mission.result.lost': ('Самолёт потерян', 'The aircraft is lost'), 'b2.mission.result.time': ('Время: %s', 'Time: %s'),
+ 'b2.mission.ready': ('База противника найдена, до неё %s м. Летите!', 'The enemy base has been found, %s m away. Go!'), 'b2.mission.no_place': ('Рядом нет ровного места для базы. Попробуй из другой точки', 'No level place for a base nearby. Try from somewhere else'),
+ 'b2.mission.no_sky': ('Приказ действует только под открытым небом', 'The order only works under an open sky'), 'b2.mission.joined': ('%s присоединяется к заданию', '%s joins the mission'), 'b2.mission.not_home': ('Сначала посади дома самолёт, который был на задании', 'First land the aircraft of this mission at home'), 'b2.mission.cancelled': ('Задание отменено', 'Mission cancelled'),
+ 'b2.mission.target_down': ('Уничтожено: %s (%s из %s)', 'Destroyed: %s (%s of %s)'),
+ 'b2.target.tank': ('Топливный бак', 'Fuel tank'), 'b2.target.radar': ('Радар', 'Radar'), 'b2.target.depot': ('Склад боеприпасов', 'Ammunition depot'), 'b2.target.hangar': ('Ангар', 'Hangar'), 'b2.target.staff': ('Штаб', 'Headquarters'), 'b2.target.gun': ('Зенитка', 'Gun'),
  'b2.voice.hit.count': ('Цель поражена: %s', 'Targets destroyed: %s'), 'b2.voice.repaired.count': ('Ремонт завершён', 'Repair complete'),
 }
 for v, (ru, en) in VOICE.items(): T['b2.voice.' + v] = (ru, en)

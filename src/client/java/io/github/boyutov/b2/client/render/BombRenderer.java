@@ -43,7 +43,7 @@ public final class BombRenderer extends EntityRenderer<BombEntity, BombRenderer.
 		stack.mulPose(Axis.YP.rotationDegrees(180 - s.yaw));
 		stack.mulPose(Axis.XP.rotationDegrees(-s.pitch));
 		int light = s.lightCoords;
-		out.submitCustomGeometry(stack, RenderTypes.entitySolid(B2Model.TEXTURE), (pose, buffer) -> model.part(pose, buffer, model.bomb, null, model.bomb.quads, 0xFFFFFFFF, light));
+		out.submitCustomGeometry(stack, RenderTypes.entitySolid(B2Model.TEXTURE), (pose, buffer) -> B2Model.part(pose, buffer, model.bomb, null, model.bomb.quads, 0xFFFFFFFF, light));
 		stack.popPose();
 	}
 }

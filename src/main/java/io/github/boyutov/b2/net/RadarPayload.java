@@ -14,10 +14,15 @@ public record RadarPayload(List<Contact> contacts) implements CustomPacketPayloa
 	public static final int HOSTILE = 1;
 	public static final int NEUTRAL = 2;
 	public static final int AIRCRAFT = 3;
+	/** An aircraft flown by the enemy. */
+	public static final int FIGHTER = 4;
 	public static final Type<RadarPayload> TYPE = new Type<>(B2Mod.id("radar"));
 	public static final StreamCodec<RegistryFriendlyByteBuf, RadarPayload> CODEC = CustomPacketPayload.codec(RadarPayload::write, RadarPayload::new);
 
 	public record Contact(int id, int kind, float x, float y, float z) {
+		public boolean flies() {
+			return kind == AIRCRAFT || kind == FIGHTER;
+		}
 	}
 
 	private RadarPayload(RegistryFriendlyByteBuf b) {
