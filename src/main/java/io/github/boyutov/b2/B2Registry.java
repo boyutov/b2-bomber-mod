@@ -27,6 +27,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -62,6 +63,9 @@ public final class B2Registry {
 	public static final Item RUNWAY_KIT = item("runway_kit", RunwayKitItem::new, new Item.Properties().stacksTo(1).rarity(Rarity.RARE));
 	public static final Item ORDER = item("order", OrderItem::new, new Item.Properties().stacksTo(1).rarity(Rarity.RARE));
 	public static final Item OPPONENT = item("opponent", OpponentItem::new, new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON));
+
+	/** What kills the crew of a crashed aircraft. An explosion of the game does no harm on peaceful, but nobody walks away from a crash there either. */
+	public static final ResourceKey<DamageType> CRASH = ResourceKey.create(Registries.DAMAGE_TYPE, B2Mod.id("crash"));
 
 	/** Runways of a world: saved with it and sent to every player, so that the cockpit can guide the landing. */
 	public static final AttachmentType<List<Runway>> RUNWAYS = AttachmentRegistry.create(B2Mod.id("runways"), builder -> builder

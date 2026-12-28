@@ -19,6 +19,7 @@ import java.util.function.Consumer;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -36,6 +37,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.InterpolationHandler;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -808,9 +810,21 @@ public class B2Entity extends Entity {
 		gone = true;
 		List<Entity> crew = new ArrayList<>(getPassengers());
 		ejectPassengers();
+		for (Entity e : crew) perish(level, e);
 		wreck(level, attacker);
-		for (Entity e : crew) e.hurtServer(level, level.damageSources().explosion(this, attacker), 400);
 		discard();
+	}
+
+	/** Whoever is still aboard dies, on peaceful as well; only the game mode saves a creative player. What the dead carried does not burn. */
+	private void perish(ServerLevel level, Entity person) {
+		// the nose may be deep in the ground by now
+		Vec3 at = Blasts.settle(level, person.position());
+		if (at.y > person.getY()) person.teleportTo(at.x, at.y, at.z);
+		// where players cannot harm each other nobody is to blame, but it is a crash all the same
+		boolean blame = !(attacker instanceof Player enemy) || enemy != person && person instanceof Player victim && victim.canHarmPlayer(enemy);
+		person.hurtServer(level, new DamageSource(level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(B2Registry.CRASH), blame ? attacker : null), Float.MAX_VALUE);
+		if (person.isAlive()) return;
+		for (ItemEntity item : level.getEntitiesOfClass(ItemEntity.class, person.getBoundingBox().inflate(3), i -> i.tickCount == 0)) item.setInvulnerable(true);
 	}
 
 	private void scan(ServerLevel level, ServerPlayer pilot) {

@@ -1,4 +1,4 @@
-"""Writes the small JSON files of the mod: sounds, item models, texts and recipes."""
+"""Writes the small JSON files of the mod: sounds, item models, texts, recipes and the death in a crash."""
 import json, os
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../src/main/resources')
 
@@ -56,6 +56,10 @@ shaped('su57', [' G ', 'IDI', 'BRB'], dict(G='glass', I='iron_block', D='diamond
 shaped('bomb', [' I ', 'ITI', ' R '], dict(I='iron_ingot', T='tnt', R='redstone'), 2, 'tnt', 'equipment')
 shaped('runway_kit', ['CLC', 'CKC', 'CLC'], dict(C='gray_concrete', L='sea_lantern', K='compass'), 1, 'compass')
 shaped('order', ['PRP', 'PMP', 'PPP'], dict(P='paper', R='red_dye', M='map'), 1, 'map')
+
+# ---- the death in a crash: the same on every difficulty, and no armour or potion helps
+put('data/b2/damage_type/crash.json', {'message_id': 'b2.crash', 'scaling': 'never', 'exhaustion': 0.0})
+for tag in ('bypasses_armor', 'bypasses_effects'): put(f'data/minecraft/tags/damage_type/{tag}.json', {'values': ['b2:crash']})
 
 # ---- texts: key -> (Russian, English)
 T = {
@@ -119,6 +123,7 @@ T = {
  'b2.mission.no_sky': ('Приказ действует только под открытым небом', 'The order only works under an open sky'), 'b2.mission.joined': ('%s присоединяется к заданию', '%s joins the mission'), 'b2.mission.not_home': ('Сначала посади дома самолёт, который был на задании', 'First land the aircraft of this mission at home'), 'b2.mission.cancelled': ('Задание отменено', 'Mission cancelled'),
  'b2.mission.target_down': ('Уничтожено: %s (%s из %s)', 'Destroyed: %s (%s of %s)'),
  'b2.target.tank': ('Топливный бак', 'Fuel tank'), 'b2.target.radar': ('Радар', 'Radar'), 'b2.target.depot': ('Склад боеприпасов', 'Ammunition depot'), 'b2.target.hangar': ('Ангар', 'Hangar'), 'b2.target.staff': ('Штаб', 'Headquarters'), 'b2.target.gun': ('Зенитка', 'Gun'),
+ **{'death.attack.b2.crash' + end: ('%1$s разбился на самолёте', '%1$s died in a plane crash') for end in ('', '.player', '.item')},
  'b2.voice.hit.count': ('Цель поражена: %s', 'Targets destroyed: %s'), 'b2.voice.repaired.count': ('Ремонт завершён', 'Repair complete'),
 }
 for v, (ru, en) in VOICE.items(): T['b2.voice.' + v] = (ru, en)

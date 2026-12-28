@@ -131,8 +131,8 @@ public final class Blasts {
 		level.explode(source, level.damageSources().explosion(source, attacker), null, at.x, at.y, at.z, power, fire, Level.ExplosionInteraction.BLOCK);
 	}
 
-	/** Secondary explosions belong on the ground, not inside it. */
-	static Vec3 settle(ServerLevel level, Vec3 at) {
+	/** Secondary explosions and the crew belong on the ground, not inside it. */
+	public static Vec3 settle(ServerLevel level, Vec3 at) {
 		int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING, BlockPos.containing(at).getX(), BlockPos.containing(at).getZ());
 		return at.y < top + 0.5 && at.y > top - 6 ? new Vec3(at.x, top + 0.5, at.z) : at;
 	}
