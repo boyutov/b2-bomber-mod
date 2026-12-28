@@ -40,7 +40,7 @@ public final class Net {
 				}
 			} else if (context.player().getVehicle() instanceof B2Entity aircraft && aircraft.isPilot(context.player())) {
 				switch (payload.action()) {
-					case ActionPayload.ROCKET -> aircraft.shoot(context.player(), payload.target());
+					case ActionPayload.ROCKET, ActionPayload.ROCKET_AT_POINT -> aircraft.shoot(context.player(), payload);
 					case ActionPayload.DECOYS -> aircraft.throwDecoys();
 					case ActionPayload.AIMED -> {
 						if (context.player().level().getEntity(payload.target()) instanceof B2Entity other && other != aircraft && other.getFirstPassenger() instanceof ServerPlayer pilot) ServerPlayNetworking.send(pilot, new VoicePayload("aimed", 0));

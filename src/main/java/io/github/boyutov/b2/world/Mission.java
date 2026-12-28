@@ -16,6 +16,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -71,6 +72,8 @@ public final class Mission {
 	private static final double UNSEEN = 560;
 	/** The fighters turn back at this distance from their base, and near our own. */
 	public static final double TOO_FAR = 1000, TOO_NEAR_HOME = 380;
+	/** As many rounds of a cannon does a rocket count when it strikes a building. */
+	private static final int ROCKET = 15;
 
 	private static final List<Mission> RUNNING = new ArrayList<>();
 
@@ -207,13 +210,23 @@ public final class Mission {
 
 	/** A bomb went off. @return whether that destroyed one of the targets */
 	public static boolean blast(ServerLevel level, Vec3 at) {
+		return struck(level, at, t -> ++t.hits >= t.part.kind.tough);
+	}
+
+	/** A rocket struck, which does as much as a burst of the cannon. @return whether that destroyed one of the targets */
+	public static boolean rocket(ServerLevel level, Vec3 at) {
+		return struck(level, at, t -> (t.holes += ROCKET) >= t.part.kind.thick);
+	}
+
+	/** @param enough counts the hit and tells whether the building falls */
+	private static boolean struck(ServerLevel level, Vec3 at, Predicate<Target> enough) {
 		Mission m = in(level);
 		if (m == null || m.origin == BlockPos.ZERO || m.over > 0) return false;
 		boolean near = Math.abs(m.local(at).x) < BasePlan.HALF + 25 && Math.abs(m.local(at).z - BasePlan.MIDDLE) < 70;
 		if (!near) return false;
 		boolean destroyed = false;
 		for (Target t : List.copyOf(m.targets)) {
-			if (!t.standing || t.distance(at) > 2.5 || ++t.hits < t.part.kind.tough) continue;
+			if (!t.standing || t.distance(at) > 2.5 || !enough.test(t)) continue;
 			m.destroy(t);
 			destroyed |= t.wanted;
 		}

@@ -7,16 +7,19 @@ import io.github.boyutov.b2.net.ActionPayload;
 import io.github.boyutov.b2.net.MissionPayload;
 import io.github.boyutov.b2.world.Mission;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.AbstractButton;
+import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.InputWithModifiers;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.Entity;
 
 /** The order on paper: what to do, how hard it shall be, and the signature. */
 public final class OrderScreen extends Screen {
 	private static final int WIDTH = 230, HEIGHT = 206, INK = 0xFF2A2620, FAINT = 0xFF7A6F5C, STAMP = 0xC8B3261C;
+	private static final float TEXT = 9.5F;
 	private static int difficulty = 1;
 	private int x, y;
 
@@ -42,21 +45,59 @@ public final class OrderScreen extends Screen {
 		y = (height - HEIGHT) / 2;
 		if (running()) {
 			boolean landed = landed();
-			addRenderableWidget(Button.builder(Component.translatable(landed ? "b2.order.hand_in" : "b2.order.cancel"), b -> send(landed ? ActionPayload.HAND_IN : ActionPayload.CANCEL_ORDER)).bounds(x + 16, y + HEIGHT - 34, 96, 20).build());
-			addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> onClose()).bounds(x + WIDTH - 112, y + HEIGHT - 34, 96, 20).build());
+			addRenderableWidget(new Line(x + 16, y + HEIGHT - 34, 96, Component.translatable(landed ? "b2.order.hand_in" : "b2.order.cancel"), () -> send(landed ? ActionPayload.HAND_IN : ActionPayload.CANCEL_ORDER)));
+			addRenderableWidget(new Line(x + WIDTH - 112, y + HEIGHT - 34, 96, Component.translatable("gui.done"), this::onClose));
 			return;
 		}
 		for (int i = 0; i < 3; i++) {
 			int level = i;
-			Button button = Button.builder(Component.translatable("b2.mission.level" + i), b -> {
+			Line choice = new Line(x + 16 + i * 67, y + 112, 64, Component.translatable("b2.mission.level" + i), () -> {
 				difficulty = level;
 				rebuildWidgets();
-			}).bounds(x + 16 + i * 67, y + 112, 64, 20).build();
-			button.active = i != difficulty;
-			addRenderableWidget(button);
+			});
+			choice.active = i != difficulty;
+			addRenderableWidget(choice);
 		}
-		addRenderableWidget(Button.builder(Component.translatable("b2.order.sign"), b -> send(ActionPayload.ORDER)).bounds(x + 16, y + HEIGHT - 34, 126, 20).build());
-		addRenderableWidget(Button.builder(Component.translatable("gui.cancel"), b -> onClose()).bounds(x + WIDTH - 82, y + HEIGHT - 34, 66, 20).build());
+		addRenderableWidget(new Line(x + 16, y + HEIGHT - 34, 126, Component.translatable("b2.order.sign"), () -> send(ActionPayload.ORDER)));
+		addRenderableWidget(new Line(x + WIDTH - 82, y + HEIGHT - 34, 66, Component.translatable("gui.cancel"), this::onClose));
+	}
+
+	/** A button in the style of the sheet: a thin frame around thin letters, filled with ink when it has been chosen. */
+	private static final class Line extends AbstractButton {
+		private final Runnable action;
+
+		Line(int x, int y, int width, Component text, Runnable action) {
+			super(x, y, width, 20, text);
+			this.action = action;
+		}
+
+		@Override
+		public void onPress(InputWithModifiers input) {
+			action.run();
+		}
+
+		@Override
+		protected void renderContents(GuiGraphics g, int mouseX, int mouseY, float partial) {
+			float k = Minecraft.getInstance().getWindow().getGuiScale(), x0 = getX() * k, y0 = getY() * k, x1 = getRight() * k, y1 = getBottom() * k;
+			Draw.begin(g);
+			Draw.rect(x0, y0, x1 - x0, y1 - y0, !active ? INK : isHoveredOrFocused() ? 0x302A2620 : 0x102A2620);
+			frame(x0, y0, x1, y1, INK);
+			Draw.text(getMessage(), (x0 + x1) / 2, (y0 + y1) / 2 + 3.4F * k, TEXT * k / Draw.s, 1, active ? INK : 0xFFF1E8D0);
+			Draw.end();
+		}
+
+		@Override
+		protected void updateWidgetNarration(NarrationElementOutput out) {
+			defaultButtonNarrationText(out);
+		}
+	}
+
+	private static void frame(float x0, float y0, float x1, float y1, int colour) {
+		float line = 0.45F * Minecraft.getInstance().getWindow().getGuiScale() / Draw.s;
+		Draw.line(x0, y0, x1, y0, line, colour);
+		Draw.line(x0, y1, x1, y1, line, colour);
+		Draw.line(x0, y0, x0, y1, line, colour);
+		Draw.line(x1, y0, x1, y1, line, colour);
 	}
 
 	private void send(int action) {
@@ -78,46 +119,56 @@ public final class OrderScreen extends Screen {
 	@Override
 	public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
 		super.render(g, mouseX, mouseY, partial);
-		g.pose().pushMatrix();
-		g.pose().translate(x + 16, y + 15);
-		g.pose().scale(1.3F, 1.3F);
-		g.drawString(font, title, 0, 0, INK, false);
-		g.pose().popMatrix();
-		Draw.symbol(g, Draw.PLANE, x + WIDTH - 30, y + 24, 24, 0, 0xFF4A4438);
 		g.fill(x + 16, y + 33, x + WIDTH - 16, y + 34, FAINT);
-		int line = y + 40;
+		Draw.begin(g);
+		write(title.getString(), x + 16, y + 26, 15, INK);
+		symbol(Mark.BOMBER, x + WIDTH - 32, y + 21, 26, 0xFF4A4438);
 		if (running()) {
-			line = paragraph(g, Component.translatable("b2.order.running"), line);
+			int line = paragraph(Component.translatable("b2.order.running"), y + 48);
 			MissionPayload m = Briefing.mission();
 			for (MissionPayload.Target t : m.targets()) {
-				Draw.symbol(g, t.standing() ? Draw.DIAMOND : Draw.CHECK, x + 21, line + 4, 9, 0, t.standing() ? 0xFFB3261C : 0xFF2F7D3A);
-				g.drawString(font, MissionBoard.name(t), x + 30, line, t.standing() ? INK : FAINT, false);
+				symbol(t.standing() ? Mark.DIAMOND : Mark.CHECK, x + 21, line - 3, 9, t.standing() ? 0xFFB3261C : 0xFF2F7D3A);
+				write(MissionBoard.name(t).getString(), x + 30, line, TEXT, t.standing() ? INK : FAINT);
 				line += 11;
 			}
-			if (m.targets().stream().anyMatch(t -> !t.standing())) paragraph(g, Component.translatable("b2.order.hand_in_hint"), line + 3);
-			return;
+			if (m.targets().stream().anyMatch(t -> !t.standing())) paragraph(Component.translatable("b2.order.hand_in_hint"), line + 3);
+		} else {
+			paragraph(Component.translatable("b2.order.text"), y + 48);
+			write(Component.translatable("b2.order.choose").getString(), x + 16, y + 107, TEXT, INK);
+			paragraph(Component.translatable("b2.order.level" + difficulty), y + 144);
+			// the stamp
+			float k = minecraft.getWindow().getGuiScale(), cx = (x + WIDTH - 50) * k, cy = (y + 158) * k;
+			Draw.turn(cx, cy, -8);
+			float half = Draw.text(Component.translatable("b2.order.stamp").getString(), cx, cy + 3 * k, 8.5F * k / Draw.s, 1, 0.8F * k / Draw.s, STAMP) / 2 + 5 * k;
+			frame(cx - half, cy - 6.5F * k, cx + half, cy + 6.5F * k, STAMP);
 		}
-		line = paragraph(g, Component.translatable("b2.order.text"), line);
-		g.drawString(font, Component.translatable("b2.order.choose"), x + 16, y + 100, INK, false);
-		paragraph(g, Component.translatable("b2.order.level" + difficulty), y + 137);
-		// the stamp
-		g.pose().pushMatrix();
-		g.pose().translate(x + WIDTH - 56, y + 158);
-		g.pose().rotate(-0.13F);
-		Component secret = Component.translatable("b2.order.stamp");
-		int half = font.width(secret) / 2 + 4;
-		g.pose().scale(0.85F, 0.85F);
-		g.renderOutline(-half, -7, half * 2, 14, STAMP);
-		g.drawString(font, secret, -half + 4, -4, STAMP, false);
-		g.pose().popMatrix();
+		Draw.end();
 	}
 
-	private int paragraph(GuiGraphics g, Component text, int line) {
-		for (FormattedCharSequence row : font.split(text, WIDTH - 32)) {
-			g.drawString(font, row, x + 16, line, INK, false);
-			line += 10;
+	/** In the thin letters of the instruments, but at the size of this sheet, which grows with the menus. */
+	private void write(String text, float x, float y, float size, int colour) {
+		float k = minecraft.getWindow().getGuiScale();
+		Draw.text(text, x * k, y * k, size * k / Draw.s, 0, colour);
+	}
+
+	private void symbol(Mark mark, float x, float y, float size, int colour) {
+		float k = minecraft.getWindow().getGuiScale();
+		Draw.symbol(mark, x * k, y * k, size * k / Draw.s, 0, 0.6F * k / Draw.s, colour);
+	}
+
+	private int paragraph(Component text, int line) {
+		float k = minecraft.getWindow().getGuiScale();
+		StringBuilder row = new StringBuilder();
+		for (String word : text.getString().split(" ")) {
+			if (!row.isEmpty() && Draw.width(row + " " + word, TEXT * k / Draw.s, 0) > (WIDTH - 32) * k) {
+				write(row.toString(), x + 16, line, TEXT, INK);
+				line += 10;
+				row.setLength(0);
+			}
+			row.append(row.isEmpty() ? "" : " ").append(word);
 		}
-		return line + 3;
+		write(row.toString(), x + 16, line, TEXT, INK);
+		return line + 13;
 	}
 
 	@Override

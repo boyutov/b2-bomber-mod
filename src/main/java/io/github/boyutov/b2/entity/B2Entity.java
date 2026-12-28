@@ -66,9 +66,9 @@ public class B2Entity extends Entity {
 	public static final int OPPONENT = 4096;
 	/** Doors that open for a rocket: between the engines, and under the root of the wing. Set by the server. */
 	public static final int AFT = 65536, FLANK = 131072;
-	/** Set by the pilot's client: aerobatics, everything is allowed; the trigger of the cannon; the brake parachute. */
-	public static final int STUNT = 8192, FIRE = 16384, CHUTE = 32768;
-	private static final int PILOT_FLAGS = GEAR | BAY | BRAKE | ENGINES | GROUND | STALL | STUNT | FIRE | CHUTE;
+	/** Set by the pilot's client: aerobatics, everything is allowed; the trigger of the cannon; the brake parachute; the engines keep the speed of another aircraft. */
+	public static final int STUNT = 8192, FIRE = 16384, CHUTE = 32768, BESIDE = 262144;
+	private static final int PILOT_FLAGS = GEAR | BAY | BRAKE | ENGINES | GROUND | STALL | STUNT | FIRE | CHUTE | BESIDE;
 
 	private static final EntityDataAccessor<Float> QX = SynchedEntityData.defineId(B2Entity.class, EntityDataSerializers.FLOAT);
 	private static final EntityDataAccessor<Float> QY = SynchedEntityData.defineId(B2Entity.class, EntityDataSerializers.FLOAT);
@@ -621,6 +621,7 @@ public class B2Entity extends Entity {
 		set(STUNT, stunt);
 		set(FIRE, false);
 		set(CHUTE, false);
+		set(BESIDE, false);
 		set(GROUND, flight.onGround);
 		set(STALL, flight.stalled);
 		setPos(flight.x, flight.y - CG, flight.z);
@@ -879,43 +880,60 @@ public class B2Entity extends Entity {
 		return distance > 30 && distance < far && to.dot(toWorld(0, 3, -1).subtract(middle)) > distance * cosine;
 	}
 
-	/** The pilot pressed the key for a rocket. */
-	public void shoot(ServerPlayer by, int target) {
-		if (!(level().getEntity(target) instanceof B2Entity prey) || prey == this || !mayShoot(prey)) return;
-		if (prey.getFirstPassenger() instanceof Player other && !by.canHarmPlayer(other)) {
+	/** A rocket can follow something from here: it is ahead, near enough to be reached and not so near that the rocket would miss it. */
+	public boolean mayFollow(Vec3 target) {
+		return inFront(target, 620, 0.34);
+	}
+
+	/** Something lies in the direction in which a rocket could follow it, but too far away. */
+	public boolean outOfReach(Vec3 target) {
+		return !mayFollow(target) && inFront(target, 1e6, 0.34);
+	}
+
+	/** The pilot pressed the key for a rocket. It goes after what he has chosen if that is ahead, and straight on otherwise. */
+	public void shoot(ServerPlayer by, ActionPayload order) {
+		Entity prey = order.action() == ActionPayload.ROCKET ? level().getEntity(order.target()) : null;
+		if (prey == this || prey != null && !inFront(prey instanceof B2Entity other ? other.toWorld(0, 3, 0) : prey.position(), 660, 0.25)) prey = null;
+		Player pilot = prey instanceof Player p ? p : prey != null && prey.getFirstPassenger() instanceof Player p ? p : null;
+		if (pilot != null && !by.canHarmPlayer(pilot)) {
 			by.displayClientMessage(Component.translatable("b2.message.no_fight"), true);
 			return;
 		}
-		shoot(by, prey);
+		Vec3 goal = order.action() == ActionPayload.ROCKET_AT_POINT ? new Vec3(order.x(), order.y(), order.z()) : null;
+		shoot(by, prey, goal != null && inFront(goal, 660, 0.25) ? goal : null);
 	}
 
-	/** @param by the pilot, or null for the training opponent */
-	void shoot(ServerPlayer by, B2Entity prey) {
-		if (rockets() == 0 || rocketPause > 0 || has(DYING) || has(GROUND) || !(level() instanceof ServerLevel level)) return;
-		rocketPause = 24;
+	/** @param by the pilot, or null for the training opponent, @param prey what the rocket shall follow, or null, @param goal the place it shall hit, or null */
+	void shoot(ServerPlayer by, Entity prey, Vec3 goal) {
+		if (rockets() == 0 || rocketPause > 0 || has(DYING) || !(level() instanceof ServerLevel level)) return;
+		rocketPause = by == null ? 24 : 12;
 		if (!internal()) {
-			launch(level, by, prey);
+			launch(level, by, prey, goal);
 			return;
 		}
 		// first the doors, then the rocket
-		set(rockets() > 2 ? AFT : FLANK, true);
+		boolean rear = rockets() > 2, open = rear ? aft == 1 : flank == 1;
+		set(rear ? AFT : FLANK, true);
 		shut = tickCount + 24;
-		Blasts.later(level, 5, () -> {
-			if (!isRemoved() && !gone && !has(DYING) && prey.isAlive() && rockets() > 0) launch(level, by, prey);
+		Blasts.later(level, open ? 1 : 5, () -> {
+			if (!isRemoved() && !gone && !has(DYING) && rockets() > 0) launch(level, by, prey == null || prey.isAlive() ? prey : null, goal);
 		});
 	}
 
-	private void launch(ServerLevel level, ServerPlayer by, B2Entity prey) {
+	private void launch(ServerLevel level, ServerPlayer by, Entity prey, Vec3 goal) {
 		Vec3 rail = rail(rockets());
 		setAmmo(rockets() - 1, decoys());
 		RocketEntity rocket = new RocketEntity(B2Registry.ROCKET, level);
 		// the pilot's game shows the rocket a little late, so it starts where his aircraft is by then
-		Vec3 start = toWorld(rail.x, rail.y, rail.z).add(velocity().scale(by == null ? 0 : 0.15));
-		rocket.launch(this, by, prey, start, velocity(), internal() ? toWorld(0, -0.42, 0).subtract(toWorld(0, 0, 0)) : Vec3.ZERO);
+		Vec3 start = toWorld(rail.x, rail.y, rail.z).add(velocity().scale(by == null ? 0 : 0.15)), way = aimOfGun(gun, 1);
+		// from the ground it climbs a little and is not pushed down out of the bay
+		boolean standing = has(GROUND);
+		if (standing) way = way.add(0, 0.05, 0).normalize();
+		rocket.launch(this, by, prey, goal, way, start, velocity(), internal() && !standing ? toWorld(0, -0.42, 0).subtract(toWorld(0, 0, 0)) : Vec3.ZERO);
 		level.addFreshEntity(rocket);
 		level.playSound(null, getX(), getY(), getZ(), B2Registry.sound("rocket_launch"), SoundSource.NEUTRAL, 6, 1);
 		// the rocket itself may still be too far away for the other pilot's game to know it
-		if (prey.getFirstPassenger() instanceof ServerPlayer pilot) ServerPlayNetworking.send(pilot, new VoicePayload("rocket", 0));
+		if (prey instanceof B2Entity && prey.getFirstPassenger() instanceof ServerPlayer pilot) ServerPlayNetworking.send(pilot, new VoicePayload("rocket", 0));
 	}
 
 	/** One round of the cannon in the nose. */
@@ -1104,9 +1122,20 @@ public class B2Entity extends Entity {
 		return passenger instanceof Player && getPassengers().size() < seats() && !has(DYING) && !has(OPPONENT);
 	}
 
-	/** Where the camera of the pilot (left) or the copilot stands: leaning forward, so that the horizon is in the middle of the windscreen. */
-	public Vec3 view(int index, float partial) {
-		return toWorld(index == 0 ? -0.62 : 0.62, 4.25, -6.88, partial);
+	/** Where the eyes of the pilot (left) or the copilot are, in body axes: leaning forward, so that the horizon is in the middle of the windscreen. */
+	public Vec3 eye(int index) {
+		return new Vec3(index == 0 ? -0.62 : 0.62, 4.25, -6.88);
+	}
+
+	/** The same place in the world. */
+	public final Vec3 view(int index, float partial) {
+		Vec3 eye = eye(index);
+		return toWorld(eye.x, eye.y, eye.z, partial);
+	}
+
+	/** A camera at the tail for crews that have no window at the back, in body axes, or null. */
+	public Vec3 rearCamera() {
+		return new Vec3(0, 4.5, 8.4);
 	}
 
 	/** Eyes of the pilot (left seat) or the copilot as others see them: low enough for the square head to stay under the roof. */

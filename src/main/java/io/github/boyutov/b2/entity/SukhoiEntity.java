@@ -90,8 +90,8 @@ public final class SukhoiEntity extends JetEntity {
 	}
 
 	@Override
-	public Vec3 view(int index, float partial) {
-		return toWorld(0, 3.30, -6.98, partial);
+	public Vec3 eye(int index) {
+		return new Vec3(0, 3.33, -6.98);
 	}
 
 	@Override

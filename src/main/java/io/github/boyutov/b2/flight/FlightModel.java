@@ -401,7 +401,7 @@ public final class FlightModel {
 				double dx = -Math.sin(angle), dz = Math.cos(angle);
 				double along = cvx * dx + cvz * dz, side = -cvx * dz + cvz * dx;
 				wheelSpeed = along;
-				double braking = (c.brake || c.unmanned ? frame.brakes : 0.012 + (c.throttle < 0.02 && Math.abs(along) < 3 ? 0.10 : 0)) * n;
+				double braking = (c.brake || c.unmanned ? frame.brakes : c.throttle >= 0.02 ? 0.012 : Math.abs(along) < 3 ? 0.112 : 0.035) * n;
 				double fa = -clamp(along * 6 * n / G, -braking, braking);
 				double fs = -clamp(side * 7 * n / G, -0.75 * n, 0.75 * n);
 				addForce(rx, ry, rz, dx * fa - dz * fs, n, dz * fa + dx * fs);

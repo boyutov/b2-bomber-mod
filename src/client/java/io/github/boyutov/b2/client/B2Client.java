@@ -74,6 +74,13 @@ public final class B2Client implements ClientModInitializer {
 			});
 		}
 
+		HudElementRegistry.replaceElement(VanillaHudElements.OVERLAY_MESSAGE, original -> (graphics, delta) -> {
+			if (!Hud.note(graphics, delta.getGameTimeDeltaPartialTick(false))) original.render(graphics, delta);
+		});
+		HudElementRegistry.replaceElement(VanillaHudElements.CHAT, original -> (graphics, delta) -> {
+			if (!Hud.chat(graphics, delta.getGameTimeDeltaPartialTick(false))) original.render(graphics, delta);
+		});
+
 		ClientPlayNetworking.registerGlobalReceiver(BlastPayload.TYPE, (payload, context) -> {
 			if (context.client().level != null) Effects.blast(context.client().level, payload);
 		});
@@ -87,6 +94,10 @@ public final class B2Client implements ClientModInitializer {
 		ClientPlayNetworking.registerGlobalReceiver(ShotPayload.TYPE, (payload, context) -> Shots.add(new Vec3(payload.x(), payload.y(), payload.z()), new Vec3(payload.dx(), payload.dy(), payload.dz())));
 
 		ClientTickEvents.START_CLIENT_TICK.register(B2Client::climbAboard);
+		// the same button looks back in an aircraft, so it must not pick blocks there
+		ClientTickEvents.START_CLIENT_TICK.register(game -> {
+			while (Hud.aircraft() != null && game.options.keyPickItem.consumeClick()) { }
+		});
 		ClientTickEvents.END_CLIENT_TICK.register(game -> {
 			if (game.level == null || game.isPaused()) return;
 			Effects.tick(game.level);
@@ -94,6 +105,7 @@ public final class B2Client implements ClientModInitializer {
 			Voice.tick();
 			Hud.tick();
 			CameraRig.tick(Hud.aircraft());
+			Head.tick(Hud.aircraft());
 			Briefing.tick(game);
 			if (Hud.aircraft() == null) Threats.clear();
 			else Threats.tick(game.level, game.player, Hud.aircraft());

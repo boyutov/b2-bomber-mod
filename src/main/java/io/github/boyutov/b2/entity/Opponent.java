@@ -65,7 +65,7 @@ final class Opponent {
 				wanted = distance < 90 ? turned(ahead, 50 * side) : to.normalize();
 				if (distance < 90 && random.nextInt(80) == 0) side = -side;
 				if (--reload <= 0 && me.mayShoot(foe)) {
-					me.shoot(null, foe);
+					me.shoot(null, foe, null);
 					reload = 260 + random.nextInt(220);
 				}
 				// somebody sits behind: over the top and down on him

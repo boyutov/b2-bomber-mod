@@ -23,9 +23,10 @@ public final class CameraRig {
 	/**
 	 * @param yaw   where the game would look, degrees; other mods may already have turned it
 	 * @param front the camera stands in front of the player and looks back
+	 * @param plain without looking back or after a target
 	 * @return the view from an aircraft, or null when the viewer does not sit in one
 	 */
-	public static Shot shot(Entity viewer, boolean detached, boolean front, float yaw, float pitch, float partial) {
+	public static Shot shot(Entity viewer, boolean detached, boolean front, float yaw, float pitch, float partial, boolean plain) {
 		if (viewer.getVehicle() instanceof ParachuteEntity seat && detached) {
 			Quaternionf turn = level(yaw, pitch);
 			return new Shot(behind(viewer, seat.getPosition(partial).add(0, 4.2, 0), turn, 15), turn);
@@ -47,13 +48,17 @@ public final class CameraRig {
 				turn.slerp(front ? behind.rotateY(Mth.PI) : behind, stunts);
 				above = above.lerp(new Vec3(turn.transform(new Vector3f(0, (float) place[1], 0))), stunts);
 			}
-			return new Shot(behind(viewer, aircraft.toWorld(0, 3.2, 0, partial).add(above), turn, Mth.lerp(stunts, place[0], place[2]) * (1 + 0.22 * rush(aircraft, partial))), turn);
+			if (!plain) Head.outside(aircraft, turn, 1 - stunts, partial);
+			return new Shot(behind(viewer, aircraft.toWorld(0, 3.2, 0, partial).add(above), turn, Mth.lerp(stunts, place[0], place[2]) * (1 + 0.22 * rush(aircraft, partial)) * Head.distance(partial)), turn);
 		}
 		// tilt the head with the aircraft: compare its "up" with the level view
 		Vector3f up = new Quaternionf(turn).conjugate().mul(aircraft.attitude(partial)).transform(new Vector3f(0, 1, 0));
 		turn.rotateZ((float) -Mth.atan2(up.x, up.y));
 		if (stunts > 0) turn.slerp(pilot ? Stunts.inside(aircraft, side, down, partial) : Stunts.seat(aircraft, yaw, pitch, partial), stunts);
-		return new Shot(aircraft.view(Math.max(0, aircraft.getPassengers().indexOf(viewer)), partial), turn);
+		int seat = Math.max(0, aircraft.getPassengers().indexOf(viewer));
+		if (plain) return new Shot(aircraft.view(seat, partial), turn);
+		Vec3 eye = Head.inside(aircraft, seat, turn, partial);
+		return new Shot(aircraft.toWorld(eye.x, eye.y, eye.z, partial), turn);
 	}
 
 	private static float rushOld, rush;

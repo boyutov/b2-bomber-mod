@@ -252,7 +252,7 @@ public final class Stunts {
 	// ---- mouse ----------------------------------------------------------------------------------------------------------------
 
 	/** The mouse moved. @return whether it was used here and must not turn the player */
-	public static boolean mouse(double x, double y) {
+	static boolean mouse(double x, double y) {
 		B2Entity a = Hud.aircraft();
 		if (a == null || !active() || !a.isLocalPilot() || Sight.active()) return false;
 		float right = (float) x * 0.15F, up = (float) -y * 0.15F;

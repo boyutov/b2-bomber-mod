@@ -1,4 +1,4 @@
-"""Item icons, the mod icon and the cockpit symbology (drawn with cairo at high resolution)."""
+"""Item icons, the mod icon and the dark edge of the targeting camera (drawn with cairo at high resolution); the instruments paint themselves."""
 import cairocffi as C, math, numpy as np, os
 from PIL import Image, ImageFilter
 A = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../src/main/resources/assets/b2/'); G = A + 'textures/gui/'; os.makedirs(G, exist_ok=True)
@@ -8,56 +8,12 @@ def save(s, path, mcmeta=True):
     if mcmeta: open(path + '.mcmeta', 'w').write('{"texture": {"blur": true, "clamp": true}}')
 def surf(w, h): s = C.ImageSurface(C.FORMAT_ARGB32, w, h); c = C.Context(s); c.set_line_cap(C.LINE_CAP_ROUND); c.set_line_join(C.LINE_JOIN_ROUND); c.set_source_rgba(1, 1, 1, 1); return s, c
 
-# symbols, white so that the HUD can tint them; every cell is 64 px
-s, c = surf(512, 256)
-def cell(i, j, f, w=4.6):
-    c.save(); c.translate(i * 64 + 32, j * 64 + 32)
-    for col, lw in (((0, 0, 0, .55), w + 3.6), ((1, 1, 1, 1), w)): c.set_source_rgba(*col); c.set_line_width(lw); f(c)
-    c.restore()
-def fpm(c): c.arc(0, 0, 10, 0, 7); c.stroke(); [(c.move_to(*a), c.line_to(*b), c.stroke()) for a, b in (((-10, 0), (-27, 0)), ((10, 0), (27, 0)), ((0, -10), (0, -20)))]
-def aim(c):
-    for k in range(4): c.arc(0, 0, 20, k * math.pi / 2 + .32, (k + 1) * math.pi / 2 - .32); c.stroke()
-    c.arc(0, 0, 2.2, 0, 7); c.fill()
-def box(c):
-    for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1)): c.move_to(x * 24, y * 10); c.line_to(x * 24, y * 24); c.line_to(x * 10, y * 24); c.stroke()
-def diamond(c): c.move_to(0, -23); c.line_to(23, 0); c.line_to(0, 23); c.line_to(-23, 0); c.close_path(); c.stroke()
-def pip(c): c.arc(0, 0, 24, 0, 7); c.stroke(); c.arc(0, 0, 3, 0, 7); c.fill(); [(c.move_to(24 * math.cos(a), 24 * math.sin(a)), c.line_to(17 * math.cos(a), 17 * math.sin(a)), c.stroke()) for a in (0, math.pi / 2, math.pi, -math.pi / 2)]
-def plane(c):
-    p = [(0, -22), (27, 9), (21, 15), (13, 8), (8, 13), (0, 7), (-8, 13), (-13, 8), (-21, 15), (-27, 9)]; c.move_to(*p[0]); [c.line_to(*q) for q in p[1:]]; c.close_path(); c.stroke_preserve(); c.fill()
-def tri(c): c.move_to(0, -17); c.line_to(15, 13); c.line_to(-15, 13); c.close_path(); c.stroke_preserve(); c.fill()
-def dot(c): c.arc(0, 0, 11, 0, 7); c.stroke_preserve(); c.fill()
-def sq(c): c.rectangle(-11, -11, 22, 22); c.stroke_preserve(); c.fill()
-def rwy(c): c.rectangle(-8, -25, 16, 50); c.stroke(); [(c.move_to(0, y), c.line_to(0, y + 6), c.stroke()) for y in (-17, -3, 11)]
-def arrow(c): c.move_to(-12, 10); c.line_to(0, -12); c.line_to(12, 10); c.stroke()
-def bank(c): c.move_to(0, -10); c.line_to(9, 7); c.line_to(-9, 7); c.close_path(); c.stroke()
-def nose(c): c.move_to(-26, 0); c.line_to(-11, 0); c.line_to(0, 11); c.line_to(11, 0); c.line_to(26, 0); c.stroke()
-def eject(c): c.move_to(0, -22); c.line_to(18, 6); c.line_to(-18, 6); c.close_path(); c.stroke(); c.move_to(-18, 18); c.line_to(18, 18); c.stroke()
-def cross(c): [(c.move_to(*a), c.line_to(*b), c.stroke()) for a, b in (((-26, 0), (-8, 0)), ((8, 0), (26, 0)), ((0, -26), (0, -8)), ((0, 8), (0, 26)))]
-def star(c, full=True):
-    p = [((24 if k % 2 == 0 else 10) * math.sin(k * math.pi / 5), -(24 if k % 2 == 0 else 10) * math.cos(k * math.pi / 5) + 2) for k in range(10)]; c.move_to(*p[0]); [c.line_to(*q) for q in p[1:]]; c.close_path(); c.stroke_preserve(); c.fill() if full else c.new_path()
-def check(c): c.move_to(-19, 2); c.line_to(-6, 16); c.line_to(20, -15); c.stroke()
-def home(c): c.move_to(-23, 1); c.line_to(0, -21); c.line_to(23, 1); c.stroke(); c.move_to(-15, 1); c.line_to(-15, 20); c.line_to(15, 20); c.line_to(15, 1); c.stroke()
-def gun(c): [(c.move_to(*p), c.line_to(*q), c.stroke()) for p, q in (((-26, 0), (-15, 0)), ((15, 0), (26, 0)), ((0, 15), (0, 26)))]; c.arc(0, 0, 2.2, 0, 7); c.fill()
-def lead(c): c.arc(0, 0, 25, 0, 7); c.stroke()
-def hit(c): [(c.move_to(x * 16, y * 16), c.line_to(x * 25, y * 25), c.stroke()) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
-def jet(c):
-    p = [(0, -26), (3, -17), (5, -8), (21, 7), (22, 12), (8, 12), (12, 20), (12, 23), (4, 20), (0, 23)]; p += [(-x, y) for x, y in reversed(p[1:-1])]; c.move_to(*p[0]); [c.line_to(*q) for q in p[1:]]; c.close_path(); c.stroke_preserve(); c.fill()
-for k, f in enumerate((fpm, aim, box, diamond, pip, plane, tri, dot, sq, rwy, arrow, bank, nose, eject, cross, star, lambda c: star(c, False), check, home, gun, lead, hit, jet)): cell(k % 8, k // 8, f, 7 if f in (check, home) else 5 if f is gun else 3.2 if f in (jet, lead) else 4.6)
-save(s, G + 'symbols.png')
-
-# radar face: dark glass, range rings, bearing ticks, bezel; the map and the blips are drawn in between by the mod
-n = 256; s, c = surf(n, n); c.translate(n / 2, n / 2); c.arc(0, 0, 118, 0, 7); c.set_source_rgba(.012, .045, .03, .86); c.fill(); save(s, G + 'radar_back.png')
-s, c = surf(n, n); c.translate(n / 2, n / 2); g = (.42, 1, .66)
-for r, a in ((39.3, .30), (78.6, .30), (116, .75)): c.set_source_rgba(*g, a); c.set_line_width(1.6); c.arc(0, 0, r, 0, 7); c.stroke()
-for d in range(0, 360, 10):
-    a = math.radians(d); l = 11 if d % 30 == 0 else 5; c.set_source_rgba(*g, .75); c.set_line_width(1.8 if d % 30 == 0 else 1.1); c.move_to(116 * math.sin(a), -116 * math.cos(a)); c.line_to((116 - l) * math.sin(a), -(116 - l) * math.cos(a)); c.stroke()
-for a in (0, math.pi / 2): c.set_source_rgba(*g, .16); c.set_line_width(1.2); c.move_to(116 * math.sin(a), -116 * math.cos(a)); c.line_to(-116 * math.sin(a), 116 * math.cos(a)); c.stroke()
-gr = C.LinearGradient(-90, -120, 90, 120); [gr.add_color_stop_rgba(*q) for q in ((0, .40, .42, .44, 1), (.5, .13, .14, .15, 1), (1, .27, .28, .30, 1))]; c.set_source(gr); c.set_line_width(7); c.arc(0, 0, 121.5, 0, 7); c.stroke(); save(s, G + 'radar_front.png')
-# sweep: a soft wedge behind the beam, pointing up
-yy, xx = (np.mgrid[0:n, 0:n] + .5) / n * 2 - 1; r = np.hypot(xx, yy) * 128; an = np.degrees(np.arctan2(xx, -yy)); t = np.clip(1 + an / 62, 0, 1) * (an <= 0); al = t ** 2.2 * .42 * (r < 115) + .75 * (np.abs(an) < .9) * (r < 115)
-Image.fromarray((np.stack([np.full((n, n), .45), np.ones((n, n)), np.full((n, n), .68), np.clip(al, 0, 1)], -1) * 255).astype(np.uint8), 'RGBA').save(G + 'radar_sweep.png'); open(G + 'radar_sweep.png.mcmeta', 'w').write('{"texture": {"blur": true, "clamp": true}}')
+n = 256; yy, xx = (np.mgrid[0:n, 0:n] + .5) / n * 2 - 1
 # sight camera: vignette
 v = np.clip((np.hypot(xx * 1.02, yy * 1.02) - .72) / .55, 0, 1) ** 1.6 * .82; Image.fromarray((np.stack([v * 0, v * 0, v * 0, v], -1) * 255).astype(np.uint8), 'RGBA').save(G + 'sight.png'); open(G + 'sight.png.mcmeta', 'w').write('{"texture": {"blur": true, "clamp": true}}')
+
+def plane(c):
+    p = [(0, -22), (27, 9), (21, 15), (13, 8), (8, 13), (0, 7), (-8, 13), (-13, 8), (-21, 15), (-27, 9)]; c.move_to(*p[0]); [c.line_to(*q) for q in p[1:]]; c.close_path(); c.stroke_preserve(); c.fill()
 
 # items
 I = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'icons/')

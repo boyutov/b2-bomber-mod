@@ -4,9 +4,12 @@
 	"compatibilityLevel": "JAVA_21",
 	"client": [
 		"CameraMixin",
+		"ChatAccessor",
 		"EntityMixin",
 		"GameRendererMixin",
-		"LivingEntityRendererMixin"
+		"GuiAccessor",
+		"LivingEntityRendererMixin",
+		"MouseHandlerMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

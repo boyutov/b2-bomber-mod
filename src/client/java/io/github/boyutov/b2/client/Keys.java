@@ -15,6 +15,7 @@ public final class Keys {
 	public static final KeyMapping DECOYS = key("decoys", GLFW.GLFW_KEY_C);
 	public static final KeyMapping SIGHT = key("sight", GLFW.GLFW_KEY_V);
 	public static final KeyMapping LOOK = key("look", GLFW.GLFW_KEY_LEFT_ALT);
+	public static final KeyMapping BACK = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.b2.back", InputConstants.Type.MOUSE, GLFW.GLFW_MOUSE_BUTTON_MIDDLE, CATEGORY));
 	public static final KeyMapping HELP = key("help", GLFW.GLFW_KEY_H);
 
 	private Keys() {

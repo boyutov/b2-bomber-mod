@@ -45,7 +45,7 @@ public abstract class CameraMixin {
 
 	@Inject(method = "setup", at = @At("TAIL"))
 	private void b2$fly(Level level, Entity entity, boolean detached, boolean mirrored, float partial, CallbackInfo info) {
-		CameraRig.Shot shot = CameraRig.shot(entity, detached, mirrored, yRot, xRot, partial);
+		CameraRig.Shot shot = CameraRig.shot(entity, detached, mirrored, yRot, xRot, partial, false);
 		float yaw = CameraRig.tremble(0), pitch = CameraRig.tremble(1);
 		if (shot == null) {
 			// an explosion nearby shakes everyone, not only the crew

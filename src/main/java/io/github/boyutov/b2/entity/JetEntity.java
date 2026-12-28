@@ -143,8 +143,13 @@ public class JetEntity extends B2Entity {
 	}
 
 	@Override
-	public Vec3 view(int index, float partial) {
-		return toWorld(0, 4.08, -5.72, partial);
+	public Vec3 eye(int index) {
+		return new Vec3(0, 4.08, -6.20);
+	}
+
+	@Override
+	public Vec3 rearCamera() {
+		return null;
 	}
 
 	@Override

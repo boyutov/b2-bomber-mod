@@ -31,8 +31,8 @@ public final class Airframe {
 	public double chute;
 	/** Thrust at rest, the speed at which nothing is left of it, and how quickly the engines answer. */
 	public double thrust = 5.2, thrustEnds = 112, spool = 1;
-	/** Speed at which the wing stalls in level flight, at which the nose can be raised for take-off, and for the approach, m/s. */
-	public double stall = 25, rotate = 30, approach = 34;
+	/** Speed at which the wing stalls in level flight, at which the nose can be raised for take-off, for the approach, and the one to which the aircraft comes back by itself, m/s. */
+	public double stall = 25, rotate = 30, approach = 34, cruise = 46;
 
 	// ---- normal flight: what the controller allows itself
 	/** Bank when slow and what is added when fast, how eagerly it is taken up, and how fast at most, radians and seconds. */
@@ -154,6 +154,7 @@ public final class Airframe {
 		f.stall = 31;
 		f.rotate = 40;
 		f.approach = 43;
+		f.cruise = 72;
 		f.bankSlow = Math.toRadians(25);
 		f.bankFast = Math.toRadians(54);
 		f.bankGain = 3.2;

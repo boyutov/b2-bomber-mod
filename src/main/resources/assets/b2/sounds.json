@@ -765,16 +765,6 @@
 			"b2:voice/no_rounds_en"
 		]
 	},
-	"voice.hold.ru": {
-		"sounds": [
-			"b2:voice/hold_ru"
-		]
-	},
-	"voice.hold.en": {
-		"sounds": [
-			"b2:voice/hold_en"
-		]
-	},
 	"voice.beside.ru": {
 		"sounds": [
 			"b2:voice/beside_ru"

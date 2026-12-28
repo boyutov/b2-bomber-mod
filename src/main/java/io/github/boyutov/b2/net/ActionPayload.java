@@ -11,7 +11,8 @@ public record ActionPayload(int action, int target, double x, double y, double z
 	public static final int DROP = 1;
 	public static final int DROP_AT_ENTITY = 2;
 	public static final int DROP_AT_POINT = 3;
-	public static final int ROCKET = 4;
+	/** A rocket after an entity, or straight on when {@code target} is -1; and one at a place on the ground. */
+	public static final int ROCKET = 4, ROCKET_AT_POINT = 11;
 	public static final int DECOYS = 5;
 	/** The player has another aircraft in his sight: its pilot gets a warning. */
 	public static final int AIMED = 6;

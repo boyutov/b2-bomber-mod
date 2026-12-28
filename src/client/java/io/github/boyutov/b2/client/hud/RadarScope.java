@@ -1,12 +1,10 @@
 package io.github.boyutov.b2.client.hud;
 
 import com.mojang.blaze3d.platform.NativeImage;
-import io.github.boyutov.b2.B2Mod;
 import io.github.boyutov.b2.B2Registry;
 import io.github.boyutov.b2.client.Briefing;
 import io.github.boyutov.b2.client.Sight;
 import io.github.boyutov.b2.entity.B2Entity;
-import io.github.boyutov.b2.entity.JetEntity;
 import io.github.boyutov.b2.entity.RocketEntity;
 import io.github.boyutov.b2.flight.LevelTerrain;
 import io.github.boyutov.b2.net.MissionPayload;
@@ -14,13 +12,9 @@ import io.github.boyutov.b2.net.RadarPayload;
 import io.github.boyutov.b2.world.Mission;
 import io.github.boyutov.b2.world.Runway;
 import java.util.List;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
@@ -29,18 +23,17 @@ import net.minecraft.world.phys.Vec3;
 
 /** Round radar picture, own heading up: relief of the ground, a turning beam and everything that moves. */
 final class RadarScope {
-	private static final Identifier BACK = B2Mod.id("textures/gui/radar_back.png"), FRONT = B2Mod.id("textures/gui/radar_front.png"), SWEEP = B2Mod.id("textures/gui/radar_sweep.png"), MAP = B2Mod.id("dynamic/radar_map");
 	private static final int N = 128, ROWS = 16;
 	/** Blocks from the middle to the second ring, true to scale: more for the fast ones. Between that ring and the rim distances shrink, up to {@link B2Entity#FAR}. */
 	private static double range = 250;
-	/** The rim lies at this share of the picture's half size, the second ring at that share of the way to the rim. */
-	private static final float RIM = 116F / 128F, INNER = 78.6F / 116F, OUTER = 0.955F;
+	/** The second ring lies at this share of the way to the rim, and nothing is drawn farther out than at the other one. */
+	private static final float INNER = 0.68F, OUTER = 0.955F;
 
-	private static DynamicTexture texture;
+	private static Sheet map;
 	private static final int[] HEIGHTS = new int[N * N];
 	private static int row;
 	private static double scanX, scanZ, shownX, shownZ;
-	private static boolean ready;
+	private static boolean ready, fresh;
 
 	private RadarScope() {
 	}
@@ -52,11 +45,8 @@ final class RadarScope {
 
 	/** Scans a few rows of the ground per tick; the picture is replaced when it is complete. */
 	static void tick(B2Entity a) {
-		if (texture == null) {
-			texture = new DynamicTexture(() -> "b2 radar map", N, N, true);
-			Minecraft.getInstance().getTextureManager().register(MAP, texture);
-		}
-		NativeImage image = texture.getPixels();
+		if (map == null) map = new Sheet("b2 radar map", N, N);
+		NativeImage image = map.getPixels();
 		if (image == null) return;
 		range = a.flight.frame.nimble() ? 350 : 250;
 		double cell = range * 2 / N;
@@ -76,11 +66,11 @@ final class RadarScope {
 					if (west == Integer.MIN_VALUE) west = h;
 					if (north == Integer.MIN_VALUE) north = h;
 					boolean water = !level.getFluidState(p.set(x, h - 1, z)).isEmpty();
-					// ground rising towards the aircraft's height turns amber, higher ground red
+					// slopes that face the light are bright, water is dark; ground rising towards the aircraft's height turns amber, higher ground red
 					double above = a.has(B2Entity.GROUND) ? -99 : h - a.getY();
-					float k = water ? 0.10F : Mth.clamp(0.36F + (h - west) * 0.06F + (h - north) * 0.06F + (h & 7) * 0.006F, 0.13F, 1);
-					int red = above > 0 ? 255 : above > -14 ? 235 : 70, green = above > 0 ? 70 : above > -14 ? 170 : 235, blue = above > -14 ? 45 : 135;
-					colour = (int) (Mth.clamp((1 - (float) r) * 9, 0, 1) * 225) << 24 | (int) (red * k) << 16 | (int) (green * k) << 8 | (int) (blue * k);
+					float k = water ? 0.05F : Mth.clamp(0.26F + (h - west) * 0.07F + (h - north) * 0.07F, 0.08F, 0.75F);
+					int tint = above > 0 ? 0xFF5A46 : above > -14 ? 0xFFC860 : 0xDFFFF0;
+					colour = (int) (Mth.clamp((1 - (float) r) * 5, 0, 1) * (above > -14 ? Math.max(k, 0.5F) : k) * 255) << 24 | tint;
 				}
 				HEIGHTS[j * N + i] = h;
 				image.setPixel(i, j, colour);
@@ -89,7 +79,7 @@ final class RadarScope {
 		row += ROWS;
 		if (row >= N) {
 			row = 0;
-			texture.upload();
+			fresh = true;
 			shownX = scanX;
 			shownZ = scanZ;
 			ready = true;
@@ -102,9 +92,9 @@ final class RadarScope {
 		return Math.min(OUTER, INNER + (OUTER - INNER) * Math.log(distance / range) / Math.log(B2Entity.FAR / range));
 	}
 
-	/** Size of an aircraft: the farther away, the smaller. */
+	/** Size of an aircraft: the farther away, the smaller; as in a window with 1080 lines. */
 	private static float size(double distance) {
-		return (float) Mth.clamp(14 * Math.pow(80 / (80 + distance), 0.36), 4.4, 12.5);
+		return (float) Mth.clamp(32 * Math.pow(80 / (80 + distance), 0.36), 12, 28);
 	}
 
 	/** Where something lies on the picture, from its middle. */
@@ -120,7 +110,7 @@ final class RadarScope {
 	}
 
 	/** The buildings of the enemy base as red squares, or the way to it, or the way home, at the rim. */
-	private static void mission(GuiGraphics g, Vec3 own, float cx, float cy, float radius, double sin, double cos) {
+	private static void mission(Vec3 own, float cx, float cy, float radius, double sin, double cos) {
 		Mission.Stage stage = Briefing.stage();
 		if (stage == null) return;
 		boolean seen = false;
@@ -128,37 +118,50 @@ final class RadarScope {
 			Spot s = spot(own, t.x(), t.z(), sin, cos, radius);
 			if (!s.near()) continue;
 			seen = true;
-			Draw.symbol(g, Draw.SQUARE, cx + s.x, cy + s.y, 6.5F, 0, Draw.RED);
+			Draw.symbol(Mark.SQUARE, cx + s.x, cy + s.y, 18, 0, 1.3F, Draw.RED);
 		}
 		boolean back = stage == Mission.Stage.RETURN || stage == Mission.Stage.ESCAPE;
 		if (seen || !back && Briefing.targets().isEmpty()) return;
 		Vec3 to = back ? Briefing.home() : Briefing.base();
 		Spot s = spot(own, to.x, to.z, sin, cos, radius);
-		Draw.symbol(g, back ? Draw.HOME : Draw.DIAMOND, cx + s.x, cy + s.y, 10, 0, back ? Draw.GREEN : Draw.AMBER);
+		Draw.symbol(back ? Mark.HOME : Mark.DIAMOND, cx + s.x, cy + s.y, 26, 0, 1.4F, back ? Draw.GREEN : Draw.AMBER);
 	}
 
-	static void draw(GuiGraphics g, B2Entity a, float cx, float cy, float radius, float partial) {
+	/** @param cx place of the middle and @param radius of the rim, pixels */
+	static void draw(B2Entity a, float cx, float cy, float radius, float partial) {
+		cx = Math.round(cx);
+		cy = Math.round(cy);
 		double yaw = Math.toRadians(a.getYRot(partial)), sin = Math.sin(yaw), cos = Math.cos(yaw);
-		float size = radius / RIM * 2, scale = (float) (radius * INNER / range);
+		float scale = (float) (radius * INNER / range);
 		Vec3 own = a.getPosition(partial);
-		Draw.picture(g, BACK, cx, cy, size, 0, 256, 0xFFFFFFFF);
+		Draw.haze(cx, cy, radius, 0x50000000);
 		if (ready) {
+			if (fresh) {
+				map.upload();
+				fresh = false;
+			}
 			// north is up in the picture; turn it so that the nose is up, and slide it by the distance flown since the scan
 			double dx = shownX - own.x, dz = shownZ - own.z;
 			float x = (float) (-dx * cos - dz * sin) * scale, y = (float) -(-dx * sin + dz * cos) * scale;
-			g.enableScissor(Math.round(cx - radius), Math.round(cy - radius), Math.round(cx + radius), Math.round(cy + radius));
-			Draw.picture(g, MAP, cx + x, cy + y, radius * INNER * 2, 180 - a.getYRot(partial), N, 0xF0FFFFFF);
-			g.disableScissor();
+			Draw.picture(map, cx + x, cy + y, radius * INNER * 2, 180 - a.getYRot(partial), 0xE0FFFFFF);
 		}
-		float beam = (System.currentTimeMillis() % 2600) / 2600F * 360;
-		Draw.picture(g, SWEEP, cx, cy, size, beam, 256, 0xB0FFFFFF);
+		float beam = (System.currentTimeMillis() % 2600) / 2600F * 360, r = (float) Math.toRadians(beam);
+		Draw.sector(cx, cy, radius - 1, beam - 50, beam, 0x00EAFFF4, 0x30EAFFF4);
+		Draw.line(cx, cy, cx + Mth.sin(r) * (radius - 1), cy - Mth.cos(r) * (radius - 1), 1, 0x90EAFFF4);
+		Draw.ring(cx, cy, radius * INNER / 2, 1, 0x28EAFFF4);
+		Draw.ring(cx, cy, radius * INNER, 1, 0x40EAFFF4);
+		Draw.ring(cx, cy, radius, 1.4F, Draw.DIM);
+		for (int d = 0; d < 360; d += 30) {
+			float w = (float) (Math.toRadians(d) + Math.PI - yaw), x = Mth.sin(w), y = -Mth.cos(w), in = radius - Hud.u(d % 90 == 0 ? 9 : 5);
+			Draw.line(cx + x * in, cy + y * in, cx + x * radius, cy + y * radius, 1.2F, d == 0 ? Draw.WHITE : Draw.DIM);
+		}
 
-		for (Runway r : a.level().getAttachedOrElse(B2Registry.RUNWAYS, List.of())) {
-			Spot s = spot(own, (r.thresholdX(false) + r.thresholdX(true)) / 2, (r.thresholdZ(false) + r.thresholdZ(true)) / 2, sin, cos, radius);
-			float turn = (float) Math.toDegrees(Math.atan2(r.stepX(false), -r.stepZ(false))) + 180 - a.getYRot(partial);
-			Draw.symbol(g, Draw.RUNWAY, cx + s.x, cy + s.y, s.near() ? 14 : 8, turn, Draw.WHITE);
+		for (Runway run : a.level().getAttachedOrElse(B2Registry.RUNWAYS, List.of())) {
+			Spot s = spot(own, (run.thresholdX(false) + run.thresholdX(true)) / 2, (run.thresholdZ(false) + run.thresholdZ(true)) / 2, sin, cos, radius);
+			float turn = (float) Math.toDegrees(Math.atan2(run.stepX(false), -run.stepZ(false))) + 180 - a.getYRot(partial);
+			Draw.symbol(Mark.RUNWAY, cx + s.x, cy + s.y, s.near() ? 40 : 26, turn, 1.3F, Draw.WHITE);
 		}
-		mission(g, own, cx, cy, radius, sin, cos);
+		mission(own, cx, cy, radius, sin, cos);
 		for (RadarPayload.Contact c : Sight.contacts) {
 			Entity e = a.level().getEntity(c.id());
 			Vec3 p = e != null ? e.getPosition(partial) : new Vec3(c.x(), c.y(), c.z());
@@ -167,14 +170,14 @@ final class RadarScope {
 			float x = s.x, y = s.y;
 			// a blip glows when the beam passes and fades until the next pass
 			float bearing = (float) Math.toDegrees(Math.atan2(x, -y)), since = Mth.positiveModulo(beam - bearing, 360) / 360;
-			float k = 1 - 0.72F * since;
 			boolean locked = c.id() == Sight.lockedId();
+			float k = locked ? 1 : 1 - 0.7F * since;
 			switch (c.kind()) {
-				case RadarPayload.HOSTILE -> Draw.symbol(g, Draw.TRIANGLE, cx + x, cy + y, 5.5F, 0, Draw.alpha(Draw.RED, locked ? 1 : k));
-				case RadarPayload.PLAYER -> Draw.symbol(g, Draw.SQUARE, cx + x, cy + y, 5.5F, 0, Draw.alpha(0xFF6FD6FF, locked ? 1 : k));
-				case RadarPayload.FIGHTER, RadarPayload.JET, RadarPayload.AIRCRAFT -> Draw.symbol(g, c.kind() == RadarPayload.AIRCRAFT ? Draw.PLANE : Draw.JET, cx + x, cy + y, size(s.distance), (e == null ? c.yaw() : e.getYRot()) - a.getYRot(partial),
-						Draw.alpha(c.kind() == RadarPayload.FIGHTER ? Draw.RED : Draw.AMBER, locked ? 1 : Math.max(0.65F, k)));
-				default -> Draw.symbol(g, Draw.DOT, cx + x, cy + y, 3.2F, 0, Draw.alpha(Draw.GREEN, k * 0.8F));
+				case RadarPayload.HOSTILE -> Draw.symbol(Mark.TRIANGLE, cx + x, cy + y, 16, 0, 1.3F, Draw.alpha(Draw.RED, k));
+				case RadarPayload.PLAYER -> Draw.symbol(Mark.SQUARE, cx + x, cy + y, 16, 0, 1.3F, Draw.alpha(Draw.BLUE, k));
+				case RadarPayload.FIGHTER, RadarPayload.JET, RadarPayload.AIRCRAFT -> Draw.symbol(e instanceof B2Entity b ? Outline.of(b).mark() : c.kind() == RadarPayload.AIRCRAFT ? Mark.BOMBER : Mark.FIGHTER, cx + x, cy + y, size(s.distance), (e == null ? c.yaw() : e.getYRot()) - a.getYRot(partial),
+						Draw.alpha(c.kind() == RadarPayload.FIGHTER ? Draw.RED : Draw.AMBER, Math.max(0.7F, k)));
+				default -> Draw.symbol(Mark.DOT, cx + x, cy + y, 9, 0, Draw.alpha(Draw.WHITE, k * 0.6F));
 			}
 		}
 		for (Entity e : ((ClientLevel) a.level()).entitiesForRendering()) {
@@ -184,20 +187,19 @@ final class RadarScope {
 			if (!s.near()) continue;
 			boolean after = rocket.prey() == a.getId();
 			if (after && System.currentTimeMillis() % 240 < 80) continue;
-			Draw.symbol(g, Draw.DOT, cx + s.x, cy + s.y, after ? 6.5F : 4.5F, 0, after ? Draw.RED : Draw.WHITE);
+			Draw.symbol(Mark.DOT, cx + s.x, cy + s.y, after ? 18 : 12, 0, after ? Draw.RED : Draw.WHITE);
 		}
 		Vec3 target = Sight.target(partial);
 		if (target != null) {
 			Spot s = spot(own, target.x, target.z, sin, cos, radius);
-			Draw.symbol(g, Draw.BOX, cx + s.x, cy + s.y, Sight.lockedAircraft() ? size(s.distance) + 3 : 11, 0, Draw.AMBER);
+			Draw.corners(cx + s.x, cy + s.y, Hud.u(Sight.lockedAircraft() ? size(s.distance) + 6 : 24), 0.25F, 1.2F, Draw.AMBER);
 		}
-		Draw.symbol(g, a instanceof JetEntity ? Draw.JET : Draw.PLANE, cx, cy, a instanceof JetEntity ? 12 : 11, 0, Draw.WHITE);
-		Draw.picture(g, FRONT, cx, cy, size, 0, 256, 0xFFFFFFFF);
-		// north mark on the rim
+		Draw.symbol(Outline.of(a).mark(), cx, cy, 28, 0, Draw.WHITE);
+		// the way north, and how far the second ring and the rim are
 		double north = Math.PI - yaw;
-		Draw.text(g, Component.translatable("b2.hud.north"), cx + (float) Math.sin(north) * radius * 0.82F, cy - (float) Math.cos(north) * radius * 0.82F - 2.5F, 0.62F, 1, Draw.WHITE);
-		// how far the second ring and the rim are
-		Draw.text(g, String.valueOf((int) range), cx + radius * 0.50F, cy + radius * 0.50F, 0.5F, 0, Draw.DIM);
-		Draw.text(g, Draw.distance(B2Entity.FAR), cx + radius * 0.76F, cy + radius * 0.80F, 0.55F, 0, Draw.DIM);
+		Draw.text(Component.translatable("b2.hud.north"), cx + (float) Math.sin(north) * (radius - Hud.u(20)), cy - (float) Math.cos(north) * (radius - Hud.u(20)) + Hud.u(6), 15, 1, Draw.WHITE);
+		float side = (float) Math.sqrt(0.5);
+		Draw.text(String.valueOf((int) range), cx + radius * INNER * side + Hud.u(2), cy + radius * INNER * side + Hud.u(10), 13, 0, Draw.DIM);
+		Draw.text(Draw.distance(B2Entity.FAR), cx + radius * side + Hud.u(6), cy + radius * side + Hud.u(14), 13, 0, Draw.DIM);
 	}
 }

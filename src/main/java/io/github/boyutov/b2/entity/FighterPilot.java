@@ -263,7 +263,7 @@ final class FighterPilot {
 		steer(level, to, Mth.clamp(hisSpeed + (distance - 125 - me.getId() % 3 * 32) * 0.3, 46, FAST));
 		long quiet = level.getGameTime() - prey.huntedAt;
 		if (reload == 0 && distance < 235 && quiet > PAUSE[me.skill] && angle(nose(), to) < Math.toRadians(13) && me.sees(prey)) {
-			me.shoot(null, prey);
+			me.shoot(null, prey, null);
 			prey.huntedAt = level.getGameTime();
 			reload = 110 + random.nextInt(120);
 		}

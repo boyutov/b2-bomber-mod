@@ -126,7 +126,7 @@ public final class Gun {
 		Vec3 wish = nose;
 		if (aim != null) {
 			CameraType view = Minecraft.getInstance().options.getCameraType();
-			CameraRig.Shot shot = CameraRig.shot(player, !view.isFirstPerson(), view.isMirrored(), player.getYRot(), player.getXRot(), 1);
+			CameraRig.Shot shot = CameraRig.shot(player, !view.isFirstPerson(), view.isMirrored(), player.getYRot(), player.getXRot(), 1, true);
 			Vec3 eye = shot == null ? muzzle : shot.at(), point = eye.add(aim.scale(distance + eye.distanceTo(muzzle)));
 			if (best == null) {
 				HitResult hit = player.level().clip(new ClipContext(muzzle.add(nose.scale(4)), eye.add(aim.scale(REACH)), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, player));

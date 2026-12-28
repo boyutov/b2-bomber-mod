@@ -289,8 +289,9 @@ def roof(m):
     glass(m, 'glass', 14, 'glass', np.linspace(-8.5, ARCH, 9))
     glass(m, 'canopy_glass', 14, 'glass', np.linspace(ARCH + .01, HINGE, 11))
     round_ = np.linspace(0, math.pi, 21)
-    frame(m, 'body', (ARCH - .055, ARCH - .004), round_)
-    frame(m, 'canopy', (ARCH + .004, ARCH + .062), round_)
+    # the bow in front of the pilot is as thin as it can be
+    frame(m, 'body', (ARCH - .024, ARCH - .003), round_, (.012, -.017))
+    frame(m, 'canopy', (ARCH + .003, ARCH + .030), round_, (.012, -.017))
     frame(m, 'canopy', (HINGE - .16, HINGE), round_)
     foot = np.array([0, .035, .075])
     for a in (foot, math.pi - foot):
@@ -299,9 +300,9 @@ def roof(m):
     # three mirrors under the arch
     for x, turn in ((0, 0), (-.27, .5), (.27, -.5)):
         a = math.pi / 2 - x * 1.95
-        p = np.array([*(np.array(canopy(ARCH + .03, np.array([a]), -.066)).ravel()), ARCH + .05])
-        m.box('canopy', p, (.13, .055, .03), 'frame')
-        m.box('canopy', p + (0, 0, .017), (.115, .042, .008), 'mirror')
+        p = np.array([*(np.array(canopy(ARCH + .03, np.array([a]), -.046)).ravel()), ARCH + .03])
+        m.box('canopy', p, (.116, .042, .022), 'frame')
+        m.box('canopy', p + (0, 0, .012), (.108, .034, .006), 'mirror')
 
 
 def brake(m):
@@ -381,6 +382,7 @@ def place(q, island):
         return np.stack([x + t / 1.05 * w, y + (np.clip((q[:, 2] - 8.3) / 1.55, 0, 1)) * (h - 1)], 1)
     if island == 'burner': return np.tile([(SWATCH['white'][0] + 20, SWATCH['white'][1] + 64)], (4, 1)) + (q[:, :2] - q[0, :2]) * 18
     o, d = SWATCH[island], np.abs(np.cross(q[2] - q[0], q[3] - q[1]))
+    if island == 'mirror' and np.argmax(d) == 2: return np.array(o) + 2 + np.stack([(q[:, 0] - q[:, 0].min()) / np.ptp(q[:, 0]), (q[:, 1].max() - q[:, 1]) / np.ptp(q[:, 1])], 1) * 36
     keep = [a for a in range(3) if a != int(np.argmax(d))]
     return np.array(o) + 4 + np.clip((q[:, keep] - q[:, keep].min(0)) * 24, 0, 30)
 
@@ -637,6 +639,13 @@ def shadow(mesh, points, normals, used, near, rays=48, reach=1.6):
     return cv2.resize(np.where(weight > .02, small / np.maximum(weight, .02), 1), (W, H), interpolation=cv2.INTER_LINEAR)[tuple(near)]
 
 
+def reflection(im, x, y, size):
+    """What the mirrors show: sky, haze over the horizon and the dark back of the aircraft at the lower edge."""
+    v = np.linspace(0, 1, size)
+    c = np.stack([np.interp(v, (0, .55, .66, .72, .84, .88, 1), k) for k in ((.44, .70, .80, .52, .50, .30, .24), (.60, .80, .85, .56, .53, .33, .27), (.84, .92, .91, .52, .47, .35, .30))], 1)
+    im[y:y + size, x:x + size, :3] = (c * 255).astype(np.uint8)[:, None]
+
+
 def main():
     near, far = build(1), build(.45)
     write(near, 'fighter.obj')
@@ -649,6 +658,7 @@ def main():
     im *= (.42 + .58 * shadow(near, *seen))[..., None]
     im = np.clip(im * 255, 0, 255).astype(np.uint8)
     alpha = np.full((H, W, 1), 255, np.uint8)
+    reflection(im, *SWATCH['mirror'], 40)
     x, y = SWATCH['glass']
     alpha[y:y + 42, x:x + 42] = 96
     im = np.concatenate([im, alpha], -1)

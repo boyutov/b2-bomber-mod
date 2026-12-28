@@ -31,8 +31,6 @@ public final class PilotController {
 	private static int still = 100;
 	/** They have turned the aircraft in normal flight, and it has not come to rest yet. */
 	private static boolean turning;
-	/** The speed key has done its work and must be let go first. */
-	private static boolean keptS;
 	/** Ground speed is held back because the world ahead is not loaded yet. */
 	public static boolean waiting;
 	/** -1 unknown, 0 rough, 1 flat: the ground where the aircraft would touch down. */
@@ -76,17 +74,16 @@ public final class PilotController {
 		boolean ground = f.onGround;
 
 		// wheels up and in the air nothing is forbidden
-		boolean clean = !ground && !gearDown && a.gear == 1 && !Sight.active() && !a.has(B2Entity.DYING), pull = speed(a, o, clean);
-		if (o.keyUp.isDown()) throttle = Math.min(1, throttle + 0.02F);
-		// in the air the brake key takes the thrust away too, because the other one keeps the speed there
-		if ((ground ? o.keyDown : o.keyJump).isDown() && !Stunts.rearing()) throttle = Math.max(0, throttle - 0.025F);
-		if (Cruise.active()) throttle = Cruise.throttle(a);
+		boolean clean = !ground && !gearDown && a.gear == 1 && !Sight.active() && !a.has(B2Entity.DYING);
+		// a short touch of both keys is only a hand that comes from the one to the other
+		both = o.keyUp.isDown() && o.keyDown.isDown() && !ground ? both + 1 : 0;
+		boolean pull = both >= 5 && clean;
+		CONTROLS.brake = thrust(a, o, ground);
 		int roll = (o.keyRight.isDown() ? 1 : 0) - (o.keyLeft.isDown() ? 1 : 0);
 		still = roll == 0 ? still + 1 : 0;
 		eased = Mth.approach(eased, roll, roll * eased < 0 ? 0.2F : roll == 0 ? 0.12F : ground ? 0.16F : 0.055F);
 		CONTROLS.roll = eased * Math.abs(eased) * (3 - 2 * Math.abs(eased));
 		CONTROLS.calm = still > 30 ? 0 : f.frame.keyRoll * (roll != 0 ? 1 : 0.6 + 0.05 * still);
-		CONTROLS.brake = o.keyJump.isDown() || Cruise.brake();
 		while (Keys.GEAR.consumeClick()) {
 			if (ground || a.has(B2Entity.GEAR_BROKEN)) {
 				Audio.play("beep", player.position(), 1, 0.7F, 0);
@@ -107,7 +104,7 @@ public final class PilotController {
 			Stunts.finish(a);
 			Sight.toggle(player, a);
 		}
-		while (Keys.LOCK.consumeClick()) Sight.lockNext(player, a);
+		Head.lock(player, a);
 		while (Keys.ROCKET.consumeClick()) shoot(a, player);
 		while (Keys.DECOYS.consumeClick()) decoys(a);
 
@@ -117,12 +114,8 @@ public final class PilotController {
 		boolean nimble = f.frame.nimble();
 		if (nimble && clean) Stunts.save(a, player);
 		boolean stunts = Stunts.begin(a, player, clean, roll, pull, Keys.LOOK.isDown(), o.keyJump.isDown()), look = Keys.LOOK.isDown() && !stunts;
-		if (look && !looking) {
-			lookYaw = player.getYRot();
-			lookPitch = player.getXRot();
-		} else if (!look && looking && !Sight.active()) {
-			Sight.turn(player, lookYaw, lookPitch);
-		}
+		if (look) lookAround(player);
+		else if (looking && !Sight.active()) Sight.turn(player, lookYaw, lookPitch);
 		looking = look;
 		if (!look && !stunts && !Sight.active()) aim = player.getViewVector(1);
 		// the mouse belongs to the targeting pod: the keys turn the aircraft without losing height
@@ -162,7 +155,7 @@ public final class PilotController {
 		f.tick(CONTROLS, a.terrain);
 		takeAlong(a, f, course, !stunts && !Sight.active());
 		boolean trigger = o.keyAttack.isDown() && a.maxRounds() > 0 && !bayOpen && !f.onGround && !a.has(B2Entity.DYING);
-		int flags = (gearDown ? B2Entity.GEAR : 0) | (bayOpen ? B2Entity.BAY : 0) | (CONTROLS.brake ? B2Entity.BRAKE : 0) | (f.power > 0.02 || throttle > 0 ? B2Entity.ENGINES : 0) | (f.onGround ? B2Entity.GROUND : 0) | (f.stalled ? B2Entity.STALL : 0) | (stunts ? B2Entity.STUNT : 0) | (trigger && a.rounds() > 0 ? B2Entity.FIRE : 0) | (f.chute > 0 ? B2Entity.CHUTE : 0);
+		int flags = (gearDown ? B2Entity.GEAR : 0) | (bayOpen ? B2Entity.BAY : 0) | (CONTROLS.brake ? B2Entity.BRAKE : 0) | (f.power > 0.02 || throttle > 0 ? B2Entity.ENGINES : 0) | (f.onGround ? B2Entity.GROUND : 0) | (f.stalled ? B2Entity.STALL : 0) | (stunts ? B2Entity.STUNT : 0) | (trigger && a.rounds() > 0 ? B2Entity.FIRE : 0) | (f.chute > 0 ? B2Entity.CHUTE : 0) | (Cruise.beside() ? B2Entity.BESIDE : 0);
 		a.flown(flags);
 		Stunts.follow(a, player, roll != 0 || pull);
 		if (stunts && !Stunts.active() && !Sight.active()) aim = player.getViewVector(1);
@@ -198,6 +191,14 @@ public final class PilotController {
 		if (looking) aim = aim.yRot(-along * Mth.DEG_TO_RAD);
 	}
 
+	/** From now on the mouse only turns the head: the aircraft remembers where it was going. */
+	static void lookAround(LocalPlayer player) {
+		if (looking) return;
+		looking = true;
+		lookYaw = player.getYRot();
+		lookPitch = player.getXRot();
+	}
+
 	private static void begin(B2Entity a, LocalPlayer player) {
 		boolean again = current == a.getId() && moves == a.moves();
 		current = a.getId();
@@ -205,7 +206,6 @@ public final class PilotController {
 		Stunts.reset();
 		Cruise.stop();
 		Signals.reset();
-		keptS = true;
 		eased = 0;
 		turning = false;
 		a.readyToFly();
@@ -234,31 +234,36 @@ public final class PilotController {
 	}
 
 	/**
-	 * The speed key on its own keeps the present speed; together with the key for more thrust it raises the nose.
+	 * One key speeds up, another one slows down. In the air the engines hold the speed when both are let go, on the ground the aircraft rolls out.
 	 *
-	 * @return whether the nose shall go up
+	 * @return whether the brakes are on
 	 */
-	private static boolean speed(B2Entity a, Options o, boolean clean) {
-		boolean key = o.keyDown.isDown(), thrust = o.keyUp.isDown();
-		if (a.flight.onGround || a.has(B2Entity.DYING)) {
-			// down on the wheels the engines have nothing to hold any more
-			if (Cruise.active() && a.flight.onGround) throttle = 0;
+	private static boolean thrust(B2Entity a, Options o, boolean ground) {
+		boolean faster = o.keyUp.isDown(), slower = o.keyJump.isDown() || o.keyDown.isDown() && !faster;
+		if (ground || a.has(B2Entity.DYING)) {
 			Cruise.stop();
-			both = 0;
-			keptS = true;
-			return false;
+			throttle = Mth.approach(throttle, faster ? 1 : 0, faster ? 0.03F : 0.05F);
+			return slower;
 		}
-		if (thrust || o.keyJump.isDown()) Cruise.stop();
-		both = key && thrust ? both + 1 : 0;
-		if (!key) keptS = false;
-		else if (!keptS && !thrust) {
-			keptS = true;
-			Cruise.begin(a);
+		if (faster) {
+			Cruise.stop();
+			if (!slower) throttle = Math.min(1, throttle + 0.04F);
+			return slower;
 		}
-		// a short touch of both is only a hand that comes from the one key to the other
-		if (both < 5 || !clean) return false;
-		keptS = true;
-		return true;
+		// the nose is up as a brake, and the engines only carry the weight
+		if (Stunts.rearing()) return o.keyJump.isDown();
+		if (slower) {
+			// slower than this it would not fly any more
+			if (a.flight.airspeed < Cruise.least(a) + 1) {
+				throttle = Cruise.hold(a, Cruise.least(a));
+				return false;
+			}
+			Cruise.stop();
+			throttle = Math.max(0, throttle - 0.06F);
+			return true;
+		}
+		throttle = Cruise.coast(a);
+		return Cruise.brake();
 	}
 
 	private static boolean loaded(B2Entity a, FlightModel f, double seconds) {
@@ -288,18 +293,16 @@ public final class PilotController {
 	}
 
 	private static void shoot(B2Entity a, LocalPlayer player) {
-		if (rocketPause > 0 || a.has(B2Entity.GROUND) || a.has(B2Entity.DYING)) return;
+		if (rocketPause > 0 || a.has(B2Entity.DYING)) return;
 		if (a.rockets() == 0) {
 			Voice.say("no_rockets", 60, null);
 			return;
 		}
-		if (!Sight.rocketReady) {
-			player.displayClientMessage(Component.translatable(Sight.lockedAircraft() ? "b2.message.not_ahead" : "b2.message.lock_aircraft", Keys.LOCK.getTranslatedKeyMessage()), true);
-			Audio.play("beep", player.position(), 1, 0.8F, 0);
-			return;
-		}
-		rocketPause = 25;
-		ClientPlayNetworking.send(new ActionPayload(ActionPayload.ROCKET, Sight.lockedId(), 0, 0, 0));
+		rocketPause = 13;
+		ActionPayload order = Sight.rocket(a);
+		Vec3 target = Sight.target(1);
+		if (target != null && order.action() == ActionPayload.ROCKET && order.target() < 0) player.displayClientMessage(Component.translatable(a.outOfReach(target) ? "b2.message.rocket_far" : "b2.message.rocket_straight"), true);
+		ClientPlayNetworking.send(order);
 		Voice.say("rocket_away", 20, null);
 		Effects.addShake(0.3F);
 	}

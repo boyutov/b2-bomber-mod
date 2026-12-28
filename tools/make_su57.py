@@ -124,8 +124,9 @@ def roof(m):
     round_ = np.linspace(0, math.pi, 21)
     m.loft('glass', [ring(a, np.linspace(0, math.pi, 15)) for a in np.linspace(-8.86, ARCH, 9)], 'glass', closed=False)
     m.loft('canopy_glass', [ring(a, np.linspace(0, math.pi, 15)) for a in np.linspace(ARCH + .01, GLASS_END, 9)], 'glass', closed=False)
-    strip(m, 'body', (ARCH - .040, ARCH - .004), round_)
-    strip(m, 'canopy', (ARCH + .004, ARCH + .050), round_)
+    # the bow in front of the pilot is as thin as it can be
+    strip(m, 'body', (ARCH - .024, ARCH - .003), round_, thick=(.012, -.016))
+    strip(m, 'canopy', (ARCH + .003, ARCH + .030), round_, thick=(.012, -.016))
     strip(m, 'canopy', np.linspace(GLASS_END - .03, REAR, 5), round_, 'hull')
     foot = np.array([0, .03, .065])
     for a in (foot, math.pi - foot):
@@ -133,9 +134,9 @@ def roof(m):
         strip(m, 'canopy', np.linspace(ARCH + .03, GLASS_END, 8), a)
     for x, turn in ((-.24, .5), (.24, -.5)):
         a = math.pi / 2 - x * 2.1
-        p = np.array([*(np.array(canopy(ARCH + .03, np.array([a]), -.066)).ravel()), ARCH + .06])
-        m.box('canopy', p, (.13, .055, .03), 'frame')
-        m.box('canopy', p + (0, 0, .017), (.115, .042, .008), 'mirror')
+        p = np.array([*(np.array(canopy(ARCH + .03, np.array([a]), -.046)).ravel()), ARCH + .03])
+        m.box('canopy', p, (.116, .042, .022), 'frame')
+        m.box('canopy', p + (0, 0, .012), (.108, .034, .006), 'mirror')
 
 
 def border(m, part, out, into, island='frame'):
@@ -477,6 +478,7 @@ def place(q, island):
         return np.stack([x + t / 1.05 * w, y + np.clip((q[:, 2] - a) / (b - a), 0, 1) * (h - 1)], 1)
     if island == 'burner': return np.array(SWATCH['burner']) + 20 + (q[:, :2] - (math.copysign(ENGINE[0], q[:, 0].mean()), ENGINE[1])) * 36
     o, d = SWATCH[island], np.abs(n)
+    if island == 'mirror' and np.argmax(d) == 2: return np.array(o) + 2 + np.stack([(q[:, 0] - q[:, 0].min()) / np.ptp(q[:, 0]), (q[:, 1].max() - q[:, 1]) / np.ptp(q[:, 1])], 1) * 41
     keep = [a for a in range(3) if a != int(np.argmax(d))]
     return np.array(o) + 5 + np.clip((q[:, keep] - q[:, keep].min(0)) * 24, 0, 30)
 
@@ -688,6 +690,7 @@ def main():
     for name, (x, y) in SWATCH.items(): im[y:y + 45, x:x + 45] = np.array(COLOURS[name]) * (1 + .02 * rng.normal(0, 1, (45, 45, 1)))
     im = np.clip(im * 255, 0, 255).astype(np.uint8)
     alpha = np.full((H, W, 1), 255, np.uint8)
+    f.reflection(im, *SWATCH['mirror'], 45)
     x, y = SWATCH['glass']
     alpha[y:y + 45, x:x + 45] = 118
     im = np.concatenate([im, alpha], -1)

@@ -58,7 +58,6 @@ LINES = {
  'cannon': (0, 'Пушка.', 'Guns.'),
  'bombs': (0, 'Бомбы.', 'Bombs.'),
  'no_rounds': (0, 'Снаряды кончились.', 'Guns empty.'),
- 'hold': (0, 'Держу скорость.', 'Holding speed.'),
  'beside': (0, 'Держусь рядом.', 'Holding formation.'),
  'sign': (0, 'Сигнал от напарника.', 'Signal from your wingman.'),
  'clear_home': (0, 'Чисто. Возвращаемся домой.', 'All clear. Returning home.'),

@@ -111,6 +111,14 @@ public final class Sight {
 		Audio.play("switch", player.position(), 1, 1, 0);
 	}
 
+	/** The wheel changes between the two pictures. */
+	static void closer(boolean closer) {
+		int wish = closer ? ZOOM.length - 1 : 1;
+		if (mode == wish) return;
+		mode = wish;
+		Audio.play("switch", Minecraft.getInstance().player.position(), 1, 1, 0);
+	}
+
 	private static void look(LocalPlayer player, Vec3 to) {
 		turn(player, (float) (Mth.atan2(-to.x, to.z) * Mth.RAD_TO_DEG), (float) (-Mth.atan2(to.y, to.horizontalDistance()) * Mth.RAD_TO_DEG));
 	}
@@ -297,6 +305,25 @@ public final class Sight {
 			inRange = p.subtract(target).horizontalDistance() < 3;
 		}
 		if (inRange && !before && aircraft.bay > 0.9F && aircraft.bombs() > 0) Voice.say("in_range", 100, null);
+	}
+
+	/** What a rocket would do now: follow the locked target if that is ahead, or an enemy close to the cross, or fly straight on. */
+	public static ActionPayload rocket(B2Entity aircraft) {
+		ActionPayload straight = new ActionPayload(ActionPayload.ROCKET, -1, 0, 0, 0);
+		Vec3 target = target(1);
+		if (target != null && aircraft.mayFollow(target)) return lockedId >= 0 ? new ActionPayload(ActionPayload.ROCKET, lockedId, 0, 0, 0) : new ActionPayload(ActionPayload.ROCKET_AT_POINT, -1, target.x, target.y, target.z);
+		Vec3 from = aircraft.toWorld(0, 3, 0), nose = aircraft.aimOfGun(0, 1);
+		double best = Math.cos(Math.toRadians(14));
+		for (RadarPayload.Contact c : contacts) {
+			// a friend is only followed when the pilot has locked him
+			if (!c.flies() || c.kind() != RadarPayload.FIGHTER && !(Minecraft.getInstance().level.getEntity(c.id()) instanceof B2Entity b && b.has(B2Entity.OPPONENT))) continue;
+			Vec3 middle = middle(c, 1);
+			double near = middle.subtract(from).normalize().dot(nose);
+			if (near < best || !aircraft.mayShoot(middle)) continue;
+			best = near;
+			straight = new ActionPayload(ActionPayload.ROCKET, c.id(), 0, 0, 0);
+		}
+		return straight;
 	}
 
 	public static ActionPayload drop() {
