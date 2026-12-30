@@ -1,269 +1,275 @@
-# B-2 Bomber
+# Strike Wing
 
-Мод для Minecraft 1.21.11 (Fabric): стратегический бомбардировщик B-2 и истребители БК-52 и Су-57. На них можно взлетать, бомбить, драться с другими самолётами, выполнять задания и садиться.
+[На русском](README.ru.md)
+
+A mod for Minecraft 1.21.11 (Fabric) with aircraft you can fly: the B-2 bomber and two fighters, the BK-52 and the Su-57. Take off, drop bombs, fight other aircraft, fly missions and land again.
 
 | | |
 | --- | --- |
-| ![Самолёт над лесом](docs/flight.jpg) | ![Су-57 в горах](docs/mountains.jpg) |
-| ![Истребитель Су-57](docs/su57.jpg) | ![Су-57 делает кобру](docs/cobra.jpg) |
-| ![Истребитель БК-52](docs/fighter.jpg) | ![Кабина БК-52](docs/fighter_cockpit.jpg) |
-| ![Кабина B-2](docs/cockpit.jpg) | ![Кабина Су-57](docs/su57_cockpit.jpg) |
-| ![Взгляд назад из кабины](docs/back.jpg) | ![Прицел и захват цели](docs/sight.jpg) |
-| ![Бой на пушках](docs/duel.jpg) | ![Ловушки против ракет](docs/flares.jpg) |
-| ![База противника](docs/base.jpg) | ![Удар по топливному баку](docs/strike.jpg) |
-| ![Пуск двух ракет](docs/rockets.jpg) | ![Падение](docs/crash.jpg) |
-| ![Посадка с тормозным парашютом](docs/parachute.jpg) | ![Разворот](docs/turn.jpg) |
+| ![The bomber above a forest](docs/flight.jpg) | ![The Su-57 in the mountains](docs/mountains.jpg) |
+| ![The Su-57 fighter](docs/su57.jpg) | ![The Su-57 doing the cobra](docs/cobra.jpg) |
+| ![The BK-52 fighter](docs/fighter.jpg) | ![The cockpit of the BK-52](docs/fighter_cockpit.jpg) |
+| ![The cockpit of the B-2](docs/cockpit.jpg) | ![The cockpit of the Su-57](docs/su57_cockpit.jpg) |
+| ![Looking back from the cockpit](docs/back.jpg) | ![The sight and a locked target](docs/sight.jpg) |
+| ![A duel with cannons](docs/duel.jpg) | ![Flares against missiles](docs/flares.jpg) |
+| ![The enemy base](docs/base.jpg) | ![A hit on a fuel tank](docs/strike.jpg) |
+| ![Two missiles launched](docs/rockets.jpg) | ![A crash](docs/crash.jpg) |
+| ![Landing with the brake parachute](docs/parachute.jpg) | ![A turn](docs/turn.jpg) |
 
-## Что умеет мод
+## What the mod can do
 
-- **Полёт.** Тяга, подъёмная сила, сваливание, крен в поворотах, шасси с амортизаторами. Самолёт летит туда, куда смотрит игрок.
-- **Истребители.** БК-52 и Су-57 с пушкой, ракетами и бомбами, своей кабиной и тормозным парашютом. Су-57 прячет оружие в отсеках и умеет кобру.
-- **Трюки.** Бочка, мёртвая петля, свеча, полёт на ребре и вверх ногами. Отдельных кнопок нет: газ, нос вверх, крен. За крыльями остаётся белый след.
-- **Полоса.** Набор для постройки проверяет место, выравнивает землю и строит полосу 240 на 25 блоков с разметкой и огнями.
-- **Бомбы и прицел.** 16 бомб, камера с увеличением, захват цели, расчёт точки падения.
-- **Воздушный бой.** Ракеты, которые можно пускать в любой момент, пушка с прицелом, ловушки, предупреждение о пуске и учебный противник.
-- **Задания.** База противника с ангаром, топливными баками, радаром и зенитками. Разбомби её, оторвись от истребителей и вернись домой. На второй заход истребители тоже вылетят.
-- **Повреждения.** У корпуса, двигателей и крыльев своя прочность. Разбитый самолёт дымит, горит, теряет управление и взрывается.
-- **Кабина.** Широкий обзор, взгляд назад и слежение за целью. На экране тонкие приборы, радар с рельефом, который видит самолёты за два километра, и помощь при посадке, а голос предупреждает об опасности. Русский и английский язык.
-- **Эффекты.** Дым, огонь, следы за самолётом, пыль с земли, звук взрыва, который доходит с задержкой.
-- **Экипаж.** В бомбардировщике два места, в истребителях одно. Катапульта и парашют есть у всех. Кто не успел выпрыгнуть, погибает вместе с самолётом.
+- **Flight.** Thrust, lift, stalls, banking in turns, landing gear with shock absorbers. The aircraft flies where the player looks.
+- **Fighters.** The BK-52 and the Su-57 have a cannon, missiles and bombs, cockpits of their own and a brake parachute. The Su-57 hides its weapons in bays and can do the cobra.
+- **Stunts.** Barrel roll, loop, vertical climb, knife-edge and inverted flight. There are no special keys, just throttle, nose up and bank. The wings leave a white trail.
+- **Runway.** A building kit checks the place, levels the ground and builds a runway of 240 by 25 blocks with markings and lights.
+- **Bombs and sight.** 16 bombs, a camera with zoom, target lock and a mark that shows where a bomb will fall.
+- **Air combat.** Missiles you can fire at any moment, a cannon with an aiming mark, flares, a missile warning and a training opponent.
+- **Missions.** An enemy base with a hangar, fuel tanks, a radar and anti-aircraft guns. Bomb it, shake off the fighters and come home. When you return for a second pass, the fighters are in the air again too.
+- **Damage.** The hull, the engines and the wings each take damage. A wrecked aircraft smokes, burns, loses control and explodes.
+- **Cockpit.** A wide view, a look over the shoulder and a view that follows the target. Thin instruments on the screen, a radar that shows the terrain and sees aircraft two kilometres away, help with landing, and a voice that warns of danger. In English and Russian.
+- **Effects.** Smoke, fire, trails behind the aircraft, dust from the ground, and explosions whose sound arrives with a delay.
+- **Crew.** The bomber has two seats, the fighters have one. All of them have ejection seats and parachutes. Whoever does not get out in time dies with the aircraft.
 
-## Установка
+## Installation
 
-1. Скачай `b2-bomber-1.6.1.jar` со страницы [Releases](../../releases) и положи в папку `mods` своей версии игры.
-2. Туда же положи [Fabric API](https://modrinth.com/mod/fabric-api) для 1.21.11.
-3. Fabric Loader нужен версии 0.17.3 или новее.
+1. Download `strike-wing-1.6.2.jar` from the [Releases](../../releases) page and put it into the `mods` folder of your game version.
+2. Put [Fabric API](https://modrinth.com/mod/fabric-api) for 1.21.11 into the same folder.
+3. Fabric Loader has to be version 0.17.3 or newer.
 
-Для игры вдвоём мод и Fabric API нужны обоим игрокам, а на отдельном сервере и самому серверу. Версия мода у всех должна быть одинаковая.
+To play together, both players need the mod and Fabric API, and so does a dedicated server. Everybody needs the same version of the mod.
 
-## Первый полёт
+Up to version 1.6.1 the mod was called B-2 Bomber. Worlds, keys and commands have stayed the same, and the old `b2-bomber` file in the `mods` folder can be deleted.
 
-1. Творческий режим, вкладка «Бомбардировщик B-2». Или команды `/give @s b2:runway_kit` и `/give @s b2:b2`.
-2. Найди ровное место. Встань в середине будущей полосы, посмотри туда, куда она должна идти, и нажми набором по земле. Мод проверит перепад высот и покажет контур. Второе нажатие построит полосу.
-3. Встань у начала полосы, смотри вдоль неё и поставь самолёт. Он сам встанет по оси.
-4. Нажми правой кнопкой по самолёту с пустой рукой.
-5. Держи `W`. Когда появится «ПОДНИМАЙ НОС», подними взгляд чуть выше горизонта. После взлёта убери шасси: `G`.
+## First flight
 
-Полоса не обязательна: самолёту хватает ровной площадки 55 на 25 блоков, чтобы его поставить, но для разбега нужно около 150 блоков. Истребителю хватает 16 на 22 блока и 130 блоков разбега.
+1. Creative mode, the "Strike Wing" tab. Or the commands `/give @s b2:runway_kit` and `/give @s b2:b2`.
+2. Find a level place. Stand in the middle of the future runway, look in the direction it should run and use the kit on the ground. The mod checks how uneven the place is and shows the outline. A second click builds the runway.
+3. Stand at the beginning of the runway, look along it and place the aircraft. It lines itself up.
+4. Right-click the aircraft with an empty hand.
+5. Hold `W`. When "ROTATE" appears, look slightly above the horizon. After take-off, raise the landing gear: `G`.
 
-## Управление
+You can do without a runway. A level area of 55 by 25 blocks is enough to place the aircraft, but the take-off run is about 150 blocks long. A fighter needs 16 by 22 blocks and a run of 130 blocks.
 
-| Клавиша | Действие |
+## Controls
+
+| Key | Action |
 | --- | --- |
-| Мышь | куда лететь, хоть вертикально вверх |
-| `W` | разгон; отпустишь, и самолёт летит дальше с этой скоростью |
-| `S` | тормозить |
-| `W` и `S` вместе | нос вверх: свеча, петля |
-| `A` / `D` | крен: коротко, чтобы чуть накренить, держать, чтобы сделать бочку; по очереди: покачать крыльями; на земле поворот |
-| `Пробел` | тоже тормоз; на Су-57 вместе с носом вверх кобра |
-| `G` | шасси |
-| `B` | створки бомболюка; у истребителя переключает пушку и бомбы |
-| `V` | прицел: обзор, увеличение, выключить |
-| `X` | захватить цель под крестом; без прицела следующая цель на радаре, самолёты первыми. В задании с открытыми створками цели базы по очереди. Держать: смотреть на захваченную цель |
-| Левая кнопка | сбросить бомбу; у истребителя ещё и стрелять из пушки |
-| `R` | ракета: в захваченную цель, без цели прямо по курсу |
-| `C` | ловушки |
-| `Левый Alt` | держать: осмотреться, не меняя курса |
-| Колесо мыши | крутить: обзор шире или ближе; нажать и держать: посмотреть назад |
-| `F5` | вид снаружи |
-| `Shift` | на земле выйти, в воздухе держать полсекунды: катапульта; под парашютом держать: быстрее вниз |
-| `H` | подсказка на экране |
+| Mouse | where to fly, even straight up |
+| `W` | speed up; let go, and the aircraft flies on at this speed |
+| `S` | slow down |
+| `W` and `S` together | nose up: vertical climb, loop |
+| `A` / `D` | bank: tap to lean a little, hold for a barrel roll, press in turn to rock the wings; steer on the ground |
+| `Space` | brake as well; in the Su-57, together with nose up, the cobra |
+| `G` | landing gear |
+| `B` | bomb bay doors; in a fighter, switch between cannon and bombs |
+| `V` | sight: wide, zoom, off |
+| `X` | lock the target under the cross; without the sight, the next target on the radar, aircraft first. In a mission with the doors open, the targets of the base one after another. Hold: keep looking at the locked target |
+| Left mouse button | drop a bomb; in a fighter, also fire the cannon |
+| `R` | missile: at the locked target, or straight ahead without one |
+| `C` | flares |
+| `Left Alt` | hold: look around without changing course |
+| Mouse wheel | turn: wider or closer view; press and hold: look back |
+| `F5` | outside view |
+| `Shift` | on the ground, get out; in the air, hold for half a second to eject; under the parachute, hold to come down faster |
+| `H` | help on the screen |
 
-Клавиши меняются в настройках игры, раздел «Самолёты B-2 Bomber».
+You can change the keys in the options of the game, under "Strike Wing".
 
-## Скорость
+## Speed
 
-Держи `W`, и самолёт разгоняется. Отпусти, и он летит дальше с той же скоростью, а лишнее отдаёт понемногу: примерно за минуту остаётся спокойная скорость, 260 км/ч у истребителя и 165 у бомбардировщика. Ниже она сама не опустится. В наборе высоты двигатели добавят тягу, а то, что набрал в пике, останется с тобой.
+Hold `W` to speed up. Let go, and the aircraft flies on at the same speed and gives away the excess little by little. After about a minute it settles at a calm speed: 260 km/h for a fighter, 165 for the bomber. It does not drop below that by itself. In a climb the engines add thrust, and what you gain in a dive stays with you.
 
-`S` и `Пробел` тормозят, пока держишь. Отпустишь на нужной скорости, и самолёт её сохранит. Затормозить до падения не получится: немного выше этой границы двигатели включатся сами.
+`S` and `Space` slow you down while you hold them. Let go at the speed you want, and the aircraft keeps it. You cannot brake so hard that you fall: slightly above that limit the engines come on by themselves.
 
-С выпущенным шасси самолёт сам замедляется до скорости захода на посадку.
+With the landing gear down, the aircraft slows to its approach speed by itself.
 
-## Обзор
+## View
 
-- **Из кабины** видно шире, чем обычно в игре. Колесо мыши делает обзор ещё шире или, наоборот, приближает.
-- **Назад.** Нажми колесо и держи: лётчик обернётся через плечо, а мышью можно посмотреть вокруг. Он смотрит в ту сторону, где захваченная цель или куда поворачивает самолёт. У B-2 окон сзади нет, поэтому включается камера на хвосте.
-- **За целью.** Захвати самолёт (`X`) и держи `X`: взгляд пойдёт за ним, куда бы он ни улетел, а самолётом ты управляешь как обычно.
-- **Вокруг.** С `Alt` голова поворачивается за мышью. Лётчик наклоняется к борту, чтобы посмотреть вниз, и выглядывает из-за кресла.
-- **Снаружи** всё это тоже работает, а колесо отодвигает и приближает камеру.
+- **From the cockpit** you see more than usual in the game. The mouse wheel makes the view even wider or brings it closer.
+- **Behind you.** Press the wheel and hold it: the pilot turns to look over the shoulder, and you can look around with the mouse. The head turns to the side where the locked target is, or where the aircraft is turning. The B-2 has no windows at the back, so a camera on the tail takes over.
+- **After a target.** Lock an aircraft (`X`) and hold `X`: your eyes follow it wherever it flies, while you steer as usual.
+- **Around you.** With `Alt` the head follows the mouse. The pilot leans to the side to look down and peers round the seat.
+- **From outside** all of this works as well, and the wheel moves the camera away or closer.
 
-## Истребитель БК-52
+## The BK-52 fighter
 
-Одноместный истребитель: быстрее бомбардировщика, выдерживает перегрузку 7 g и сразу поворачивает туда, куда ты посмотрел, даже круто вверх или вниз. Самолёт вымышленный и ни одну настоящую машину не повторяет.
+A single-seat fighter. It is faster than the bomber, withstands 7 g and turns at once to where you look, even steeply up or down. The aircraft is fictional and does not copy any real one.
 
-Возьми его в творческой вкладке или командой `/give @s b2:jet`, поставь у начала полосы и садись, как в бомбардировщик. Кнопки те же, другие только две: `B` переключает пушку и бомбы, левая кнопка стреляет или сбрасывает бомбу, смотря что выбрано.
+Take it from the creative tab or with `/give @s b2:jet`, place it at the beginning of the runway and get in, just like the bomber. The keys are the same except for two: `B` switches between cannon and bombs, and the left button fires or drops a bomb, depending on what is selected.
 
-**Пушка.** На борту 150 снарядов. Захвати самолёт (`X`) и подойди ближе 300 метров: появится жёлтый круг. Он показывает, куда целиться, чтобы снаряд и самолёт встретились. Наведи на круг прицел и держи левую кнопку. Круг стал красным, значит попадаешь. Цели на земле пушка тоже берёт: бак или радар хватает расстрелять за один-два захода.
+**Cannon.** There are 150 rounds on board. Lock an aircraft (`X`) and come closer than 300 metres: a yellow circle appears. It shows where to aim so that the round and the aircraft meet. Put the crosshair on the circle and hold the left button. When the circle is red, you are hitting. The cannon works against targets on the ground too: a tank or a radar takes one or two passes.
 
-**Ракеты и бомбы.** 6 ракет, 4 бомбы и 8 залпов ловушек. Работают так же, как в бомбардировщике, только люка нет.
+**Missiles and bombs.** 6 missiles, 4 bombs and 8 salvos of flares. They work as in the bomber, only without bay doors.
 
-**Пикирование.** Если забыть про землю, самолёт сам выйдет из пике над самыми деревьями. Когда крутишь фигуры клавишами, следи за высотой сам.
+**Diving.** If you forget about the ground, the aircraft pulls out of the dive just above the trees. When you fly stunts with the keys, watch the height yourself.
 
-**Посадка.** Подходи на 150–160 км/ч, после касания держи `Пробел`: раскроется тормозной парашют. В воздухе `Пробел` поднимает тормозной щиток на спине.
+**Landing.** Come in at 150–160 km/h and hold `Space` after touching down: the brake parachute opens. In the air, `Space` raises the airbrake on the back.
 
-**Вдвоём.** Один летит на B-2 бомбить, второй на истребителе прикрывает его.
+**Together.** One player flies the B-2 to bomb, the other covers it in a fighter.
 
-## Истребитель Су-57
+## The Su-57 fighter
 
-Построен по размерам и снимкам настоящего самолёта: цифровой камуфляж, широкий плоский корпус, поворотные кили, кабина с двумя большими экранами. Государственных знаков на нём нет, только номер 57.
+Built from the measurements and photos of the real aircraft: digital camouflage, a wide flat body, tail fins that turn as a whole, a cockpit with two large screens. It has no national insignia, only the number 57.
 
-Возьми его в творческой вкладке или командой `/give @s b2:su57`. Кнопки и запас те же, что у БК-52. Отличия такие:
+Take it from the creative tab or with `/give @s b2:su57`. The keys and the load are the same as in the BK-52. These are the differences:
 
-**Отсеки.** Снаружи ничего не висит. Четыре бомбы и четыре ракеты лежат в двух отсеках под корпусом, ещё по одной ракете спрятано под каждым крылом. Створки открываются сами: у бомб, когда ты переключился на них, у ракет на секунду при пуске.
+**Bays.** Nothing hangs outside. Four bombs and four missiles lie in two bays under the body, and one more missile is hidden under each wing. The doors open by themselves: for the bombs when you switch to them, for the missiles for a second at launch.
 
-**Незаметность.** С закрытыми отсеками и убранным шасси база заметит его метров за 230, БК-52 она видит за 340.
+**Stealth.** With the bays closed and the landing gear up, the base notices it at about 230 metres. It sees the BK-52 at 340.
 
-**Манёвр.** Сопла поворачиваются вместе с рулями, поэтому он разворачивается круче и выдерживает 8 g.
+**Agility.** The nozzles turn together with the control surfaces, so it turns more tightly and withstands 8 g.
 
-**Кобра.** Убери шасси, подними нос (`W` и `S` вместе или резко мышью) и тут же держи `Пробел`. Самолёт встанет почти вертикально, но полетит дальше прямо, за две секунды потеряет больше половины скорости и сам опустит нос. Друг, который сидит на хвосте, проскочит вперёд, а вражеский истребитель отвернёт, чтобы не врезаться. Отпустишь `Пробел` раньше, раньше и выровняется. Нужно хотя бы 40 блоков до земли и скорость больше 140 км/ч.
+**Cobra.** Raise the landing gear, pull the nose up (`W` and `S` together, or sharply with the mouse) and hold `Space` right away. The aircraft stands almost upright but flies on straight ahead, loses more than half of its speed in two seconds and lowers the nose by itself. A friend on your tail shoots past, and an enemy fighter breaks off so as not to collide. Let go of `Space` earlier, and it levels out earlier. You need at least 40 blocks above the ground and more than 140 km/h.
 
-## Трюки
+## Stunts
 
-Убери шасси, и самолёт слушается без ограничений:
+Raise the landing gear, and the aircraft obeys without limits:
 
-| Что сделать | Что получится |
+| What to do | What you get |
 | --- | --- |
-| `W` и нос вверх (мышью или вместе с `S`) до вертикали | свеча, самолёт летит прямо вверх |
-| тянуть нос дальше через верх | мёртвая петля |
-| остановиться наверху вниз головой | самолёт сам перевернётся и полетит обратно |
-| держать `A` или `D` | бочка, сколько угодно оборотов |
-| отпустить раньше | самолёт остаётся в этом крене и плавно поворачивает в ту же сторону |
-| отпустить около четверти оборота | полёт на ребре |
-| отпустить около половины | полёт вверх ногами |
-| на ребре держать `W` и `S` | крутой вираж |
+| `W` and nose up (mouse, or together with `S`) until vertical | a climb straight up |
+| keep pulling the nose over the top | a loop |
+| stop at the top, upside down | the aircraft rolls upright by itself and flies back |
+| hold `A` or `D` | a barrel roll, as many turns as you like |
+| let go earlier | the aircraft stays in this bank and turns gently to that side |
+| let go at about a quarter of a turn | knife-edge flight |
+| let go at about half a turn | inverted flight |
+| hold `W` and `S` in knife-edge flight | a tight turn |
 
-Крен набирается плавно: сначала самолёт поворачивается медленно, и чем дольше держишь клавишу, тем быстрее. Коротким нажатием его можно накренить всего на несколько градусов, а второй клавишей так же мягко вернуть.
+The bank builds up smoothly: the aircraft turns slowly at first, and the longer you hold the key, the faster it gets. A short tap leans it by just a few degrees, and the other key brings it back just as gently.
 
-Для бочки нужно около 40 блоков до земли. Ниже и с выпущенным шасси `A` и `D` только кренят самолёт: отпустишь, и он выровняется и полетит туда, куда успел повернуть.
+A roll needs about 40 blocks above the ground. Lower than that, or with the landing gear down, `A` and `D` only bank the aircraft: let go, and it levels out and flies in the direction it has turned to.
 
-Двинь мышью, и самолёт выровняется сам. Если земля слишком близко, он тоже сам выйдет из фигуры. Без тяги свеча заканчивается падением: нос опустится, самолёт наберёт скорость и выровняется.
+Move the mouse, and the aircraft levels out by itself. If the ground is too close, it leaves the stunt by itself too. Without thrust a vertical climb ends in a fall: the nose drops, the aircraft picks up speed and levels out.
 
-Настоящий B-2 так летать не может, поэтому в фигурах двигатели и крыло работают сильнее обычного.
+A real B-2 cannot fly like this, so during stunts the engines and the wing work harder than usual.
 
-## Лететь рядом
+## Flying side by side
 
-Подойди к другу сбоку, примерно на той же высоте и скорости, и отпусти `W`. Самолёт подстроится под него и удержит место рядом, под скоростью появится «держусь рядом», дальше только держи курс. Подстраивается тот, кто отпустил `W` первым, а второй остаётся ведущим и летит как хочет. Так удобно лететь крыло в крыло или сопровождать бомбардировщик. Захваченный самолёт (`X`) можно так держать и впереди, метров до 220. `W`, `S` или `Пробел` возвращают скорость в твои руки.
+Come up beside a friend at about the same height and speed and let go of `W`. Your aircraft adjusts to theirs and keeps its place. "In formation" appears under the speed, and all you have to do is hold the course. The one who lets go of `W` first adjusts, the other stays the leader and flies as they like. This is handy for flying wing to wing or for escorting the bomber. You can also stay behind a locked aircraft (`X`), up to about 220 metres. `W`, `S` or `Space` put the speed back into your hands.
 
-## Сигналы
+## Signals
 
-Лётчики подают знаки самим самолётом. Отдельных кнопок для этого нет:
+Pilots give signs with the aircraft itself. There are no keys for this:
 
-| Что сделать | Сигнал |
+| What to do | Signal |
 | --- | --- |
-| быстро `A`, `D`, `A` | покачать крыльями: обрати внимание |
-| мышью вверх, вниз, вверх | покачать носом |
-| `G` на высоте | выпустить шасси: садимся |
-| отпустить `W` рядом с другим самолётом | лететь строем |
+| quickly `A`, `D`, `A` | rock the wings: attention |
+| mouse up, down, up | nod with the nose |
+| `G` in the air | lower the landing gear: we are landing |
+| let go of `W` beside another aircraft | fly in formation |
 
-Друг в радиусе 700 метров увидит на экране, кто и что сделал. Когда рядом вражеский истребитель или летит ракета, сигналы не отправляются: там это просто уклонение.
+A friend within 700 metres sees on the screen who did what. When an enemy fighter is near or a missile is on its way, no signals are sent: that is just dodging.
 
-## Радар
+## Radar
 
-Круг слева внизу. До второго кольца, 250 метров у бомбардировщика и 350 у истребителя, он показывает землю, животных, врагов и цели в масштабе. Между этим кольцом и краем расстояния сжаты, до двух километров. Там видны только самолёты в воздухе: чем дальше, тем меньше значок и тем ближе он к краю. Красные значки это враги, жёлтые друзья и учебный противник.
+The circle at the bottom left. Up to the second ring, 250 metres in the bomber and 350 in a fighter, it shows the ground, animals, enemies and targets to scale. Between this ring and the edge the distances are squeezed together, up to two kilometres. Only aircraft in the air can be seen there: the further away, the smaller the mark and the closer it is to the edge. Red marks are enemies, yellow ones are friends and the training opponent.
 
-Над радаром появляются сообщения чата, такими же тонкими буквами. Старые можно прочитать как обычно, клавишей `T`.
+Chat messages appear above the radar in the same thin letters. Older ones can be read as usual, with `T`.
 
-## Бомбы и прицел
+## Bombs and sight
 
-Открой створки (`B`), включи прицел (`V`), наведи крест на цель и нажми `X`. Когда загорится «СБРОС», бросай. Бомба сама доворачивает к захваченной цели. Без захвата она падает туда, где на экране жёлтый круг. Колесо мыши в прицеле меняет увеличение. У истребителя вместо створок надо переключиться на бомбы.
+Open the doors (`B`), switch on the sight (`V`), put the cross on the target and press `X`. When "RELEASE" lights up, drop. The bomb steers itself to the locked target. Without a lock it falls where the yellow circle is on the screen. In the sight the mouse wheel changes the zoom. In a fighter you switch to bombs instead of opening the doors.
 
-Пока включён прицел, самолёт сам держит курс и высоту.
+While the sight is on, the aircraft holds its course and height by itself.
 
-## Воздушный бой
+## Air combat
 
-**Атака.** Ракету можно пустить в любой момент, хоть стоя на полосе: `R`. Если захваченная цель (`X`) впереди, ракета пойдёт за ней. Если захвата нет, она сама возьмёт вражеский самолёт рядом с перекрестием, а когда там никого, полетит прямо. По самолёту лучше стрелять, когда рамка стала красной и появилось «Пуск»: до него меньше 280 метров, и уйти ему трудно. Обычно самолёт сбивают два-три попадания.
+**Attack.** You can fire a missile at any moment, even while standing on the runway: `R`. If the locked target (`X`) is ahead, the missile follows it. Without a lock it picks an enemy aircraft near the crosshair by itself, and if there is none, it flies straight on. It is best to fire at an aircraft when the frame has turned red and "Fire" appears: it is less than 280 metres away then, and hard for it to escape. Two or three hits usually bring an aircraft down.
 
-**Ракета по земле.** Захвати цель на земле, моба или место под крестом прицела, и ракета прилетит туда. Взрыв слабее, чем у бомбы.
+**Missile at the ground.** Lock a target on the ground, a mob or a spot under the cross of the sight, and the missile flies there. The explosion is weaker than that of a bomb.
 
-**Защита.** Когда по тебе пустили ракету, голос говорит «Ракета! Уходи!», края экрана краснеют, а стрелка показывает, откуда она летит. Лучше всего помогают петля и крутой вираж: ляг на крыло (`A` или `D`) и держи `W` и `S`. Бочка спасает примерно через раз, обычный разворот реже, а на малой скорости почти никогда. Когда ракета ближе 150 метров, брось ловушки: `C`. Надёжнее всего манёвр и ловушки вместе.
+**Defence.** When a missile is after you, the voice says "Missile! Break!", the edges of the screen turn red, and an arrow shows where it is coming from. A loop or a tight turn helps most: roll onto the side (`A` or `D`) and hold `W` and `S`. A barrel roll saves you about every other time, an ordinary turn less often, and at low speed hardly ever. When the missile is closer than 150 metres, drop flares: `C`. Dodging and flares together work best.
 
-**Запас.** У B-2 4 ракеты и 8 залпов ловушек, у истребителей 6 ракет, 8 залпов и 150 снарядов. Всё это пополняется само, пока самолёт стоит на полосе.
+**Supplies.** The B-2 has 4 missiles and 8 salvos of flares, the fighters have 6 missiles, 8 salvos and 150 rounds. All of this refills by itself while the aircraft stands on the runway.
 
-**Тренировка без друга.** Возьми предмет «Учебный противник» в творческой вкладке (или `/give @s b2:opponent`) и нажми правой кнопкой. Впереди в воздухе появится самолёт, который стреляет, уворачивается, крутит фигуры и бросает ловушки. Из бомбардировщика вызывается бомбардировщик, из истребителя или рядом с ним вражеский истребитель.
+**Practice without a friend.** Take the "Training opponent" from the creative tab (or `/give @s b2:opponent`) and right-click. An aircraft appears in the air ahead of you. It shoots, dodges, flies stunts and drops flares. From the bomber you call a bomber, from a fighter or beside one an enemy fighter.
 
-Если на сервере бой между игроками выключен или вы в одной команде, ракеты друг другу не вредят.
+If fighting between players is switched off on the server, or you are in the same team, your missiles do not harm each other.
 
-## Задание
+## Missions
 
-Возьми «Боевой приказ» в творческой вкладке (или `/give @s b2:order`), нажми правой кнопкой, выбери сложность и подпиши. Мод найдёт ровное место в километре или двух от тебя и построит там базу противника. Места, где кто-то жил или строил, он обходит стороной.
+Take the "Combat order" from the creative tab (or `/give @s b2:order`), right-click, choose the difficulty and sign it. The mod finds a level place one or two kilometres away and builds an enemy base there. It stays away from places where somebody has lived or built.
 
-| Сложность | Цели | Истребители | Зенитки |
+| Difficulty | Targets | Fighters | Guns |
 | --- | --- | --- | --- |
-| Лёгкое | 3 | 1 | нет |
-| Обычное | 5 | 2 | 2 |
-| Сложное | 6 | 4 | 4 |
+| Easy | 3 | 1 | none |
+| Normal | 5 | 2 | 2 |
+| Hard | 6 | 4 | 4 |
 
-1. **Подлёт.** Взлетай и лети на отметку «БАЗА». Держи створки и шасси закрытыми: так бомбардировщик заметят метров за 185, Су-57 за 230, с открытыми обоих за 340. БК-52 видно за 340 всегда. Низко над землёй ещё позже.
-2. **Удар.** Открой створки (`B`) и нажми `X`: самолёт захватит ближайшую цель впереди, следующее нажатие переключит на другую. Когда загорится красная рамка, бросай бомбу. Баку, радару и складу хватает одной, ангару и штабу нужны две. Годятся и ракеты: баку, радару и зенитке хватает одной, складу двух, ангару и штабу трёх. С истребителя цели можно ещё и расстрелять из пушки.
-3. **Тревога.** Завоет сирена, истребители взлетят с полосы или придут из патруля, зенитки откроют огонь. Зенитки и стоящие истребители тоже можно разбомбить, а с воронкой на полосе никто не взлетит.
-4. **Отход.** Истребители отстанут в километре от своей базы, рядом с твоим домом или когда у них кончатся ракеты. Или сбей их: каждому хватает одной ракеты.
-5. **Посадка.** Сядь там, откуда вылетел. В конце до пяти звёзд: за возвращение, за половину целей, за все цели, за самолёт, целый хотя бы на 70 %, и за всех сбитых истребителей.
+1. **Approach.** Take off and fly to the "BASE" mark. Keep the doors closed and the landing gear up: then the bomber is noticed at about 185 metres and the Su-57 at 230, otherwise both at 340. The BK-52 is always seen at 340. Low above the ground, all of them are noticed even later.
+2. **Strike.** Open the doors (`B`) and press `X`: the aircraft locks the nearest target ahead, and the next press moves on to another. When the red frame lights up, drop a bomb. One is enough for a tank, the radar and the depot, the hangar and the headquarters take two. Missiles will do as well: one for a tank, the radar or a gun, two for the depot, three for the hangar or the headquarters. From a fighter you can also use the cannon on the targets.
+3. **Alarm.** The siren wails, the fighters take off from the runway or come back from patrol, and the guns open fire. You can bomb the guns and the parked fighters too, and nobody takes off from a runway with a crater in it.
+4. **Escape.** The fighters give up a kilometre away from their base, near your home, or when they run out of missiles. Or shoot them down: one missile is enough for each.
+5. **Landing.** Land where you took off. In the end you get up to five stars: for coming back, for half of the targets, for all of the targets, for an aircraft that is at least 70 % intact, and for all fighters shot down.
 
-**Второй заход.** Не хватило бомб? Сядь дома: пока идёт задание, бомбы загружаются сами, и можно лететь снова. Но истребители за это время тоже вернутся на базу, возьмут новые ракеты и встретят тебя. Пока ты кружишь над базой, перезаряжаться им почти некогда. Ракеты лежат в ангаре: разбомби его, и новых не будет. Сбитый истребитель уже никем не заменят. После первой тревоги база замечает самолёты раньше, пока цел радар.
+**Second pass.** Not enough bombs? Land at home: during a mission the bombs load by themselves, and you can fly again. But in the meantime the fighters return to their base too, take new missiles and wait for you. While you circle above the base, they hardly have time to reload. The missiles are kept in the hangar: destroy it, and there will be no new ones. A fighter that has been shot down is not replaced. After the first alarm the base notices aircraft earlier, as long as the radar stands.
 
-Чтобы закончить раньше, открой приказ у самолёта, который стоит дома, и нажми «Сдать приказ».
+To finish early, open the order next to the aircraft that stands at home and press "Hand in".
 
-**Вдвоём.** Друг участвует, если стоял рядом, когда ты подписывал, летит рядом с тобой или подписал свой приказ, пока идёт твоё задание.
+**Together.** A friend takes part if they stood nearby when you signed, if they fly beside you, or if they sign an order of their own while your mission is on.
 
-База и воронки остаются в мире, каждое новое задание строит базу в другом месте. В выживании за успех дают опыт и бомбы.
+The base and the craters stay in the world, and every new mission builds a base in a different place. In survival mode, success brings experience and bombs.
 
-## Посадка
+## Landing
 
-Выпусти шасси (`G`), подходи на 120–130 км/ч, на истребителе на 150–160. Внизу экрана две линии: сведи их в середине. Огни под ними показывают высоту: два белых и два красных значит правильно, все белые высоко, все красные низко. С выпущенным шасси самолёт сам замедлится до нужной скорости и удержит её, а если торопишься, притормози `S`. Над самой землёй держи `Пробел`: он уберёт тягу, а после касания включит тормоза. Нос держи чуть выше горизонта.
+Lower the landing gear (`G`) and come in at 120–130 km/h, in a fighter at 150–160. There are two lines at the bottom of the screen: bring them together in the middle. The lights below them show the height: two white and two red means right, all white is too high, all red is too low. With the gear down, the aircraft slows to the right speed by itself and keeps it. If you are in a hurry, brake with `S`. Just above the ground hold `Space`: it cuts the thrust, and after touching down it brakes. Keep the nose slightly above the horizon.
 
-Сесть можно и без полосы: с выпущенными шасси экран показывает, ровная ли впереди земля.
+You can land without a runway too: with the gear down, the screen shows whether the ground ahead is level.
 
-## Повреждения и ремонт
+## Damage and repairs
 
-Повреждённый двигатель дымит и слабеет, потом горит. Когда корпус разбит, самолёт теряет управление, падает по спирали и взрывается вместе с топливом и оставшимися бомбами. Грубая посадка ломает шасси.
+A damaged engine smokes and gets weaker, then it burns. When the hull is wrecked, the aircraft loses control, spirals down and explodes together with its fuel and the remaining bombs. A rough landing breaks the landing gear.
 
-Если самолёт уже не спасти, держи `Shift`: сработает катапульта. Парашют раскроется сам и понесёт туда, куда ты смотришь. Держи `Shift` и под ним, тогда купол сложится и вниз полетишь почти в пять раз быстрее. У самой земли он раскроется снова, удара не будет.
+If the aircraft cannot be saved, hold `Shift` to eject. The parachute opens by itself and carries you where you look. Hold `Shift` under it too: the canopy folds up, and you come down almost five times faster. Right above the ground it opens again, so there is no impact.
 
-Кто остался в самолёте, когда он взорвался, погибает на любой сложности, даже на мирной. Вещи при этом не сгорают: вернись к месту падения и подбери их. В творческом режиме экипаж остаётся жив.
+Whoever is still inside when the aircraft explodes dies on every difficulty, even on Peaceful. Their things do not burn: go back to the crash site and pick them up. In creative mode the crew stays alive.
 
-Ремонт на земле: железный слиток +4 %, железный блок +30 %. Бомбы загружаются нажатием по самолёту. Целый пустой самолёт убирается в предмет: `Shift` и правая кнопка с пустой рукой.
+Repairs on the ground: an iron ingot gives +4 %, an iron block +30 %. To load bombs, click the aircraft with them. An intact, empty aircraft can be packed into an item: `Shift` and right-click with an empty hand.
 
-## Рецепты
+## Recipes
 
-| Предмет | Верхний ряд | Средний ряд | Нижний ряд |
+| Item | Top row | Middle row | Bottom row |
 | --- | --- | --- | --- |
-| B-2 | железный блок, блок редстоуна, железный блок | плавильная печь, алмазный блок, плавильная печь | железный блок, блок редстоуна, железный блок |
-| БК-52 | пусто, стекло, пусто | железный блок, алмаз, железный блок | плавильная печь, блок редстоуна, плавильная печь |
-| Су-57 | пусто, стекло, пусто | железный блок, алмазный блок, железный блок | плавильная печь, блок редстоуна, плавильная печь |
-| Бомбы, 2 шт. | пусто, железный слиток, пусто | железный слиток, динамит, железный слиток | пусто, редстоун, пусто |
-| Набор для ВПП | серый бетон, морской фонарь, серый бетон | серый бетон, компас, серый бетон | серый бетон, морской фонарь, серый бетон |
-| Боевой приказ | бумага, красный краситель, бумага | бумага, пустая карта, бумага | бумага, бумага, бумага |
+| B-2 | block of iron, block of redstone, block of iron | blast furnace, block of diamond, blast furnace | block of iron, block of redstone, block of iron |
+| BK-52 | empty, glass, empty | block of iron, diamond, block of iron | blast furnace, block of redstone, blast furnace |
+| Su-57 | empty, glass, empty | block of iron, block of diamond, block of iron | blast furnace, block of redstone, blast furnace |
+| Guided bomb, 2 pcs. | empty, iron ingot, empty | iron ingot, TNT, iron ingot | empty, redstone dust, empty |
+| Runway kit | gray concrete, sea lantern, gray concrete | gray concrete, compass, gray concrete | gray concrete, sea lantern, gray concrete |
+| Combat order | paper, red dye, paper | paper, empty map, paper | paper, paper, paper |
 
-## Сборка
+## Building
 
-Нужна Java 25, остальное Gradle скачает сам:
+You need Java 25, Gradle downloads the rest by itself:
 
 ```
 ./gradlew build
 ```
 
-Готовый файл появится в `build/libs`. На Linux и macOS есть скрипт, который ещё и найдёт или скачает Java, а потом скопирует мод в игру:
+The finished file appears in `build/libs`. For Linux and macOS there is a script that also finds or downloads Java and then copies the mod into the game:
 
 ```
-bash build.sh                      # в ~/.minecraft/mods
-bash build.sh "/путь/к/mods"       # в другую папку
+bash build.sh                      # into ~/.minecraft/mods
+bash build.sh "/path/to/mods"      # into another folder
 ```
 
-## Устройство проекта
+## How the project is laid out
 
-| Папка | Что внутри |
+| Folder | What is inside |
 | --- | --- |
-| `src/main/java/.../flight` | физика полёта: тяга, подъёмная сила, шасси, фигуры пилотажа |
-| `src/main/java/.../entity` | бомбардировщик, истребители, лётчик противника, пушка, бомба, ракета, ловушка, обломок, парашют |
-| `src/main/java/.../world` | строительство полосы, взрывы, база противника и ход задания |
-| `src/client/java/.../client` | графика, камера, прицел, приборы, звук и голос |
-| `src/main/resources/assets/b2/meshes` | модель `b2.obj`, шарниры `b2_rig.json`, истребители `fighter.obj` и `su57.obj`, их кабины `*_cockpit.obj`, ракета `rocket.obj` |
-| `src/main/resources/assets/b2/textures` | текстуры самолётов, дыма и огня |
-| `src/main/resources/assets/b2/font` | тонкий шрифт приборов |
-| `src/main/resources/assets/b2/sounds` | звуки и голос |
-| `tools` | скрипты, которыми сделаны истребители с кабинами, ракета, звуки, дым и огонь, значки, шрифт и тексты |
+| `src/main/java/.../flight` | flight physics: thrust, lift, landing gear, aerobatics |
+| `src/main/java/.../entity` | bomber, fighters, enemy pilot, cannon, bomb, missile, flare, wreckage, parachute |
+| `src/main/java/.../world` | building the runway, explosions, the enemy base and the course of a mission |
+| `src/client/java/.../client` | graphics, camera, sight, instruments, sound and voice |
+| `src/main/resources/assets/b2/meshes` | the model `b2.obj`, its joints `b2_rig.json`, the fighters `fighter.obj` and `su57.obj`, their cockpits `*_cockpit.obj`, the missile `rocket.obj` |
+| `src/main/resources/assets/b2/textures` | textures of the aircraft, smoke and fire |
+| `src/main/resources/assets/b2/font` | the thin font of the instruments |
+| `src/main/resources/assets/b2/sounds` | sounds and the voice |
+| `tools` | the scripts that made the fighters with their cockpits, the missile, sounds, smoke and fire, icons, the font and the texts |
 
-Физика полёта не зависит от Minecraft, поэтому её можно проверить отдельно:
+Inside, the mod is still called `b2`, so that older worlds open without losses.
+
+The flight physics does not depend on Minecraft, so it can be tested separately:
 
 ```
 javac -d out src/main/java/io/github/boyutov/b2/flight/{FlightModel,Airframe,Vectors,Aerobatics}.java tools/flighttest/*.java
@@ -273,10 +279,10 @@ java -cp out FighterTest
 java -cp out FighterTest su57
 ```
 
-Тексты и рецепты меняются в `tools/make_data.py`: после правки запусти `python3 tools/make_data.py` и собери мод заново.
+Texts and recipes are changed in `tools/make_data.py`: after editing, run `python3 tools/make_data.py` and build the mod again.
 
-## Лицензия
+## License
 
-Все права защищены, подробности в файле [LICENSE](LICENSE).
+All rights reserved, see the [LICENSE](LICENSE) file for details.
 
-Надписи набраны шрифтом [Exo 2](https://github.com/googlefonts/Exo-2.0) (SIL Open Font License, текст лежит рядом со шрифтом). Голос сделан программой [RHVoice](https://github.com/RHVoice/RHVoice) (GPL-3.0): русский голос Elena (GPL-3.0), английский SLT (CMU). Файлы сборки основаны на официальном примере Fabric (CC0).
+The instruments use the [Exo 2](https://github.com/googlefonts/Exo-2.0) font (SIL Open Font License, its text lies next to the font). The voice was made with [RHVoice](https://github.com/RHVoice/RHVoice) (GPL-3.0): the Russian voice Elena (GPL-3.0) and the English voice SLT (CMU). The build files are based on the official Fabric example (CC0).

@@ -1,4 +1,4 @@
-# Builds the mod after every push: Actions -> newest run -> Artifacts -> b2-bomber
+# Builds the mod after every push: Actions -> newest run -> Artifacts -> strike-wing
 # A tag such as v1.1.0 also puts the finished jar on the Releases page
 name: build
 on: [push, workflow_dispatch]
@@ -18,10 +18,10 @@ jobs:
       - run: chmod +x ./gradlew && ./gradlew build --stacktrace
       - uses: actions/upload-artifact@v7
         with:
-          name: b2-bomber
+          name: strike-wing
           path: build/libs/
       - name: release
         if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" build/libs/b2-bomber-*.jar --title "B-2 Bomber $GITHUB_REF_NAME" --notes "Minecraft 1.21.11, Fabric"
+        run: gh release create "$GITHUB_REF_NAME" build/libs/strike-wing-*.jar --title "Strike Wing $GITHUB_REF_NAME" --notes "Minecraft 1.21.11, Fabric"

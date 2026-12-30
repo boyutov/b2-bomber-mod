@@ -1,5 +1,5 @@
 {
-	"itemGroup.b2": "Бомбардировщик B-2",
+	"itemGroup.b2": "Strike Wing",
 	"item.b2.b2": "Бомбардировщик B-2",
 	"item.b2.jet": "Истребитель БК-52",
 	"entity.b2.jet": "Истребитель БК-52",
@@ -16,7 +16,7 @@
 	"entity.b2.bomb": "Авиабомба",
 	"entity.b2.debris": "Обломок самолёта",
 	"entity.b2.parachute": "Парашют",
-	"key.category.b2.aircraft": "Самолёты B-2 Bomber",
+	"key.category.b2.aircraft": "Strike Wing",
 	"key.b2.gear": "Шасси",
 	"key.b2.bay": "Створки бомболюка, у истребителя пушка или бомбы",
 	"key.b2.lock": "Захват цели, держать: смотреть на неё",

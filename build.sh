@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Собирает мод и кладёт его в игру:   bash build.sh
 # Если папка модов другая:            bash build.sh "/путь/к/папке/mods"
-# Готовый файл: build/libs/b2-bomber-<версия>.jar     Ход сборки: build.log
+# Готовый файл: build/libs/strike-wing-<версия>.jar     Ход сборки: build.log
 [ -n "${BASH_VERSION:-}" ] || exec bash "$0" "$@"
 set -uo pipefail
 cd "$(dirname "$0")" || exit 1
@@ -40,10 +40,11 @@ if [ "${PIPESTATUS[0]}" -ne 0 ]; then
 	exit 1
 fi
 
-jar="build/libs/b2-bomber-$(sed -n 's/^version=//p' gradle.properties).jar"
+jar="build/libs/strike-wing-$(sed -n 's/^version=//p' gradle.properties).jar"
 echo
 if [ -d "$mods" ]; then
-	rm -f "$mods"/b2-bomber-*.jar
+	# до версии 1.6.2 файл назывался b2-bomber
+	rm -f "$mods"/strike-wing-*.jar "$mods"/b2-bomber-*.jar
 	cp "$jar" "$mods/" || exit 1
 	echo "Готово. Мод лежит в папке игры: $mods"
 	ls "$mods" | grep -qi '^fabric-api' || echo "Там не видно Fabric API, без неё мод не запустится: https://modrinth.com/mod/fabric-api (версия для 1.21.11)"

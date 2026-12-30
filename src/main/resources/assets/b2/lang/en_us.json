@@ -1,5 +1,5 @@
 {
-	"itemGroup.b2": "B-2 bomber",
+	"itemGroup.b2": "Strike Wing",
 	"item.b2.b2": "B-2 bomber",
 	"item.b2.jet": "BK-52 fighter",
 	"entity.b2.jet": "BK-52 fighter",
@@ -16,7 +16,7 @@
 	"entity.b2.bomb": "Bomb",
 	"entity.b2.debris": "Aircraft wreckage",
 	"entity.b2.parachute": "Parachute",
-	"key.category.b2.aircraft": "B-2 Bomber aircraft",
+	"key.category.b2.aircraft": "Strike Wing",
 	"key.b2.gear": "Landing gear",
 	"key.b2.bay": "Bomb bay doors, in the fighter guns or bombs",
 	"key.b2.lock": "Lock target, hold: keep looking at it",

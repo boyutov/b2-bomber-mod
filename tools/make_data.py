@@ -63,11 +63,11 @@ for tag in ('bypasses_armor', 'bypasses_effects'): put(f'data/minecraft/tags/dam
 
 # ---- texts: key -> (Russian, English)
 T = {
- 'itemGroup.b2': ('Бомбардировщик B-2', 'B-2 bomber'),
+ 'itemGroup.b2': ('Strike Wing', 'Strike Wing'),
  'item.b2.b2': ('Бомбардировщик B-2', 'B-2 bomber'), 'item.b2.jet': ('Истребитель БК-52', 'BK-52 fighter'), 'entity.b2.jet': ('Истребитель БК-52', 'BK-52 fighter'), 'item.b2.su57': ('Истребитель Су-57', 'Su-57 fighter'), 'entity.b2.su57': ('Истребитель Су-57', 'Su-57 fighter'), 'item.b2.bomb': ('Управляемая авиабомба', 'Guided bomb'), 'item.b2.runway_kit': ('Набор для постройки ВПП', 'Runway kit'),
  'item.b2.opponent': ('Учебный противник', 'Training opponent'), 'item.b2.order': ('Боевой приказ', 'Combat order'), 'entity.b2.fighter': ('Истребитель противника', 'Enemy fighter'), 'entity.b2.rocket': ('Ракета', 'Missile'), 'entity.b2.decoy': ('Ловушка', 'Flare'),
  'entity.b2.b2': ('Бомбардировщик B-2', 'B-2 bomber'), 'entity.b2.bomb': ('Авиабомба', 'Bomb'), 'entity.b2.debris': ('Обломок самолёта', 'Aircraft wreckage'), 'entity.b2.parachute': ('Парашют', 'Parachute'),
- 'key.category.b2.aircraft': ('Самолёты B-2 Bomber', 'B-2 Bomber aircraft'),
+ 'key.category.b2.aircraft': ('Strike Wing', 'Strike Wing'),
  'key.b2.gear': ('Шасси', 'Landing gear'), 'key.b2.bay': ('Створки бомболюка, у истребителя пушка или бомбы', 'Bomb bay doors, in the fighter guns or bombs'), 'key.b2.lock': ('Захват цели, держать: смотреть на неё', 'Lock target, hold: keep looking at it'), 'key.b2.sight': ('Прицел', 'Targeting camera'),
  'key.b2.rocket': ('Пуск ракеты', 'Fire missile'), 'key.b2.decoys': ('Бросить ловушки', 'Drop flares'),
  'key.b2.look': ('Осмотреться', 'Look around'), 'key.b2.back': ('Посмотреть назад', 'Look back'), 'key.b2.help': ('Подсказка по управлению', 'Controls help'),
