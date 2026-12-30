@@ -4,11 +4,11 @@ import io.github.boyutov.b2.flight.Aerobatics;
 import io.github.boyutov.b2.flight.Aerobatics.Figure;
 import io.github.boyutov.b2.flight.FlightModel;
 import io.github.boyutov.b2.flight.LevelTerrain;
+import io.github.boyutov.b2.world.Land;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -353,7 +353,7 @@ final class FighterPilot {
 		FlightModel f = me.flight;
 		wish = wish.normalize();
 		// not into each other
-		for (FighterEntity other : level.getEntitiesOfClass(FighterEntity.class, me.getBoundingBox().inflate(46), o -> o != me)) {
+		for (FighterEntity other : Land.aloft(level, FighterEntity.class, me.getBoundingBox().inflate(46), o -> o != me)) {
 			Vec3 gap = me.position().subtract(other.position());
 			double d = Math.max(1, gap.length());
 			if (d < 50) wish = wish.add(gap.scale((1 - d / 50) * 1.1 / d));
@@ -384,10 +384,7 @@ final class FighterPilot {
 	private Vec3 overTheGround(ServerLevel level, Vec3 wish, Vec3 path) {
 		Vec3 at = me.position(), motion = me.velocity();
 		double floor = level.getMinY();
-		for (int i = 0; i <= 10; i++) {
-			int x = Mth.floor(at.x + motion.x * i * 0.45), z = Mth.floor(at.z + motion.z * i * 0.45);
-			if (LevelTerrain.loaded(level, x, z)) floor = Math.max(floor, level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z));
-		}
+		for (int i = 0; i <= 10; i++) floor = Math.max(floor, Land.height(level, at.x + motion.x * i * 0.45, at.z + motion.z * i * 0.45));
 		// coming down too fast: nothing matters now but the way up
 		double sink = Math.max(0, -motion.y), room = at.y - floor, flat = wish.horizontalDistance();
 		if (sink > 4 && room < 30 + sink * 1.1 + sink * sink / 40) return new Vec3(path.x, 0.45 * Math.max(0.2, path.horizontalDistance()), path.z).normalize();

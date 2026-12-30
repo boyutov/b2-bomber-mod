@@ -10,6 +10,8 @@ import io.github.boyutov.b2.net.Net;
 import io.github.boyutov.b2.net.RadarPayload;
 import io.github.boyutov.b2.net.VoicePayload;
 import io.github.boyutov.b2.world.Blasts;
+import io.github.boyutov.b2.world.Course;
+import io.github.boyutov.b2.world.Land;
 import io.github.boyutov.b2.world.Mission;
 import io.github.boyutov.b2.world.Runway;
 import java.util.ArrayList;
@@ -129,7 +131,8 @@ public class B2Entity extends Entity {
 	/** Game time of the last rocket that an interceptor fired at this aircraft; they take turns. */
 	long huntedAt;
 	private Opponent opponent;
-	private int silence, impactPause, dropPause, dyingTicks, fireLeft, fireRight, drowning;
+	private final Course course = new Course();
+	private int silence, astray, impactPause, dropPause, dyingTicks, fireLeft, fireRight, drowning;
 	/** The next sign to other pilots may be given from this tick on. */
 	private int signed;
 	private float worstImpact;
@@ -395,10 +398,10 @@ public class B2Entity extends Entity {
 
 	@Override
 	public void tick() {
-		super.tick();
+		if (!(level() instanceof ServerLevel server) || Land.below(server, this)) super.tick();
 		attitudeOld.set(attitude);
-		if (level() instanceof ServerLevel server) {
-			tickServer(server);
+		if (level() instanceof ServerLevel level) {
+			tickServer(level);
 		} else if (isLocalPilot()) {
 			localPilot.accept(this);
 			interpolation.cancel();
@@ -503,8 +506,8 @@ public class B2Entity extends Entity {
 		Vec3 at = position();
 		if (level().isClientSide()) {
 			localFlags = entityData.get(FLAGS);
-			// the newest place the server named, not the one the picture has got to
-			at = interpolation.position();
+			// the newest place the server named, not the one that the picture has got to or that this side has flown to
+			at = getPositionCodec().getBase();
 			setPos(at.x, at.y, at.z);
 			flight.power = entityData.get(POWER);
 			ready = true;
@@ -553,8 +556,13 @@ public class B2Entity extends Entity {
 		}
 		own = position();
 		ServerPlayer pilot = getFirstPassenger() instanceof ServerPlayer player ? player : null;
-		if (pilot == null) glide(level);
-		else if (++silence == 40) flight.stop();
+		if (pilot == null) {
+			// whoever stands there waits until the land is back
+			if (!has(GROUND) || Land.here(level, getX(), getZ())) glide(level);
+		} else {
+			if (++silence == 40) flight.stop();
+			course.tick(level, this, pilot);
+		}
 		attitude.set((float) flight.qx, (float) flight.qy, (float) flight.qz, (float) flight.qw).normalize();
 		entityData.set(QX, attitude.x);
 		entityData.set(QY, attitude.y);
@@ -580,7 +588,7 @@ public class B2Entity extends Entity {
 		if (impactPause > 0 && --impactPause == 0) worstImpact = 0;
 		if (speed > 5) brushAside(level);
 		burn(level);
-		if (level.getFluidState(BlockPos.containing(getX(), getY() - 0.2, getZ())).isEmpty()) drowning = 0;
+		if (!Land.here(level, getX(), getZ()) || level.getFluidState(BlockPos.containing(getX(), getY() - 0.2, getZ())).isEmpty()) drowning = 0;
 		else if (++drowning > 60 && drowning % 20 == 0) damage(level, 4, 0);
 		if (pilot != null && tickCount % 10 == 0) scan(level, pilot);
 	}
@@ -630,11 +638,22 @@ public class B2Entity extends Entity {
 		own = position();
 		face();
 		setDeltaMovement(flight.vx / 20, flight.vy / 20, flight.vz / 20);
-		if (has(OPPONENT)) LevelTerrain.keepGoing(level, this);
+		if (has(OPPONENT) || !flight.onGround) Land.keepGoing(level, this);
+		// it comes down where the land has not been made yet
+		if (!flight.onGround && (!has(OPPONENT) || has(DYING)) && !Land.here(level, getX(), getZ()) && getY() < Land.height(level, getX(), getZ())) explode(level);
 	}
 
 	public void receive(ControlPayload p) {
-		if (!p.valid() || p.moves() != moves() || movedByOthers() || isRemoved() || gone || !(level() instanceof ServerLevel level) || distanceToSqr(p.x(), p.y(), p.z()) > 96 * 96) return;
+		if (!p.valid() || p.moves() != moves() || movedByOthers() || isRemoved() || gone || !(level() instanceof ServerLevel level)) return;
+		if (distanceToSqr(p.x(), p.y(), p.z()) > 96 * 96) {
+			// the pilot's game is somewhere else and does not come back by itself: let it go on from here
+			if (++astray > 20) {
+				astray = 0;
+				entityData.set(MOVES, moves() + 1);
+			}
+			return;
+		}
+		astray = 0;
 		silence = 0;
 		flight.x = p.x();
 		flight.y = p.y() + CG;
@@ -659,6 +678,11 @@ public class B2Entity extends Entity {
 		own = position();
 		face();
 		setDeltaMovement(p.vx() / 20, p.vy() / 20, p.vz() / 20);
+		// the crew comes along at once: the game only moves what is near a player, so an aircraft that has got away from its own pilot would never be moved again
+		for (Entity e : getPassengers()) {
+			positionRider(e);
+			if (e instanceof ServerPlayer player) level.getChunkSource().move(player);
+		}
 		impact(level, p.wheelImpact(), p.hullImpact(), p.hullPoint());
 	}
 
@@ -698,6 +722,7 @@ public class B2Entity extends Entity {
 	private void brushAside(ServerLevel level) {
 		for (double[] h : flight.frame.hull) {
 			BlockPos at = BlockPos.containing(toWorld(h[0], h[1], h[2]));
+			if (!Land.here(level, at.getX(), at.getZ())) continue;
 			for (int i = 0; i < 2; i++) {
 				BlockPos p = at.below(i);
 				BlockState state = level.getBlockState(p);
@@ -830,7 +855,7 @@ public class B2Entity extends Entity {
 	private void scan(ServerLevel level, ServerPlayer pilot) {
 		double wide = flight.frame.nimble() ? 800 : 520;
 		// aircraft are seen from very far, unless they stand somewhere on the ground
-		List<Entity> seen = new ArrayList<>(level.getEntitiesOfClass(B2Entity.class, AABB.ofSize(position(), FAR * 2, FAR, FAR * 2), a -> a != this && a.isAlive() && a.position().subtract(position()).horizontalDistance() < (a.has(GROUND) ? wide / 2 : FAR)));
+		List<Entity> seen = new ArrayList<>(Land.aloft(level, B2Entity.class, AABB.ofSize(position(), FAR * 2, FAR, FAR * 2), a -> a != this && a.isAlive() && a.position().subtract(position()).horizontalDistance() < (a.has(GROUND) ? wide / 2 : FAR)));
 		List<LivingEntity> creatures = level.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(position(), wide, 700, wide), e -> e.isAlive() && !e.isSpectator() && !(e.getRootVehicle() instanceof B2Entity)
 				&& e.getY() > level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, e.getBlockX(), e.getBlockZ()) - 3);
 		creatures.sort(Comparator.comparingDouble(e -> e.distanceToSqr(this)));
@@ -847,10 +872,10 @@ public class B2Entity extends Entity {
 
 	/** The pilot rocks the wings or does something else that the others are meant to see. */
 	public void sign(ServerPlayer player, int which) {
-		if (which < 0 || which > ActionPayload.WHEELS || tickCount < signed || has(DYING)) return;
+		if (which < 0 || which > ActionPayload.WHEELS || tickCount < signed || has(DYING) || !(level() instanceof ServerLevel level)) return;
 		signed = tickCount + 40;
 		String[] names = {"wings", "nose", "wheels"};
-		for (B2Entity other : level().getEntitiesOfClass(B2Entity.class, getBoundingBox().inflate(700), a -> a != this)) {
+		for (B2Entity other : Land.aloft(level, B2Entity.class, getBoundingBox().inflate(700), a -> a != this)) {
 			for (Entity e : other.getPassengers()) {
 				if (!(e instanceof ServerPlayer friend)) continue;
 				friend.displayClientMessage(Component.translatable("b2.sign." + names[which], player.getDisplayName()), true);
@@ -1006,7 +1031,7 @@ public class B2Entity extends Entity {
 		decoy.toss(toWorld(side * 5 * size(), 2.2, 6), velocity().scale(0.55).add(out));
 		level.addFreshEntity(decoy);
 		if (n != 1) return;
-		for (RocketEntity rocket : level.getEntitiesOfClass(RocketEntity.class, getBoundingBox().inflate(180), r -> r.prey() == getId())) rocket.tempt(decoy, dodges() ? 0.75F : 0.5F);
+		for (RocketEntity rocket : Land.aloft(level, RocketEntity.class, getBoundingBox().inflate(180), r -> r.prey() == getId())) rocket.tempt(decoy, dodges() ? 0.75F : 0.5F);
 	}
 
 	/** Whether the aircraft is hard to follow: in a hard turn, or turning quickly about its nose. */
@@ -1017,7 +1042,7 @@ public class B2Entity extends Entity {
 	/** The nearest rocket that is after this aircraft, or null. */
 	RocketEntity pursuer(ServerLevel level) {
 		RocketEntity best = null;
-		for (RocketEntity r : level.getEntitiesOfClass(RocketEntity.class, getBoundingBox().inflate(320), r -> r.prey() == getId())) if (best == null || r.distanceToSqr(this) < best.distanceToSqr(this)) best = r;
+		for (RocketEntity r : Land.aloft(level, RocketEntity.class, getBoundingBox().inflate(320), r -> r.prey() == getId())) if (best == null || r.distanceToSqr(this) < best.distanceToSqr(this)) best = r;
 		return best;
 	}
 
@@ -1294,6 +1319,12 @@ public class B2Entity extends Entity {
 	@Override
 	public ItemStack getPickResult() {
 		return new ItemStack(item());
+	}
+
+	/** It is often faster than the chunks are loaded. Without this it would hang in the air above those that are missing. */
+	@Override
+	public boolean isAlwaysTicking() {
+		return true;
 	}
 
 	@Override

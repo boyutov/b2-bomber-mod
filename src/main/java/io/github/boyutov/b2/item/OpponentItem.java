@@ -5,6 +5,7 @@ import io.github.boyutov.b2.entity.B2Entity;
 import io.github.boyutov.b2.entity.FighterEntity;
 import io.github.boyutov.b2.entity.JetEntity;
 import io.github.boyutov.b2.flight.LevelTerrain;
+import io.github.boyutov.b2.world.Land;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
@@ -42,7 +43,7 @@ public class OpponentItem extends Item {
 				aircraft.sendOff(x, top + 85, z, player.getYRot() + 90);
 			}
 			level.addFreshEntity(aircraft);
-			LevelTerrain.keepGoing(level, aircraft);
+			Land.keepGoing(level, aircraft);
 			player.displayClientMessage(Component.translatable("b2.message.opponent"), true);
 			if (!player.getAbilities().instabuild) player.getItemInHand(hand).shrink(1);
 			return InteractionResult.SUCCESS;

@@ -22,6 +22,7 @@ public final class Net {
 		PayloadTypeRegistry.playS2C().register(VoicePayload.TYPE, VoicePayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(MissionPayload.TYPE, MissionPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(ShotPayload.TYPE, ShotPayload.CODEC);
+		PayloadTypeRegistry.playS2C().register(CoursePayload.TYPE, CoursePayload.CODEC);
 
 		ServerPlayNetworking.registerGlobalReceiver(ControlPayload.TYPE, (payload, context) -> {
 			if (context.player().getVehicle() instanceof B2Entity aircraft && aircraft.getId() == payload.entity() && aircraft.isPilot(context.player())) {

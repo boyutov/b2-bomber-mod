@@ -1,13 +1,12 @@
 package io.github.boyutov.b2.flight;
 
+import io.github.boyutov.b2.world.Land;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.TicketType;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -22,14 +21,9 @@ public final class LevelTerrain implements FlightModel.Terrain, Aerobatics.Groun
 		this.level = level;
 	}
 
-	/** Whether a block column has arrived. The client's level claims to have every chunk, so the chunk source is asked instead. */
+	/** Whether a block column has arrived. The client's level claims to have every chunk, and the server's one those that it has only been asked for. */
 	public static boolean loaded(Level level, int x, int z) {
-		return level.getChunkSource().hasChunk(x >> 4, z >> 4);
-	}
-
-	/** Fast things leave the area around the players in which the game moves entities, and would hang in the air there; this keeps them going for the next two seconds. */
-	public static void keepGoing(ServerLevel level, Entity entity) {
-		level.getChunkSource().addTicketWithRadius(TicketType.ENDER_PEARL, entity.chunkPosition(), 3);
+		return level instanceof ServerLevel server ? Land.here(server, x, z) : level.getChunkSource().hasChunk(x >> 4, z >> 4);
 	}
 
 	@Override
@@ -44,10 +38,14 @@ public final class LevelTerrain implements FlightModel.Terrain, Aerobatics.Groun
 		return NONE;
 	}
 
+	/** Where the chunk has not arrived yet, the pilot has to rely on what the host knows about it. */
 	@Override
 	public double height(double x, double z) {
+		if (level instanceof ServerLevel server) return Land.height(server, x, z);
 		int bx = Mth.floor(x), bz = Mth.floor(z);
-		return loaded(level, bx, bz) ? level.getHeight(Heightmap.Types.MOTION_BLOCKING, bx, bz) : NONE;
+		if (loaded(level, bx, bz)) return level.getHeight(Heightmap.Types.MOTION_BLOCKING, bx, bz);
+		int told = Unseen.height(level, bx >> 4, bz >> 4);
+		return told == Unseen.NOTHING ? NONE : told;
 	}
 
 	@Override

@@ -4,7 +4,6 @@ import io.github.boyutov.b2.B2Mod;
 import io.github.boyutov.b2.B2Registry;
 import io.github.boyutov.b2.entity.B2Entity;
 import io.github.boyutov.b2.entity.FighterEntity;
-import io.github.boyutov.b2.flight.LevelTerrain;
 import io.github.boyutov.b2.net.BlastPayload;
 import io.github.boyutov.b2.net.MissionPayload;
 import io.github.boyutov.b2.net.Net;
@@ -72,6 +71,8 @@ public final class Mission {
 	private static final double UNSEEN = 560;
 	/** The fighters turn back at this distance from their base, and near our own. */
 	public static final double TOO_FAR = 1000, TOO_NEAR_HOME = 380;
+	/** While somebody of the crew is this near, the base and the land around it stay loaded. */
+	private static final double NEAR = 900;
 	/** As many rounds of a cannon does a rocket count when it strikes a building. */
 	private static final int ROCKET = 15;
 
@@ -337,8 +338,13 @@ public final class Mission {
 			return;
 		}
 		ticks++;
-		// also before they have moved for the first time, because the land around them may still be missing
-		if (ticks % 20 == 1) for (FighterEntity f : fighters) if (!f.isRemoved()) LevelTerrain.keepGoing(level, f);
+		if (ticks % 20 == 1) {
+			// the base is there before they come, and until the last bomb has fallen
+			Vec3 base = middle();
+			if (crew.stream().anyMatch(p -> p.position().distanceToSqr(base) < NEAR * NEAR)) Land.hold(level, base, 5);
+			// also before they have moved for the first time, because the land around them may still be missing
+			for (FighterEntity f : fighters) if (!f.isRemoved()) Land.keepGoing(level, f);
+		}
 		for (ServerPlayer p : crew) if (p.getVehicle() instanceof B2Entity a && a.isPilot(p) && !a.has(B2Entity.GROUND)) wings.add(a);
 		if (alarm && rules.pause > 0) shootFlak();
 		if (ticks % 10 != 0) return;
@@ -398,7 +404,7 @@ public final class Mission {
 	private void add(FighterEntity f) {
 		f.instruct(difficulty, p -> members.contains(p.getUUID()));
 		level.addFreshEntity(f);
-		LevelTerrain.keepGoing(level, f);
+		Land.keepGoing(level, f);
 		fighters.add(f);
 	}
 

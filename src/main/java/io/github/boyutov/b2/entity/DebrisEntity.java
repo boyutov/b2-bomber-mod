@@ -1,5 +1,6 @@
 package io.github.boyutov.b2.entity;
 
+import io.github.boyutov.b2.world.Land;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -50,20 +51,22 @@ public class DebrisEntity extends Entity {
 
 	@Override
 	public void tick() {
-		super.tick();
-		if (level().isClientSide()) {
+		if (!(level() instanceof ServerLevel level)) {
+			super.tick();
 			interpolation.interpolate();
 			spinOld = spin;
 			if (!landed()) spin += 9 + getId() % 7 * 3;
 			else spin += (Math.round(spin / 180F) * 180F - spin) * 0.35F;
 			return;
 		}
-		if (tickCount > LIFE - (getId() & 127)) {
+		boolean here = Land.here(level, getX(), getZ());
+		if (tickCount > LIFE - (getId() & 127) || !here && getY() < Land.height(level, getX(), getZ())) {
 			discard();
 			return;
 		}
+		if (Land.below(level, this)) super.tick();
 		if (landed()) {
-			if (tickCount % 20 == 0 && level().getBlockState(getBlockPosBelowThatAffectsMyMovement()).isAir()) entityData.set(LANDED, false);
+			if (here && tickCount % 20 == 0 && level.getBlockState(getBlockPosBelowThatAffectsMyMovement()).isAir()) entityData.set(LANDED, false);
 			return;
 		}
 		velocity = new Vec3(velocity.x * 0.985, velocity.y * 0.99 - 16 * 0.05, velocity.z * 0.985);
@@ -77,6 +80,13 @@ public class DebrisEntity extends Entity {
 			if (velocity.lengthSqr() < 4) entityData.set(LANDED, true);
 		}
 		setDeltaMovement(velocity.scale(0.05));
+		Land.keepGoing(level, this);
+	}
+
+	/** Also above land that is still missing. */
+	@Override
+	public boolean isAlwaysTicking() {
+		return true;
 	}
 
 	@Override

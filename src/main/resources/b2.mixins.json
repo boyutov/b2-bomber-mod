@@ -3,7 +3,11 @@
 	"package": "io.github.boyutov.b2.mixin",
 	"compatibilityLevel": "JAVA_21",
 	"mixins": [
-		"PlayerMixin"
+		"LevelMixin",
+		"PlayerChunkSenderMixin",
+		"PlayerMixin",
+		"ServerPlayerMixin",
+		"TrackedEntityMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

@@ -32,7 +32,7 @@ A mod for Minecraft 1.21.11 (Fabric) with aircraft you can fly: the B-2 bomber a
 
 ## Installation
 
-1. Download `strike-wing-1.6.2.jar` from the [Releases](../../releases) page and put it into the `mods` folder of your game version.
+1. Download `strike-wing-1.7.0.jar` from the [Releases](../../releases) page and put it into the `mods` folder of your game version.
 2. Put [Fabric API](https://modrinth.com/mod/fabric-api) for 1.21.11 into the same folder.
 3. Fabric Loader has to be version 0.17.3 or newer.
 
@@ -82,6 +82,14 @@ Hold `W` to speed up. Let go, and the aircraft flies on at the same speed and gi
 `S` and `Space` slow you down while you hold them. Let go at the speed you want, and the aircraft keeps it. You cannot brake so hard that you fall: slightly above that limit the engines come on by themselves.
 
 With the landing gear down, the aircraft slows to its approach speed by itself.
+
+## Fast flight and chunks
+
+The game loads chunks in a circle around the player, just as many beside and behind as ahead, and at 260 km/h they come too late. So from about 140 km/h, and near the ground at any speed, the land on the course of the aircraft is loaded first. The faster you fly, the further ahead this strip reaches, and it turns together with the aircraft. When a computer cannot make the chunks fast enough, the mod gives up the next two or three hundred metres, and further ahead the land is in place again before you arrive. Chunks beside and behind you follow after the strip. On foot everything works as usual.
+
+Where the land has not arrived yet, the aircraft flies on without slowing down, and so do missiles, bombs and other aircraft. How high the ground is there is known in advance from the formulas of the world, so the height above the ground and the warnings stay right. Only when you fly low towards such a place does the aircraft slow down until it can see where it is going.
+
+If chunks are still late, set the simulation distance to 5 and the render distance to 8–12 in the video settings. A simulation distance of 32 means more than 4000 chunks around you.
 
 ## View
 
@@ -259,7 +267,7 @@ bash build.sh "/path/to/mods"      # into another folder
 | --- | --- |
 | `src/main/java/.../flight` | flight physics: thrust, lift, landing gear, aerobatics |
 | `src/main/java/.../entity` | bomber, fighters, enemy pilot, cannon, bomb, missile, flare, wreckage, parachute |
-| `src/main/java/.../world` | building the runway, explosions, the enemy base and the course of a mission |
+| `src/main/java/.../world` | building the runway, explosions, the enemy base and the course of a mission, the land ahead of a fast aircraft |
 | `src/client/java/.../client` | graphics, camera, sight, instruments, sound and voice |
 | `src/main/resources/assets/b2/meshes` | the model `b2.obj`, its joints `b2_rig.json`, the fighters `fighter.obj` and `su57.obj`, their cockpits `*_cockpit.obj`, the missile `rocket.obj` |
 | `src/main/resources/assets/b2/textures` | textures of the aircraft, smoke and fire |

@@ -1,9 +1,9 @@
 package io.github.boyutov.b2.entity;
 
-import io.github.boyutov.b2.flight.LevelTerrain;
 import io.github.boyutov.b2.net.BlastPayload;
 import io.github.boyutov.b2.net.Net;
 import io.github.boyutov.b2.net.VoicePayload;
+import io.github.boyutov.b2.world.Land;
 import io.github.boyutov.b2.world.Mission;
 import java.util.List;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -99,20 +99,21 @@ public final class RocketEntity extends Entity {
 
 	@Override
 	public void tick() {
-		super.tick();
 		if (!(level() instanceof ServerLevel level)) {
+			super.tick();
 			interpolation.interpolate();
 			return;
 		}
-		// out of fuel, or at the edge of the loaded world
-		if (tickCount > LIFE || !LevelTerrain.loaded(level, Mth.floor(getX() + heading.x * 16), Mth.floor(getZ() + heading.z * 16))) {
+		if (Land.below(level, this)) super.tick();
+		// out of fuel
+		if (tickCount > LIFE) {
 			burst(level);
 			return;
 		}
 		if (tickCount < 7) setPos(position().add(push));
 		steer(level);
 		speed = Math.min(goal != null || level.getEntity(prey()) instanceof LivingEntity ? STEEP : fast ? FAST : SPEED, speed + 0.22);
-		List<B2Entity> near = level.getEntitiesOfClass(B2Entity.class, getBoundingBox().inflate(36), a -> (a != carrier || tickCount > 40) && !(carrier instanceof FighterEntity && a instanceof FighterEntity) && !(a.getFirstPassenger() instanceof Player other && spared(other)));
+		List<B2Entity> near = Land.aloft(level, B2Entity.class, getBoundingBox().inflate(36), a -> a != carrier && !(carrier instanceof FighterEntity && a instanceof FighterEntity) && !(a.getFirstPassenger() instanceof Player other && spared(other)));
 		int steps = fast ? 6 : 4;
 		for (int i = 0; i < steps; i++) {
 			Vec3 from = position(), to = from.add(heading.scale(speed / steps));
@@ -123,9 +124,10 @@ public final class RocketEntity extends Entity {
 					return;
 				}
 			}
-			HitResult wall = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, this));
+			HitResult wall = Land.sweep(level, from, to, ClipContext.Fluid.ANY, this);
 			if (wall.getType() != HitResult.Type.MISS) {
-				strike(level, wall.getLocation().subtract(heading.scale(0.3)));
+				if (Land.here(level, to.x, to.z)) strike(level, wall.getLocation().subtract(heading.scale(0.3)));
+				else burst(level);
 				return;
 			}
 			for (LivingEntity body : level.getEntitiesOfClass(LivingEntity.class, new AABB(from, to).inflate(0.7), e -> e.isAlive() && !e.isSpectator() && e != owner && !(e.getVehicle() instanceof B2Entity))) {
@@ -135,7 +137,7 @@ public final class RocketEntity extends Entity {
 		}
 		setDeltaMovement(heading.scale(speed));
 		face();
-		LevelTerrain.keepGoing(level, this);
+		Land.keepGoing(level, this);
 	}
 
 	/** A friend, or everybody where players must not fight. */
@@ -237,6 +239,12 @@ public final class RocketEntity extends Entity {
 	@Override
 	protected MovementEmission getMovementEmission() {
 		return MovementEmission.NONE;
+	}
+
+	/** Also above land that is still missing. */
+	@Override
+	public boolean isAlwaysTicking() {
+		return true;
 	}
 
 	@Override

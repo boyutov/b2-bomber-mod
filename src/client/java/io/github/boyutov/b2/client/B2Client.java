@@ -20,9 +20,11 @@ import io.github.boyutov.b2.client.render.FighterRenderer;
 import io.github.boyutov.b2.client.render.ParachuteRenderer;
 import io.github.boyutov.b2.client.render.RocketRenderer;
 import io.github.boyutov.b2.entity.B2Entity;
+import io.github.boyutov.b2.flight.Unseen;
 import io.github.boyutov.b2.item.OrderItem;
 import io.github.boyutov.b2.net.ActionPayload;
 import io.github.boyutov.b2.net.BlastPayload;
+import io.github.boyutov.b2.net.CoursePayload;
 import io.github.boyutov.b2.net.MissionPayload;
 import io.github.boyutov.b2.net.RadarPayload;
 import io.github.boyutov.b2.net.ShotPayload;
@@ -30,12 +32,12 @@ import io.github.boyutov.b2.net.VoicePayload;
 import java.util.List;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.event.client.player.ClientPreAttackCallback;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
+import net.fabricmc.fabric.api.event.client.player.ClientPreAttackCallback;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.entity.EntityRenderers;
@@ -86,6 +88,9 @@ public final class B2Client implements ClientModInitializer {
 		});
 		ClientPlayNetworking.registerGlobalReceiver(RadarPayload.TYPE, (payload, context) -> Sight.receive(payload));
 		ClientPlayNetworking.registerGlobalReceiver(MissionPayload.TYPE, (payload, context) -> Briefing.receive(payload));
+		ClientPlayNetworking.registerGlobalReceiver(CoursePayload.TYPE, (payload, context) -> {
+			if (context.client().level != null) Unseen.learn(context.client().level, payload.chunks(), payload.heights());
+		});
 		OrderItem.reader = () -> Minecraft.getInstance().setScreen(new OrderScreen());
 		ClientPlayNetworking.registerGlobalReceiver(VoicePayload.TYPE, (payload, context) -> {
 			if (payload.line().equals(VoicePayload.STRIKE)) Gun.struck(payload.count() > 0);
@@ -130,6 +135,7 @@ public final class B2Client implements ClientModInitializer {
 			Sight.reset();
 			PilotController.reset();
 			Briefing.clear();
+			Unseen.clear();
 		}));
 		// the attack button drops bombs or fires the cannon, so it must not hit anything
 		ClientPreAttackCallback.EVENT.register((game, player, clicks) -> player.getVehicle() instanceof B2Entity);

@@ -1,5 +1,6 @@
 package io.github.boyutov.b2.entity;
 
+import io.github.boyutov.b2.world.Land;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
@@ -36,19 +37,27 @@ public final class DecoyEntity extends Entity {
 
 	@Override
 	public void tick() {
-		super.tick();
 		if (!(level() instanceof ServerLevel level)) {
+			super.tick();
 			interpolation.interpolate();
 			return;
 		}
+		if (Land.below(level, this)) super.tick();
 		velocity = new Vec3(velocity.x * 0.955, velocity.y * 0.97 - 0.42, velocity.z * 0.955);
 		Vec3 from = position(), to = from.add(velocity.scale(0.05));
-		if (tickCount > LIFE || level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, this)).getType() != HitResult.Type.MISS) {
+		if (tickCount > LIFE || Land.sweep(level, from, to, ClipContext.Fluid.ANY, this).getType() != HitResult.Type.MISS) {
 			discard();
 			return;
 		}
 		setPos(to.x, to.y, to.z);
 		setDeltaMovement(velocity.scale(0.05));
+		Land.keepGoing(level, this);
+	}
+
+	/** Also above land that is still missing. */
+	@Override
+	public boolean isAlwaysTicking() {
+		return true;
 	}
 
 	@Override

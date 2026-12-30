@@ -3,12 +3,11 @@ package io.github.boyutov.b2.entity;
 import io.github.boyutov.b2.flight.Aerobatics;
 import io.github.boyutov.b2.flight.Aerobatics.Figure;
 import io.github.boyutov.b2.flight.FlightModel;
-import io.github.boyutov.b2.flight.LevelTerrain;
+import io.github.boyutov.b2.world.Land;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
 /** Flies an aircraft without a pilot, so that air combat can be practised alone. Not very clever on purpose. */
@@ -31,7 +30,7 @@ final class Opponent {
 		RandomSource random = level.getRandom();
 		Vec3 at = me.position(), motion = me.velocity(), ahead = new Vec3(motion.x, 0, motion.z).normalize();
 		B2Entity foe = null;
-		for (B2Entity a : level.getEntitiesOfClass(B2Entity.class, me.getBoundingBox().inflate(420), a -> a != me && a.getFirstPassenger() instanceof Player && !a.has(B2Entity.GROUND) && !a.has(B2Entity.DYING))) {
+		for (B2Entity a : Land.aloft(level, B2Entity.class, me.getBoundingBox().inflate(420), a -> a != me && a.getFirstPassenger() instanceof Player && !a.has(B2Entity.GROUND) && !a.has(B2Entity.DYING))) {
 			if (foe == null || a.distanceToSqr(me) < foe.distanceToSqr(me)) foe = a;
 		}
 		RocketEntity danger = me.pursuer(level);
@@ -78,10 +77,7 @@ final class Opponent {
 		}
 		// stay clear of the ground, but do not climb out of reach
 		double floor = level.getMinY();
-		for (int i = 0; i <= 10; i++) {
-			int x = Mth.floor(at.x + motion.x * i * 0.6), z = Mth.floor(at.z + motion.z * i * 0.6);
-			if (LevelTerrain.loaded(level, x, z)) floor = Math.max(floor, level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z));
-		}
+		for (int i = 0; i <= 10; i++) floor = Math.max(floor, Land.height(level, at.x + motion.x * i * 0.6, at.z + motion.z * i * 0.6));
 		// a steep turn costs height, a damaged aircraft cannot afford that near the ground
 		if (at.y < floor + 42 && motion.y < 3) wanted = ahead;
 		double height = Mth.clamp(foe != null ? foe.getY() : floor + 85, floor + 60, floor + 170);

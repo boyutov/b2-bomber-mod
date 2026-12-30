@@ -4,6 +4,7 @@ import io.github.boyutov.b2.B2Registry;
 import io.github.boyutov.b2.net.BlastPayload;
 import io.github.boyutov.b2.net.Net;
 import io.github.boyutov.b2.net.VoicePayload;
+import io.github.boyutov.b2.world.Land;
 import io.github.boyutov.b2.world.Mission;
 import java.util.List;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -87,19 +88,23 @@ public class BombEntity extends Entity {
 
 	@Override
 	public void tick() {
-		super.tick();
 		if (!(level() instanceof ServerLevel level)) {
+			super.tick();
 			interpolation.interpolate();
 			return;
 		}
+		if (Land.below(level, this)) super.tick();
 		if (done || tickCount > 1200) {
 			discard();
 			return;
 		}
 		if (target != null && target.isAlive()) aim = target.getBoundingBox().getCenter().add(target.getDeltaMovement().scale(4));
-		velocity = fall(position(), velocity, aim);
-		Vec3 from = position(), to = from.add(velocity.scale(0.05));
-		HitResult hit = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+		Land.keepGoing(level, this);
+		Vec3 falling = fall(position(), velocity, aim), from = position(), to = from.add(falling.scale(0.05));
+		HitResult hit = Land.sweep(level, from, to, ClipContext.Fluid.NONE, this);
+		// the land on which it is going to fall is still on its way
+		if (hit.getType() != HitResult.Type.MISS && !Land.here(level, to.x, to.z)) return;
+		velocity = falling;
 		if (hit.getType() != HitResult.Type.MISS) to = hit.getLocation();
 		HitResult body = ProjectileUtil.getEntityHitResult(level, this, from, to, getBoundingBox().expandTowards(to.subtract(from)).inflate(1), e -> e.isAlive() && e.isPickable() && !e.isSpectator() && !(e instanceof BombEntity) && !(e instanceof FighterEntity f && !f.has(B2Entity.GROUND)) && (tickCount > 25 || e != carrier && e.getVehicle() != carrier), 0.4F);
 		if (body != null) {
@@ -147,6 +152,12 @@ public class BombEntity extends Entity {
 	@Override
 	protected MovementEmission getMovementEmission() {
 		return MovementEmission.NONE;
+	}
+
+	/** Also above land that is still missing. */
+	@Override
+	public boolean isAlwaysTicking() {
+		return true;
 	}
 
 	@Override

@@ -11,6 +11,7 @@ import io.github.boyutov.b2.net.ActionPayload;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
+import net.minecraft.client.gui.screens.LevelLoadingScreen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
@@ -31,7 +32,11 @@ public final class PilotController {
 	private static int still = 100;
 	/** They have turned the aircraft in normal flight, and it has not come to rest yet. */
 	private static boolean turning;
-	/** Ground speed is held back because the world ahead is not loaded yet. */
+	/** Room for hills and trees that nobody has told about, blocks. */
+	private static final double CLEARANCE = 32;
+	/** The game still showed its loading screen in the last tick. */
+	private static boolean loading;
+	/** Ground speed is held back because the world ahead is not loaded yet and may be in the way. */
 	public static boolean waiting;
 	/** -1 unknown, 0 rough, 1 flat: the ground where the aircraft would touch down. */
 	public static int landing = -1;
@@ -55,7 +60,7 @@ public final class PilotController {
 		throttle = 0;
 		landing = -1;
 		leaving = 0;
-		waiting = false;
+		waiting = loading = false;
 		Stunts.reset();
 		Gun.reset();
 		Cruise.stop();
@@ -69,6 +74,17 @@ public final class PilotController {
 		if (player == null) return;
 		FlightModel f = a.flight;
 		if (current != a.getId() || moves != a.moves() || !a.ready()) begin(a, player);
+		if (game.screen instanceof LevelLoadingScreen) {
+			// nobody can see where he flies yet, and the world would never be ready around somebody who is already somewhere else
+			loading = true;
+			ClientPlayNetworking.send(a.report(0));
+			return;
+		}
+		if (loading) {
+			loading = false;
+			Sight.turn(player, a.getYRot(), 0);
+			aim = player.getViewVector(1);
+		}
 		ticks++;
 		Options o = game.options;
 		boolean ground = f.onGround;
@@ -137,12 +153,12 @@ public final class PilotController {
 		CONTROLS.gearDown = gearDown;
 		CONTROLS.bayOpen = bayOpen && a.hasBay();
 
-		// do not outrun the world: slow down until the chunks ahead have arrived, but never on the way up or down in a figure, where every bit of speed counts
+		// do not run into land that has not arrived yet: slow down for it unless it is far below, but never on the way up or down in a figure, where every bit of speed counts
 		double speed = f.airspeed;
 		boolean steep = stunts && (pull || Stunts.levelling() || Math.abs(f.path()[1]) > 0.3);
-		waiting = !ground && speed > 31 && !steep && !loaded(a, f, nimble ? 1.35 : stunts ? 1.5 : 2.3);
+		waiting = !ground && speed > 31 && !steep && !clear(a, f, nimble ? 1.35 : stunts ? 1.5 : 2.3);
 		if (waiting) {
-			double k = loaded(a, f, nimble ? 0.9 : 1.1) ? 0.992 : 0.97;
+			double k = clear(a, f, nimble ? 0.9 : 1.1) ? 0.992 : 0.97;
 			if (speed * k > f.frame.stall * 1.16) {
 				f.vx *= k;
 				f.vz *= k;
@@ -152,7 +168,9 @@ public final class PilotController {
 
 		a.damageToFlight();
 		double course = f.heading();
-		f.tick(CONTROLS, a.terrain);
+		// low above land that is not there: nothing moves until it has come, or the aircraft would end up inside a hill
+		if (ground || clear(a, f, 0)) f.tick(CONTROLS, a.terrain);
+		else waiting = true;
 		takeAlong(a, f, course, !stunts && !Sight.active());
 		boolean trigger = o.keyAttack.isDown() && a.maxRounds() > 0 && !bayOpen && !f.onGround && !a.has(B2Entity.DYING);
 		int flags = (gearDown ? B2Entity.GEAR : 0) | (bayOpen ? B2Entity.BAY : 0) | (CONTROLS.brake ? B2Entity.BRAKE : 0) | (f.power > 0.02 || throttle > 0 ? B2Entity.ENGINES : 0) | (f.onGround ? B2Entity.GROUND : 0) | (f.stalled ? B2Entity.STALL : 0) | (stunts ? B2Entity.STUNT : 0) | (trigger && a.rounds() > 0 ? B2Entity.FIRE : 0) | (f.chute > 0 ? B2Entity.CHUTE : 0) | (Cruise.beside() ? B2Entity.BESIDE : 0);
@@ -266,9 +284,12 @@ public final class PilotController {
 		return Cruise.brake();
 	}
 
-	private static boolean loaded(B2Entity a, FlightModel f, double seconds) {
+	/** Whether the aircraft can go where it will be then: the land is there, or known to be well below, or the aircraft is higher than land can be. */
+	private static boolean clear(B2Entity a, FlightModel f, double seconds) {
 		double x = a.getX() + f.vx * seconds, z = a.getZ() + f.vz * seconds;
-		return LevelTerrain.loaded(a.level(), Mth.floor(x), Mth.floor(z));
+		if (LevelTerrain.loaded(a.level(), Mth.floor(x), Mth.floor(z))) return true;
+		double height = a.terrain.height(x, z), y = a.getY() + Math.min(0, f.vy) * seconds;
+		return y > a.level().getMaxY() || height != FlightModel.Terrain.NONE && y > height + CLEARANCE;
 	}
 
 	private static void drop(B2Entity a, LocalPlayer player) {
@@ -348,8 +369,8 @@ public final class PilotController {
 	}
 
 	public static double height(B2Entity a) {
-		int x = a.getBlockX(), z = a.getBlockZ();
-		return a.getY() - a.level().getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
+		double ground = a.terrain.height(a.getX(), a.getZ());
+		return a.getY() - (ground == FlightModel.Terrain.NONE ? a.level().getMinY() : ground);
 	}
 
 	private static void warn(B2Entity a, FlightModel f) {
@@ -399,9 +420,8 @@ public final class PilotController {
 	private static boolean willHit(B2Entity a, FlightModel f) {
 		if (f.airspeed < 15) return false;
 		for (double t = 0.6; t < 4.4; t += 0.4) {
-			int x = Mth.floor(a.getX() + f.vx * t), z = Mth.floor(a.getZ() + f.vz * t);
-			if (!LevelTerrain.loaded(a.level(), x, z)) return false;
-			int ground = a.level().getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
+			double ground = a.terrain.height(a.getX() + f.vx * t, a.getZ() + f.vz * t);
+			if (ground == FlightModel.Terrain.NONE) return false;
 			if (a.getY() + f.vy * t < ground + 1) return ground > a.getY() - 1.5 || f.vy < -4;
 		}
 		return false;

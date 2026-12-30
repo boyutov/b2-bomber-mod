@@ -5,6 +5,7 @@ import io.github.boyutov.b2.net.BlastPayload;
 import io.github.boyutov.b2.net.Net;
 import io.github.boyutov.b2.net.ShotPayload;
 import io.github.boyutov.b2.net.VoicePayload;
+import io.github.boyutov.b2.world.Land;
 import io.github.boyutov.b2.world.Mission;
 import java.util.ArrayList;
 import java.util.List;
@@ -14,7 +15,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -93,14 +93,14 @@ public final class Cannon {
 	/** @return whether its way has ended */
 	private static boolean fly(Round r) {
 		Vec3 from = r.at, to = from.add(r.step);
-		if (r.age++ > LIFE || !LevelTerrain.loaded(r.level, Mth.floor(to.x), Mth.floor(to.z))) return true;
-		BlockHitResult wall = r.level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, r.from));
+		if (r.age++ > LIFE) return true;
+		BlockHitResult wall = Land.sweep(r.level, from, to, ClipContext.Fluid.ANY, r.from);
 		if (wall.getType() != HitResult.Type.MISS) to = wall.getLocation();
 		double length = to.distanceTo(from), best = length;
 		Vec3 direction = r.step.normalize();
 		AABB way = new AABB(from, to);
 		B2Entity aircraft = null;
-		for (B2Entity a : r.level.getEntitiesOfClass(B2Entity.class, way.inflate(32), a -> a != r.from && a.isAlive())) {
+		for (B2Entity a : Land.aloft(r.level, B2Entity.class, way.inflate(32), a -> a != r.from && a.isAlive())) {
 			double at = a.pick(from, direction, best, 0.35);
 			if (at >= 0 && at <= best) {
 				best = at;
@@ -136,6 +136,7 @@ public final class Cannon {
 			r.at = to;
 			return false;
 		}
+		if (!Land.here(r.level, to.x, to.z)) return true;
 		// glass and leaves break, buildings of the enemy wear down, everything else only gets a scratch
 		BlockPos at = wall.getBlockPos();
 		BlockState state = r.level.getBlockState(at);
