@@ -15,7 +15,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /** A bright burning decoy: sinks slowly behind the aircraft that threw it, and rockets like to follow it. */
-public final class DecoyEntity extends Entity {
+public final class DecoyEntity extends Entity implements Distant {
 	public static final int LIFE = 74;
 	private final InterpolationHandler interpolation = new InterpolationHandler(this, 2);
 	private Vec3 velocity = Vec3.ZERO;
@@ -58,6 +58,12 @@ public final class DecoyEntity extends Entity {
 	@Override
 	public boolean isAlwaysTicking() {
 		return true;
+	}
+
+	/** It is never saved, so a chunk that is put away must not take it along. */
+	@Override
+	public boolean shouldBeSaved() {
+		return false;
 	}
 
 	@Override

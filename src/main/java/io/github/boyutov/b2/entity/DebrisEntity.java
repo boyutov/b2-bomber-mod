@@ -16,7 +16,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 
 /** A burning piece of wreckage: flies, tumbles, comes to rest, smokes for a while and crumbles. */
-public class DebrisEntity extends Entity {
+public class DebrisEntity extends Entity implements Distant {
 	public static final int LIFE = 20 * 80;
 	private static final EntityDataAccessor<Integer> PIECE = SynchedEntityData.defineId(DebrisEntity.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Boolean> LANDED = SynchedEntityData.defineId(DebrisEntity.class, EntityDataSerializers.BOOLEAN);
@@ -104,9 +104,20 @@ public class DebrisEntity extends Entity {
 		return MovementEmission.NONE;
 	}
 
+	/** It is never saved, so a chunk that is put away must not take it along. */
+	@Override
+	public boolean shouldBeSaved() {
+		return false;
+	}
+
+	@Override
+	public double farthest() {
+		return 1500;
+	}
+
 	@Override
 	public boolean shouldRenderAtSqrDistance(double distance) {
-		return distance < 400.0 * 400.0;
+		return distance < farthest() * farthest();
 	}
 
 	@Override

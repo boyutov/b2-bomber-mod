@@ -17,6 +17,7 @@ public final class Keys {
 	public static final KeyMapping LOOK = key("look", GLFW.GLFW_KEY_LEFT_ALT);
 	public static final KeyMapping BACK = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.b2.back", InputConstants.Type.MOUSE, GLFW.GLFW_MOUSE_BUTTON_MIDDLE, CATEGORY));
 	public static final KeyMapping HELP = key("help", GLFW.GLFW_KEY_H);
+	public static final KeyMapping MENU = key("menu", GLFW.GLFW_KEY_F10);
 
 	private Keys() {
 	}

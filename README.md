@@ -26,13 +26,14 @@ A mod for Minecraft 1.21.11 (Fabric) with aircraft you can fly: the B-2 bomber a
 - **Air combat.** Missiles you can fire at any moment, a cannon with an aiming mark, flares, a missile warning and a training opponent.
 - **Missions.** An enemy base with a hangar, fuel tanks, a radar and anti-aircraft guns. Bomb it, shake off the fighters and come home. When you return for a second pass, the fighters are in the air again too.
 - **Damage.** The hull, the engines and the wings each take damage. A wrecked aircraft smokes, burns, loses control and explodes.
-- **Cockpit.** A wide view, a look over the shoulder and a view that follows the target. Thin instruments on the screen, a radar that shows the terrain and sees aircraft two kilometres away, help with landing, and a voice that warns of danger. In English and Russian.
+- **Cockpit.** A wide view, a look over the shoulder and a view that follows the target. Thin instruments on the screen, a radar that shows the terrain and sees aircraft two kilometres away or further, help with landing, and a voice that warns of danger. In English and Russian.
+- **Distance.** Aircraft and missiles are seen and keep flying up to 8 kilometres away, far beyond the loaded land. You choose how far, in the menu of the mod.
 - **Effects.** Smoke, fire, trails behind the aircraft, dust from the ground, and explosions whose sound arrives with a delay.
 - **Crew.** The bomber has two seats, the fighters have one. All of them have ejection seats and parachutes. Whoever does not get out in time dies with the aircraft.
 
 ## Installation
 
-1. Download `strike-wing-1.7.0.jar` from the [Releases](../../releases) page and put it into the `mods` folder of your game version.
+1. Download `strike-wing-1.8.0.jar` from the [Releases](../../releases) page and put it into the `mods` folder of your game version.
 2. Put [Fabric API](https://modrinth.com/mod/fabric-api) for 1.21.11 into the same folder.
 3. Fabric Loader has to be version 0.17.3 or newer.
 
@@ -72,6 +73,7 @@ You can do without a runway. A level area of 55 by 25 blocks is enough to place 
 | `F5` | outside view |
 | `Shift` | on the ground, get out; in the air, hold for half a second to eject; under the parachute, hold to come down faster |
 | `H` | help on the screen |
+| `F10` | menu of the mod: how far you see aircraft and missiles |
 
 You can change the keys in the options of the game, under "Strike Wing".
 
@@ -90,6 +92,14 @@ The game loads chunks in a circle around the player, just as many beside and beh
 Where the land has not arrived yet, the aircraft flies on without slowing down, and so do missiles, bombs and other aircraft. How high the ground is there is known in advance from the formulas of the world, so the height above the ground and the warnings stay right. Only when you fly low towards such a place does the aircraft slow down until it can see where it is going.
 
 If chunks are still late, set the simulation distance to 5 and the render distance to 8–12 in the video settings. A simulation distance of 32 means more than 4000 chunks around you.
+
+## How far you see aircraft
+
+The game shows entities only above the loaded land, which is about 190 metres with a render distance of 12. A fighter crosses that in three seconds. Aircraft, missiles, bombs, flares and explosions are therefore seen much further, with or without land below them, and they really fly there: far away a missile can hit, an aircraft can burn and fall, and a bomb leaves a crater.
+
+Press `F10` and choose the distance, from half a kilometre to eight. The usual one is 4 km. In the options of the game there is a button for the same menu. Everybody has their own setting, also when you play together. It is kept in `config/strike-wing.json`.
+
+It loads no more land than before. From afar an aircraft is drawn with a simpler model, and a very distant one slightly larger than it is, so that it does not get lost between the pixels. The haze hides it less than the land. An aircraft that stands somewhere is seen from afar too, and only the one chunk below it stays loaded for that. The mod notices an aircraft when you are near it, so those that you left standing before version 1.8.0 have to be visited once.
 
 ## View
 
@@ -171,7 +181,7 @@ A friend within 700 metres sees on the screen who did what. When an enemy fighte
 
 ## Radar
 
-The circle at the bottom left. Up to the second ring, 250 metres in the bomber and 350 in a fighter, it shows the ground, animals, enemies and targets to scale. Between this ring and the edge the distances are squeezed together, up to two kilometres. Only aircraft in the air can be seen there: the further away, the smaller the mark and the closer it is to the edge. Red marks are enemies, yellow ones are friends and the training opponent.
+The circle at the bottom left. Up to the second ring, 250 metres in the bomber and 350 in a fighter, it shows the ground, animals, enemies and targets to scale. Between this ring and the edge the distances are squeezed together, up to two kilometres, or up to the distance from the menu if that is more. Only aircraft in the air can be seen there: the further away, the smaller the mark and the closer it is to the edge. Red marks are enemies, yellow ones are friends and the training opponent.
 
 Chat messages appear above the radar in the same thin letters. Older ones can be read as usual, with `T`.
 
@@ -209,9 +219,9 @@ Take the "Combat order" from the creative tab (or `/give @s b2:order`), right-cl
 2. **Strike.** Open the doors (`B`) and press `X`: the aircraft locks the nearest target ahead, and the next press moves on to another. When the red frame lights up, drop a bomb. One is enough for a tank, the radar and the depot, the hangar and the headquarters take two. Missiles will do as well: one for a tank, the radar or a gun, two for the depot, three for the hangar or the headquarters. From a fighter you can also use the cannon on the targets.
 3. **Alarm.** The siren wails, the fighters take off from the runway or come back from patrol, and the guns open fire. You can bomb the guns and the parked fighters too, and nobody takes off from a runway with a crater in it.
 4. **Escape.** The fighters give up a kilometre away from their base, near your home, or when they run out of missiles. Or shoot them down: one missile is enough for each.
-5. **Landing.** Land where you took off. In the end you get up to five stars: for coming back, for half of the targets, for all of the targets, for an aircraft that is at least 70 % intact, and for all fighters shot down.
+5. **Landing.** Land where you took off. In the end you get up to five stars: for coming back, for half of the targets, for all of the targets, for an aircraft that is at least 70 % intact, and for all fighters shot down. The fighters that are left fly away.
 
-**Second pass.** Not enough bombs? Land at home: during a mission the bombs load by themselves, and you can fly again. But in the meantime the fighters return to their base too, take new missiles and wait for you. While you circle above the base, they hardly have time to reload. The missiles are kept in the hangar: destroy it, and there will be no new ones. A fighter that has been shot down is not replaced. After the first alarm the base notices aircraft earlier, as long as the radar stands.
+**Second pass.** Not enough bombs? Land at home: during a mission the bombs load by themselves, and you can fly again. But in the meantime the fighters return to their base too, land on the runway, take new missiles and wait for you. While you circle above the base, they hardly have time to reload. The missiles are kept in the hangar: destroy it, and there will be no new ones. A fighter that has been shot down is not replaced. After the first alarm the base notices aircraft earlier, as long as the radar stands.
 
 To finish early, open the order next to the aircraft that stands at home and press "Hand in".
 
@@ -267,8 +277,9 @@ bash build.sh "/path/to/mods"      # into another folder
 | --- | --- |
 | `src/main/java/.../flight` | flight physics: thrust, lift, landing gear, aerobatics |
 | `src/main/java/.../entity` | bomber, fighters, enemy pilot, cannon, bomb, missile, flare, wreckage, parachute |
-| `src/main/java/.../world` | building the runway, explosions, the enemy base and the course of a mission, the land ahead of a fast aircraft |
+| `src/main/java/.../world` | building the runway, explosions, the enemy base and the course of a mission, the land ahead of a fast aircraft, who sees aircraft from how far away |
 | `src/client/java/.../client` | graphics, camera, sight, instruments, sound and voice |
+| `src/client/resources/assets/b2/shaders` | the haze through which distant aircraft are seen |
 | `src/main/resources/assets/b2/meshes` | the model `b2.obj`, its joints `b2_rig.json`, the fighters `fighter.obj` and `su57.obj`, their cockpits `*_cockpit.obj`, the missile `rocket.obj` |
 | `src/main/resources/assets/b2/textures` | textures of the aircraft, smoke and fire |
 | `src/main/resources/assets/b2/font` | the thin font of the instruments |

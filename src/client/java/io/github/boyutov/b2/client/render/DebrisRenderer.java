@@ -10,17 +10,14 @@ import io.github.boyutov.b2.world.Blasts;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.CameraRenderState;
-import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
 
 /** Charred wreckage: the same texture, nearly black, both sides visible. */
-public final class DebrisRenderer extends EntityRenderer<DebrisEntity, DebrisRenderer.State> {
+public final class DebrisRenderer extends FarRenderer<DebrisEntity, DebrisRenderer.State> {
 	public static final class State extends EntityRenderState {
 		float yaw, spin, sink;
 		int piece;
@@ -38,11 +35,6 @@ public final class DebrisRenderer extends EntityRenderer<DebrisEntity, DebrisRen
 	@Override
 	protected AABB getBoundingBoxForCulling(DebrisEntity entity) {
 		return entity.getBoundingBox().inflate(10);
-	}
-
-	@Override
-	protected int getSkyLightLevel(DebrisEntity e, BlockPos at) {
-		return B2Renderer.sky(e, at, super.getSkyLightLevel(e, at));
 	}
 
 	@Override
@@ -67,7 +59,7 @@ public final class DebrisRenderer extends EntityRenderer<DebrisEntity, DebrisRen
 		stack.mulPose(Axis.XP.rotationDegrees(s.spin));
 		stack.mulPose(Axis.ZP.rotationDegrees(s.spin * 0.4F));
 		int light = s.lightCoords;
-		out.submitCustomGeometry(stack, RenderTypes.entityCutoutNoCull(jet == null ? B2Model.TEXTURE : jet.texture), (pose, buffer) -> B2Model.part(pose, buffer, part, null, part.quads, 0xFF3A3532, light));
+		out.submitCustomGeometry(stack, Haze.cutout(jet == null ? B2Model.TEXTURE : jet.texture), (pose, buffer) -> B2Model.part(pose, buffer, part, null, part.quads, 0xFF3A3532, light));
 		stack.popPose();
 	}
 }

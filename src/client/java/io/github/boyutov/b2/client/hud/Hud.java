@@ -58,6 +58,11 @@ public final class Hud {
 		Draw.fov = degrees;
 	}
 
+	/** Height of the view, degrees. */
+	public static float fov() {
+		return Draw.fov;
+	}
+
 	public static void tick() {
 		B2Entity a = aircraft();
 		if (a == null) {
@@ -521,7 +526,7 @@ public final class Hud {
 		var o = Minecraft.getInstance().options;
 		boolean cannon = a.maxRounds() > 0;
 		Object[][] rows = {{"steer"}, {"thrust", o.keyUp}, {"slow", o.keyDown}, {"pull", o.keyUp, "+", o.keyDown}, {"roll", o.keyLeft, "/", o.keyRight}, {a.flight.frame.vectored ? "cobra" : "brake", o.keyJump}, {"gear", Keys.GEAR}, {cannon ? "mode" : "bay", Keys.BAY}, {cannon ? "cannon" : "drop", o.keyAttack},
-				{"rocket", Keys.ROCKET}, {"lock", Keys.LOCK}, {"decoys", Keys.DECOYS}, {"sight", Keys.SIGHT}, {"look", Keys.LOOK}, {"behind", Keys.BACK}, {"wheel"}, {"camera", o.keyTogglePerspective}, {"eject", o.keyShift}, {"help", Keys.HELP}};
+				{"rocket", Keys.ROCKET}, {"lock", Keys.LOCK}, {"decoys", Keys.DECOYS}, {"sight", Keys.SIGHT}, {"look", Keys.LOOK}, {"behind", Keys.BACK}, {"wheel"}, {"camera", o.keyTogglePerspective}, {"eject", o.keyShift}, {"menu", Keys.MENU}, {"help", Keys.HELP}};
 		float x = u(EDGE + 96), y = u(46), row = u(25);
 		shade(false, u(560), y + row * (rows.length - 1));
 		for (Object[] r : rows) {

@@ -17,6 +17,7 @@ import io.github.boyutov.b2.client.render.B2Renderer;
 import io.github.boyutov.b2.client.render.BombRenderer;
 import io.github.boyutov.b2.client.render.DebrisRenderer;
 import io.github.boyutov.b2.client.render.FighterRenderer;
+import io.github.boyutov.b2.client.render.Haze;
 import io.github.boyutov.b2.client.render.ParachuteRenderer;
 import io.github.boyutov.b2.client.render.RocketRenderer;
 import io.github.boyutov.b2.entity.B2Entity;
@@ -37,11 +38,16 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.fabricmc.fabric.api.event.client.player.ClientPreAttackCallback;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.entity.EntityRenderers;
 import net.minecraft.client.renderer.entity.NoopRenderer;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.HitResult;
@@ -53,6 +59,8 @@ public final class B2Client implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		Keys.init();
+		Settings.load();
+		Haze.init();
 		B2Entity.localPilot = PilotController::fly;
 
 		EntityRenderers.register(B2Registry.AIRCRAFT, B2Renderer::new);
@@ -104,6 +112,10 @@ public final class B2Client implements ClientModInitializer {
 			while (Hud.aircraft() != null && game.options.keyPickItem.consumeClick()) { }
 		});
 		ClientTickEvents.END_CLIENT_TICK.register(game -> {
+			boolean menu = false;
+			while (Keys.MENU.consumeClick()) menu = true;
+			if (menu && game.screen == null && game.level != null) game.setScreen(new SettingsScreen(null));
+			if (game.level != null) Far.tick();
 			if (game.level == null || game.isPaused()) return;
 			Effects.tick(game.level);
 			Audio.tick(game.level);
@@ -123,6 +135,7 @@ public final class B2Client implements ClientModInitializer {
 		});
 		// read the model behind the loading screen instead of at the first sight of an aircraft; a changed resource pack counts from here on
 		ClientPlayConnectionEvents.JOIN.register((handler, sender, game) -> game.execute(() -> {
+			Far.reset();
 			B2Model.forget();
 			B2Model.get(game.getResourceManager());
 			JetModel.reload();
@@ -136,7 +149,11 @@ public final class B2Client implements ClientModInitializer {
 			PilotController.reset();
 			Briefing.clear();
 			Unseen.clear();
+			Far.reset();
 		}));
+		ScreenEvents.AFTER_INIT.register((game, screen, width, height) -> {
+			if (screen instanceof OptionsScreen) Screens.getButtons(screen).add(Button.builder(Component.translatable("b2.settings.open"), button -> game.setScreen(new SettingsScreen(screen))).bounds(6, 6, 100, 20).build());
+		});
 		// the attack button drops bombs or fires the cannon, so it must not hit anything
 		ClientPreAttackCallback.EVENT.register((game, player, clicks) -> player.getVehicle() instanceof B2Entity);
 		B2Mod.LOG.info("B-2 is ready");

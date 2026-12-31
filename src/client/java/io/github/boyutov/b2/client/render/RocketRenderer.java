@@ -6,14 +6,12 @@ import io.github.boyutov.b2.client.model.B2Model;
 import io.github.boyutov.b2.entity.RocketEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.CameraRenderState;
 import net.minecraft.util.Mth;
 
-public final class RocketRenderer extends EntityRenderer<RocketEntity, RocketRenderer.State> {
+public final class RocketRenderer extends FarRenderer<RocketEntity, RocketRenderer.State> {
 	public static final class State extends EntityRenderState {
 		float yaw, pitch, spin;
 	}
@@ -44,7 +42,7 @@ public final class RocketRenderer extends EntityRenderer<RocketEntity, RocketRen
 		stack.mulPose(Axis.XP.rotationDegrees(-s.pitch));
 		stack.mulPose(Axis.ZP.rotationDegrees(s.spin));
 		int light = s.lightCoords;
-		out.submitCustomGeometry(stack, RenderTypes.entityCutoutNoCull(B2Model.ROCKET), (pose, buffer) -> B2Model.part(pose, buffer, model.rocket, null, model.rocket.quads, 0xFFFFFFFF, light));
+		out.submitCustomGeometry(stack, Haze.cutout(B2Model.ROCKET), (pose, buffer) -> B2Model.part(pose, buffer, model.rocket, null, model.rocket.quads, 0xFFFFFFFF, light));
 		stack.popPose();
 	}
 }

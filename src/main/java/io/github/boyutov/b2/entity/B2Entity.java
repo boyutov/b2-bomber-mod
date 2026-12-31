@@ -14,6 +14,7 @@ import io.github.boyutov.b2.world.Course;
 import io.github.boyutov.b2.world.Land;
 import io.github.boyutov.b2.world.Mission;
 import io.github.boyutov.b2.world.Runway;
+import io.github.boyutov.b2.world.Watch;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -59,7 +60,7 @@ import org.joml.Vector3f;
  * The aircraft. The pilot's client flies it and reports every tick; the server owns everything that matters to others:
  * damage, bombs, the radar and the crash. Without a pilot the server lets it glide.
  */
-public class B2Entity extends Entity {
+public class B2Entity extends Entity implements Distant {
 	public static final float CG = (float) FlightModel.CG_HEIGHT;
 
 	/** Set by the pilot's client. */
@@ -94,7 +95,7 @@ public class B2Entity extends Entity {
 	/** Rockets in the low byte, bursts of decoys in the next one, rounds of the cannon above them. */
 	private static final EntityDataAccessor<Integer> AMMO = SynchedEntityData.defineId(B2Entity.class, EntityDataSerializers.INT);
 	public static final int ROCKETS = 4, DECOYS = 8;
-	/** From how far away the radar sees other aircraft, blocks; everything else only appears when it is near. */
+	/** From how far away the radar sees other aircraft at least, blocks; everything else only appears when it is near. */
 	public static final int FAR = 2000;
 
 	/** Rough boxes of the airframe in body axes, used for hits and for climbing aboard: x0 y0 z0 x1 y1 z1. */
@@ -355,6 +356,11 @@ public class B2Entity extends Entity {
 	/** Whether the engines run and somebody is at the controls, for lights and sounds. */
 	public boolean manned() {
 		return !getPassengers().isEmpty() && !has(DYING);
+	}
+
+	/** Stands on the ground with nobody in it. */
+	public boolean waits() {
+		return has(GROUND) && !has(DYING) && getPassengers().isEmpty() && velocity().lengthSqr() < 1 && getType().canSerialize();
 	}
 
 	/** Distance from a point to the airframe. */
@@ -853,9 +859,9 @@ public class B2Entity extends Entity {
 	}
 
 	private void scan(ServerLevel level, ServerPlayer pilot) {
-		double wide = flight.frame.nimble() ? 800 : 520;
+		double wide = flight.frame.nimble() ? 800 : 520, far = Math.max(FAR, Watch.reach(pilot));
 		// aircraft are seen from very far, unless they stand somewhere on the ground
-		List<Entity> seen = new ArrayList<>(Land.aloft(level, B2Entity.class, AABB.ofSize(position(), FAR * 2, FAR, FAR * 2), a -> a != this && a.isAlive() && a.position().subtract(position()).horizontalDistance() < (a.has(GROUND) ? wide / 2 : FAR)));
+		List<Entity> seen = new ArrayList<>(Land.aloft(level, B2Entity.class, AABB.ofSize(position(), far * 2, far, far * 2), a -> a != this && a.isAlive() && a.position().subtract(position()).horizontalDistance() < (a.has(GROUND) ? wide / 2 : far)));
 		List<LivingEntity> creatures = level.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(position(), wide, 700, wide), e -> e.isAlive() && !e.isSpectator() && !(e.getRootVehicle() instanceof B2Entity)
 				&& e.getY() > level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, e.getBlockX(), e.getBlockZ()) - 3);
 		creatures.sort(Comparator.comparingDouble(e -> e.distanceToSqr(this)));
@@ -1327,8 +1333,9 @@ public class B2Entity extends Entity {
 		return true;
 	}
 
+	/** The server names only what is meant to be seen. */
 	@Override
 	public boolean shouldRenderAtSqrDistance(double distance) {
-		return distance < 1400.0 * 1400.0;
+		return true;
 	}
 }

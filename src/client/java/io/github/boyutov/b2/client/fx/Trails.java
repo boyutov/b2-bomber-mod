@@ -4,13 +4,13 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.boyutov.b2.B2Mod;
 import io.github.boyutov.b2.client.render.B2Renderer;
+import io.github.boyutov.b2.client.render.Haze;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
@@ -23,6 +23,8 @@ import org.joml.Vector3f;
 public final class Trails {
 	private static final Identifier TRAIL = B2Mod.id("textures/effect/trail.png"), SHOCK = B2Mod.id("textures/effect/shock.png");
 	private static final int SKY_LIGHT = 15 << 20;
+	/** Half the width of a line compared with its distance, at least: anything smaller falls between the pixels. Flashes do not get smaller than at this distance. */
+	private static final float THREAD = 0.00075F, SPARK = 1500;
 
 	private record Node(Vec3 at, long born, float strength) {
 	}
@@ -107,20 +109,20 @@ public final class Trails {
 		for (Ribbon r : ALL) {
 			if (r.nodes.size() < 2) continue;
 			List<Node> nodes = List.copyOf(r.nodes);
-			context.commandQueue().order(B2Renderer.RIBBONS).submitCustomGeometry(stack, RenderTypes.entityTranslucentEmissive(TRAIL), (pose, out) -> ribbon(pose, out, r, nodes, camera, partial, white));
+			context.commandQueue().order(B2Renderer.RIBBONS).submitCustomGeometry(stack, Haze.trail(TRAIL), (pose, out) -> ribbon(pose, out, r, nodes, camera, partial, white));
 		}
-		if (Shots.any()) context.commandQueue().order(B2Renderer.FLASHES).submitCustomGeometry(stack, RenderTypes.eyes(B2Renderer.FLARE), (pose, out) -> Shots.draw(pose, out, camera, facing, partial));
+		if (Shots.any()) context.commandQueue().order(B2Renderer.FLASHES).submitCustomGeometry(stack, Haze.glow(B2Renderer.FLARE), (pose, out) -> Shots.draw(pose, out, camera, facing, partial));
 		if (FLASHES.isEmpty()) return;
 		List<Flash> flashes = List.copyOf(FLASHES);
-		context.commandQueue().order(B2Renderer.FLASHES).submitCustomGeometry(stack, RenderTypes.eyes(B2Renderer.FLARE), (pose, out) -> {
+		context.commandQueue().order(B2Renderer.FLASHES).submitCustomGeometry(stack, Haze.glow(B2Renderer.FLARE), (pose, out) -> {
 			for (Flash f : flashes) {
 				if (f.ring) continue;
 				float t = (now - f.born + partial) / f.life, k = Math.max(0, 1 - t);
 				Vector3f p = f.at.subtract(camera).toVector3f();
-				B2Renderer.halo(pose, out, p, facing, f.size * (0.55F + 0.6F * Mth.sqrt(Math.max(0, t))), f.rgb, k * k);
+				B2Renderer.halo(pose, out, p, facing, f.size * Math.max(1, p.length() / SPARK) * (0.55F + 0.6F * Mth.sqrt(Math.max(0, t))), f.rgb, k * k);
 			}
 		});
-		context.commandQueue().order(B2Renderer.RIBBONS).submitCustomGeometry(stack, RenderTypes.entityTranslucentEmissive(SHOCK), (pose, out) -> {
+		context.commandQueue().order(B2Renderer.RIBBONS).submitCustomGeometry(stack, Haze.trail(SHOCK), (pose, out) -> {
 			for (Flash f : flashes) {
 				if (!f.ring) continue;
 				float t = (now - f.born + partial) / f.life, r = f.size * (1 - (1 - t) * (1 - t)), k = Math.max(0, 1 - t) * 0.7F;
@@ -146,11 +148,11 @@ public final class Trails {
 			Vector3f p = n.at.subtract(camera).toVector3f();
 			Vector3f along = (i + 1 < nodes.size() ? nodes.get(i + 1).at.subtract(n.at) : n.at.subtract(nodes.get(i - 1).at)).toVector3f();
 			if (i > 0) run += (float) n.at.distanceTo(nodes.get(i - 1).at);
-			float age = now - n.born + partial, t = age / r.life, w = r.width + r.growth * age;
+			float age = now - n.born + partial, t = age / r.life, thin = r.width + r.growth * age, w = Math.max(thin, p.length() * THREAD);
 			along.cross(p, side);
 			if (side.lengthSquared() < 1e-6F) side.set(0, 1, 0);
 			side.normalize(w);
-			float a = r.alpha * n.strength * Mth.clamp(age / 3F, 0, 1) * (1 - t) * Mth.clamp((p.length() - 2) / 14F, 0, 1);
+			float a = r.alpha * n.strength * Mth.clamp(age / 3F, 0, 1) * (1 - t) * Mth.clamp((p.length() - 2) / 14F, 0, 1) * Mth.sqrt(thin / w);
 			int c = Mth.clamp((int) (a * 255), 0, 255) << 24 | white;
 			float ax = p.x + side.x, ay = p.y + side.y, az = p.z + side.z, bx = p.x - side.x, by = p.y - side.y, bz = p.z - side.z, u = run / 22;
 			if (i > 0 && (pc >>> 24 | c >>> 24) != 0) {

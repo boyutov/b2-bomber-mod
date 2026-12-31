@@ -1,6 +1,7 @@
 package io.github.boyutov.b2.client.audio;
 
 import io.github.boyutov.b2.B2Registry;
+import io.github.boyutov.b2.client.Far;
 import io.github.boyutov.b2.client.Sight;
 import io.github.boyutov.b2.entity.B2Entity;
 import net.minecraft.client.Minecraft;
@@ -70,7 +71,7 @@ public final class LoopSound extends AbstractTickableSoundInstance {
 	@Override
 	public void tick() {
 		age++;
-		if (aircraft.isRemoved()) {
+		if (aircraft.isRemoved() || Far.from(aircraft.position()) > Audio.ENGINES + 40) {
 			stop();
 			return;
 		}

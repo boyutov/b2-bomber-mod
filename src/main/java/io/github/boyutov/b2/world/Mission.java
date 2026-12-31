@@ -11,6 +11,7 @@ import io.github.boyutov.b2.net.VoicePayload;
 import it.unimi.dsi.fastutil.ints.IntList;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -67,7 +68,7 @@ public final class Mission {
 	private static final double QUIET = 185, LOUD = 340;
 	/** After the alarm the base watches the sky more closely, as long as its radar stands. */
 	private static final double AWAKE = 1.35;
-	/** Nobody within this distance of the base: fighters may come down unseen. */
+	/** Nobody within this distance of the base: fighters may come down again. */
 	private static final double UNSEEN = 560;
 	/** The fighters turn back at this distance from their base, and near our own. */
 	public static final double TOO_FAR = 1000, TOO_NEAR_HOME = 380;
@@ -318,7 +319,7 @@ public final class Mission {
 	}
 
 	private void close() {
-		for (FighterEntity f : fighters) if (!f.isRemoved() && !f.has(B2Entity.DYING)) f.discard();
+		for (FighterEntity f : fighters) if (!f.isRemoved() && !f.has(B2Entity.DYING)) f.dismiss(middle().subtract(home));
 		for (ServerPlayer p : crew()) ServerPlayNetworking.send(p, MissionPayload.NONE);
 	}
 
@@ -441,8 +442,8 @@ public final class Mission {
 				int pace = seen ? rules.supply * rules.raid : rules.supply;
 				if (near && supplies && pace > 0 && (ticks / 10 + i * 5) % (pace / 10) == 0) f.supply();
 				if (f.patrolling() && f.spent() && !supplies) f.leave(middle().subtract(home));
-				// those that started from the runway come down again when nobody looks
-				else if (f.patrolling() && near && i < rules.ground && !seen && f.mayUse(stand(i), along.toYRot())) f.park(stand(i), along.toYRot(), middle());
+				// those that started from the runway come down again when it is quiet
+				else if (f.patrolling() && near && i < rules.ground && !seen) comeDown(f);
 				continue;
 			}
 			if (!f.hunting()) continue;
@@ -454,6 +455,27 @@ public final class Mission {
 			}
 			if (!anybody) f.goBack();
 		}
+	}
+
+	/** A fighter comes down to the farthest place that is free, one after the other, and quickly when nobody can see it. */
+	private void comeDown(FighterEntity f) {
+		int place = -1;
+		for (int i = 0; i < rules.ground; i++) {
+			Vec3 at = stand(i);
+			if (fighters.stream().anyMatch(o -> o != f && (o.landing() || (o.parked() || o.hunting()) && o.position().distanceToSqr(at) < 12 * 12))) break;
+			place = i;
+		}
+		float yaw = along.toYRot();
+		if (place < 0 || f.landing() || !f.mayUse(stand(place), yaw)) return;
+		if (Watch.watched(level, middle(), UNSEEN)) f.land(level, stand(place), yaw, middle());
+		else f.park(stand(place), yaw, middle());
+	}
+
+	/** All fighters, those in front of the others on the runway first: they are the first to roll. */
+	private List<FighterEntity> inLine() {
+		List<FighterEntity> all = new ArrayList<>(fighters);
+		all.sort(Comparator.comparingDouble(f -> f.parked() ? -local(f.position()).x : -1e6));
+		return all;
 	}
 
 	private static double flat(Vec3 a, Vec3 b) {
@@ -475,7 +497,7 @@ public final class Mission {
 	/** Somebody comes back after the alarm: the fighters that wait at the base go for him. */
 	private void meet() {
 		int delay = 24, sent = 0;
-		for (FighterEntity f : fighters) {
+		for (FighterEntity f : inLine()) {
 			if (!f.ready()) continue;
 			if (f.parked()) {
 				f.scramble(delay);
@@ -496,7 +518,7 @@ public final class Mission {
 		if (alarm || over > 0) return;
 		alarm = true;
 		int delay = 24;
-		for (FighterEntity f : fighters) {
+		for (FighterEntity f : inLine()) {
 			if (f.parked()) {
 				f.scramble(delay);
 				delay += 64;

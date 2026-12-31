@@ -1,12 +1,13 @@
 package io.github.boyutov.b2.client.fx;
 
 import io.github.boyutov.b2.B2Mod;
+import io.github.boyutov.b2.client.render.Haze;
+import io.github.boyutov.b2.flight.LevelTerrain;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.particle.SingleQuadParticle;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.state.QuadParticleRenderState;
 import net.minecraft.data.AtlasIds;
@@ -44,7 +45,7 @@ public final class Puff extends SingleQuadParticle {
 
 	/** A smooth picture of its own: the sprites of the game are small and drawn with hard pixels. */
 	private static final Identifier PICTURE = B2Mod.id("textures/effect/puffs.png");
-	private static final Layer LAYER = new Layer(true, PICTURE, RenderPipelines.TRANSLUCENT_PARTICLE);
+	private static Layer layer;
 
 	private final Sheet sheet;
 	private int cell;
@@ -120,7 +121,9 @@ public final class Puff extends SingleQuadParticle {
 
 	@Override
 	protected int getLightColor(float partial) {
-		return glows ? 0xF000F0 : super.getLightColor(partial);
+		if (glows) return 0xF000F0;
+		// far away and above land that has not arrived there is nothing but the sky
+		return depth < 300 && LevelTerrain.loaded(level, Mth.floor(x), Mth.floor(z)) ? super.getLightColor(partial) : 0xF00000;
 	}
 
 	/** @return whether the puff is in the picture at all */
@@ -155,7 +158,8 @@ public final class Puff extends SingleQuadParticle {
 
 	@Override
 	public Layer getLayer() {
-		return LAYER;
+		if (layer == null || layer.pipeline() != Haze.puff()) layer = new Layer(true, PICTURE, Haze.puff());
+		return layer;
 	}
 
 	@Override
@@ -210,6 +214,14 @@ public final class Puff extends SingleQuadParticle {
 		public Builder size(double a, double b) {
 			from = (float) a;
 			to = (float) b;
+			return this;
+		}
+
+		/** @param least size at the end at least */
+		Builder enlarge(double times, double least) {
+			double k = Math.max(times, least / Math.max(0.01F, Math.max(from, to)));
+			from *= (float) k;
+			to *= (float) k;
 			return this;
 		}
 

@@ -1,6 +1,7 @@
 package io.github.boyutov.b2.client.audio;
 
 import io.github.boyutov.b2.B2Registry;
+import io.github.boyutov.b2.client.Far;
 import io.github.boyutov.b2.entity.B2Entity;
 import io.github.boyutov.b2.entity.ParachuteEntity;
 import io.github.boyutov.b2.net.BlastPayload;
@@ -24,6 +25,9 @@ public final class Audio {
 		boolean gear, bay, cannon, known;
 	}
 
+	/** Nothing at all is heard from farther away, and no engine; blocks. */
+	private static final double SILENT = 1000;
+	static final double ENGINES = 520;
 	private static final Map<Integer, Set> SETS = new HashMap<>();
 	/** The air around a pilot under his parachute. */
 	private static SeatWind wind;
@@ -32,6 +36,7 @@ public final class Audio {
 	}
 
 	public static void play(String name, Vec3 at, float volume, float pitch, int delay) {
+		if (Far.from(at) > SILENT) return;
 		SimpleSoundInstance sound = new SimpleSoundInstance(B2Registry.sound(name), SoundSource.NEUTRAL, volume, pitch, SoundInstance.createUnseededRandom(), at.x, at.y, at.z);
 		if (delay <= 0) Minecraft.getInstance().getSoundManager().play(sound);
 		else Minecraft.getInstance().getSoundManager().playDelayed(sound, delay);
@@ -63,7 +68,7 @@ public final class Audio {
 		}
 		SETS.keySet().removeIf(id -> !(level.getEntity(id) instanceof B2Entity));
 		for (Entity e : level.entitiesForRendering()) {
-			if (!(e instanceof B2Entity a)) continue;
+			if (!(e instanceof B2Entity a) || Far.from(a.position()) > ENGINES) continue;
 			Set set = SETS.computeIfAbsent(a.getId(), id -> new Set());
 			for (LoopSound.Kind kind : LoopSound.Kind.values()) {
 				LoopSound loop = set.loops.get(kind);

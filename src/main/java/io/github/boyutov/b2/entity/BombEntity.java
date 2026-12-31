@@ -27,7 +27,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /** A falling bomb. With a target it steers towards it, as far as its fins allow. */
-public class BombEntity extends Entity {
+public class BombEntity extends Entity implements Distant {
 	/** Stronger than real gravity: bombs have to land inside the loaded part of the world. */
 	private static final double GRAVITY = 20;
 	private static final double DRAG = 0.16;
@@ -161,8 +161,13 @@ public class BombEntity extends Entity {
 	}
 
 	@Override
+	public double farthest() {
+		return 1500;
+	}
+
+	@Override
 	public boolean shouldRenderAtSqrDistance(double distance) {
-		return distance < 500.0 * 500.0;
+		return distance < farthest() * farthest();
 	}
 
 	@Override

@@ -4,34 +4,35 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.boyutov.b2.B2Mod;
 import io.github.boyutov.b2.client.Compat;
+import io.github.boyutov.b2.client.Far;
 import io.github.boyutov.b2.client.Sight;
+import io.github.boyutov.b2.client.fx.Trails;
 import io.github.boyutov.b2.client.model.B2Model;
 import io.github.boyutov.b2.entity.B2Entity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
+import org.joml.Vector3fc;
 
-public final class B2Renderer extends EntityRenderer<B2Entity, B2RenderState> {
+public final class B2Renderer extends FarRenderer<B2Entity, B2RenderState> {
 	public static final Identifier FLARE = B2Mod.id("textures/effect/flare.png");
 	/**
 	 * The game draws all layers of one number in no particular sequence and only then goes on to the next number.
 	 * Whatever lies on top of something else therefore needs a higher one.
 	 */
 	public static final int SHADOW = -1, GLOW = 1, GLASS = 2, HALOS = 3, RIBBONS = 4, FLASHES = 5;
+	private static final Vector3fc SIZE = new Vector3f(52, 3, 21);
 	private static final int[] LAMP_COLOURS = {0xFF3030, 0x30FF60, 0xFFFFFF, 0xFF3828, 0xFF3828};
 
 	public B2Renderer(EntityRendererProvider.Context context) {
@@ -46,11 +47,6 @@ public final class B2Renderer extends EntityRenderer<B2Entity, B2RenderState> {
 	@Override
 	protected AABB getBoundingBoxForCulling(B2Entity entity) {
 		return entity.getBoundingBox().inflate(28, 28, 28);
-	}
-
-	@Override
-	protected int getSkyLightLevel(B2Entity e, BlockPos at) {
-		return sky(e, at, super.getSkyLightLevel(e, at));
 	}
 
 	@Override
@@ -82,6 +78,9 @@ public final class B2Renderer extends EntityRenderer<B2Entity, B2RenderState> {
 		s.landingLight = s.manned && s.gear < 0.3F && s.power > 0.02F;
 		Vec3 camera = game.gameRenderer.getMainCamera().position();
 		s.distance = (float) camera.distanceTo(new Vec3(s.x, s.y + 3, s.z));
+		s.grow = Far.grow(s.distance, SIZE.x());
+		s.root = e.has(B2Entity.GROUND) ? 0 : B2Entity.CG;
+		s.glare = glare(e, s.distance);
 		s.shadow = s.distance < 260 && !Compat.shaders() ? GroundShadow.of(e, partial) : null;
 	}
 
@@ -93,17 +92,15 @@ public final class B2Renderer extends EntityRenderer<B2Entity, B2RenderState> {
 		if (model.near == null) return;
 		int light = s.lightCoords, tint = B2Model.grey(1 - 0.55F * s.scorch);
 		stack.pushPose();
-		stack.translate(0, B2Entity.CG, 0);
-		stack.mulPose(s.attitude);
-		stack.translate(0, -B2Entity.CG, 0);
+		enter(s, stack, camera, SIZE);
 		boolean clean = s.gear >= 1 && s.bay <= 0;
 		if (clean && s.distance > 150 || s.distance > 420) {
 			var part = s.distance > 330 ? model.far : model.near;
-			out.submitCustomGeometry(stack, RenderTypes.entitySolid(B2Model.TEXTURE), (pose, buffer) -> B2Model.part(pose, buffer, part, null, part.quads, tint, light));
+			out.submitCustomGeometry(stack, Haze.solid(B2Model.TEXTURE), (pose, buffer) -> B2Model.part(pose, buffer, part, null, part.quads, tint, light));
 		} else {
 			Matrix4f[] poses = model.pose(s);
-			out.submitCustomGeometry(stack, RenderTypes.entitySolid(B2Model.TEXTURE), (pose, buffer) -> model.draw(pose, buffer, poses, tint, light));
-			out.order(GLOW).submitCustomGeometry(stack, RenderTypes.eyes(B2Model.GLOW), (pose, buffer) -> model.drawGlow(pose, buffer, poses, s));
+			out.submitCustomGeometry(stack, Haze.solid(B2Model.TEXTURE), (pose, buffer) -> model.draw(pose, buffer, poses, tint, light));
+			out.order(GLOW).submitCustomGeometry(stack, Haze.glow(B2Model.GLOW), (pose, buffer) -> model.drawGlow(pose, buffer, poses, s));
 			if (!s.inside) out.order(GLASS).submitCustomGeometry(stack, RenderTypes.entityTranslucent(B2Model.TEXTURE), (pose, buffer) -> model.drawGlass(pose, buffer, 0xFFFFFFFF, light));
 		}
 		if (!s.inside) lamps(s, model, stack, out, camera);
@@ -115,23 +112,28 @@ public final class B2Renderer extends EntityRenderer<B2Entity, B2RenderState> {
 		if (!s.manned && s.beacon <= 0) return;
 		// the halo faces the camera, so the attitude of the aircraft has to be undone
 		Quaternionf facing = new Quaternionf(s.attitude).conjugate().mul(camera.orientation);
-		out.order(HALOS).submitCustomGeometry(stack, RenderTypes.eyes(FLARE), (pose, buffer) -> {
-			float grow = 0.35F + s.distance * 0.0075F;
+		out.order(HALOS).submitCustomGeometry(stack, Haze.glow(FLARE), (pose, buffer) -> {
+			float grow = lamp(s, 0.35F);
 			for (int i = 0; i < 5; i++) {
-				float k = i < 3 ? s.manned ? 0.85F : 0 : s.beacon;
+				float k = (i < 3 ? s.manned ? 0.85F : 0 : s.beacon) * s.glare;
 				if (k > 0.03F) halo(pose, buffer, model.lights[i], facing, grow * (i < 3 ? 1 : 1.7F), LAMP_COLOURS[i], k);
 			}
 			if (s.landingLight) {
 				Vector3f nose = new Quaternionf(s.attitude).transform(new Vector3f(0, 0, -1)), look = new Quaternionf(camera.orientation).transform(new Vector3f(0, 0, 1));
 				float front = Math.max(0, nose.dot(look));
-				if (front > 0.05F) halo(pose, buffer, new Vector3f(-0.27F, 1.3F, -8.9F), facing, (1.4F + s.distance * 0.02F) * front, 0xFFF6E0, front);
+				if (front > 0.05F) halo(pose, buffer, new Vector3f(-0.27F, 1.3F, -8.9F), facing, (1.4F + Math.min(s.distance, 700) * 0.02F) / s.grow * front, 0xFFF6E0, front);
 			}
 		});
 	}
 
-	/** Light of the sky on something in the air. Above land that has not arrived yet the game knows of none, and the aircraft would be black. */
-	static int sky(Entity e, BlockPos at, int known) {
-		return known < 15 && e.level().dimensionType().hasSkyLight() && at.getY() > e.level().getHeight(Heightmap.Types.MOTION_BLOCKING, at.getX(), at.getZ()) ? 15 : known;
+	/** Size of the halo around a lamp: near ones are dazzling, distant ones little more than points. @param size of a near one */
+	static float lamp(B2RenderState s, float size) {
+		return size * (1 + Math.min(s.distance, 400) * 0.0215F + Math.max(0, s.distance - 400) * 0.0062F) / s.grow;
+	}
+
+	/** By day the sky outshines the lamps, and from afar only the aircraft itself is seen. */
+	static float glare(Entity e, float distance) {
+		return 1 - 0.7F * Mth.clamp((distance - 150) / 350, 0, 1) * (Trails.daylight(e.level()) - 0.2F) / 0.8F;
 	}
 
 	public static void halo(PoseStack.Pose pose, VertexConsumer out, Vector3f at, Quaternionf facing, float size, int rgb, float alpha) {

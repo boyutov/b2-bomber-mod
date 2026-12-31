@@ -6,19 +6,16 @@ import com.mojang.math.Axis;
 import io.github.boyutov.b2.B2Mod;
 import io.github.boyutov.b2.entity.ParachuteEntity;
 import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
 
 /** A round canopy with orange and white panels, drawn from scratch. */
-public final class ParachuteRenderer extends EntityRenderer<ParachuteEntity, ParachuteRenderer.State> {
+public final class ParachuteRenderer extends FarRenderer<ParachuteEntity, ParachuteRenderer.State> {
 	private static final Identifier CLOTH = B2Mod.id("textures/effect/cloth.png");
 	private static final int GORES = 20, RINGS = 6;
 
@@ -38,11 +35,6 @@ public final class ParachuteRenderer extends EntityRenderer<ParachuteEntity, Par
 	@Override
 	protected AABB getBoundingBoxForCulling(ParachuteEntity entity) {
 		return entity.getBoundingBox().inflate(5, 10, 5);
-	}
-
-	@Override
-	protected int getSkyLightLevel(ParachuteEntity e, BlockPos at) {
-		return B2Renderer.sky(e, at, super.getSkyLightLevel(e, at));
 	}
 
 	@Override
@@ -69,7 +61,7 @@ public final class ParachuteRenderer extends EntityRenderer<ParachuteEntity, Par
 
 	/** A dome of coloured cloth over the origin, with its lines. @param height of its edge, @param rise from the edge to the top, @param hands half of the distance between the two bundles of lines */
 	static void dome(PoseStack stack, SubmitNodeCollector out, float radius, float height, float rise, float hands, int light) {
-		out.submitCustomGeometry(stack, RenderTypes.entityCutoutNoCull(CLOTH), (pose, buffer) -> {
+		out.submitCustomGeometry(stack, Haze.cutout(CLOTH), (pose, buffer) -> {
 			for (int g = 0; g < GORES; g++) {
 				int colour = g % 2 == 0 ? 0xFFF26A1B : 0xFFF3EFE6;
 				for (int r = 0; r < RINGS; r++) {

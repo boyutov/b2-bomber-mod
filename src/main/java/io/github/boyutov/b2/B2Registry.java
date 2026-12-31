@@ -13,6 +13,7 @@ import io.github.boyutov.b2.item.B2Item;
 import io.github.boyutov.b2.item.OpponentItem;
 import io.github.boyutov.b2.item.OrderItem;
 import io.github.boyutov.b2.item.RunwayKitItem;
+import io.github.boyutov.b2.world.Parked;
 import io.github.boyutov.b2.world.Runway;
 import java.util.List;
 import java.util.function.Function;
@@ -71,6 +72,9 @@ public final class B2Registry {
 	public static final AttachmentType<List<Runway>> RUNWAYS = AttachmentRegistry.create(B2Mod.id("runways"), builder -> builder
 			.persistent(Runway.CODEC.listOf())
 			.syncWith(Runway.STREAM_CODEC.apply(ByteBufCodecs.list()), AttachmentSyncPredicate.all()));
+
+	/** Where aircraft stand, also in chunks that are not loaded. */
+	public static final AttachmentType<List<Parked>> PARKED = AttachmentRegistry.create(B2Mod.id("parked"), builder -> builder.persistent(Parked.CODEC.listOf()));
 
 	private B2Registry() {
 	}

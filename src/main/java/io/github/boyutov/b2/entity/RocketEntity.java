@@ -31,7 +31,7 @@ import net.minecraft.world.phys.Vec3;
  * The rocket of the air combat. A game piece with simple rules: faster than any aircraft, but slow to turn, gone after a few seconds and easy
  * to fool. Without a target it flies straight on to where the nose of the aircraft pointed.
  */
-public final class RocketEntity extends Entity {
+public final class RocketEntity extends Entity implements Distant {
 	/** Number of the entity it is after, or -1 when it flies to a place or straight on. */
 	private static final EntityDataAccessor<Integer> PREY = SynchedEntityData.defineId(RocketEntity.class, EntityDataSerializers.INT);
 	/** Ticks until the fuel is gone. */
@@ -247,9 +247,15 @@ public final class RocketEntity extends Entity {
 		return true;
 	}
 
+	/** It is never saved, so a chunk that is put away must not take it along. */
+	@Override
+	public boolean shouldBeSaved() {
+		return false;
+	}
+
 	@Override
 	public boolean shouldRenderAtSqrDistance(double distance) {
-		return distance < 500.0 * 500.0;
+		return true;
 	}
 
 	@Override

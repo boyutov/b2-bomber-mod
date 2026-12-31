@@ -5,6 +5,7 @@ import io.github.boyutov.b2.flight.Aerobatics.Figure;
 import io.github.boyutov.b2.flight.FlightModel;
 import io.github.boyutov.b2.flight.LevelTerrain;
 import io.github.boyutov.b2.world.Land;
+import io.github.boyutov.b2.world.Watch;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
@@ -12,11 +13,11 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Flies an interceptor: waits on the runway or circles over the base, takes off, hunts one aircraft and goes back for new rockets.
+ * Flies an interceptor: waits on the runway or circles over the base, takes off, hunts one aircraft, goes back for new rockets and lands.
  * Fast and stubborn, but it turns wider than its prey and has only a few rockets.
  */
 final class FighterPilot {
-	enum Duty {WAIT, ROLL, CLIMB, PATROL, HUNT, LEAVE}
+	enum Duty {WAIT, ROLL, CLIMB, PATROL, HUNT, LAND, LEAVE}
 
 	/** Speed at which it leaves the runway, and its best speed, m/s. */
 	private static final double TAKE_OFF = 46, FAST = 88, HOMEWARD = 80;
@@ -26,6 +27,10 @@ final class FighterPilot {
 	private static final int[] PAUSE = {460, 410, 250};
 	/** How far the aim runs ahead of the flying path. */
 	private static final double LEAD = 0.36;
+	/** Height at which it flies away for good, above the base, and height of the nose above the path shortly before the landing, radians. */
+	private static final double OVER = 260, NOSE = 0.13;
+	/** Ticks for turning round at the end of the runway, and between two attempts to land. */
+	private static final int TURN = 90, AGAIN = 20 * 60;
 
 	final FlightModel.Controls controls = new FlightModel.Controls();
 	Duty duty = Duty.WAIT;
@@ -43,8 +48,14 @@ final class FighterPilot {
 	/** It has fired everything and wants all of its rockets back before it fights again. */
 	private boolean spent;
 	private B2Entity prey;
-	/** Game time from which the cannon may fire again. */
-	private long rested;
+	/** Game time from which the cannon may fire again, and from which it may try to land again. */
+	private long rested, patient;
+	/** The way down to the runway, which part of it this is (0 in the air, 1 on the wheels, 2 turning round) and what is left of that, blocks. */
+	private Approach way;
+	private int part;
+	private double left, bank;
+	/** Nobody needs it any more, and it flies off into this direction as soon as it can. */
+	private Vec3 farewell;
 
 	FighterPilot(FighterEntity me) {
 		this.me = me;
@@ -79,7 +90,7 @@ final class FighterPilot {
 	}
 
 	void hunt() {
-		if (duty != Duty.PATROL) return;
+		if (duty != Duty.PATROL && !breaksOff()) return;
 		reload = Math.max(reload, 70);
 		lonely = 0;
 		begin(Duty.HUNT);
@@ -95,16 +106,46 @@ final class FighterPilot {
 
 	/** Flies away and does not come back. */
 	void leave(Vec3 towards) {
-		if (duty == Duty.LEAVE || duty == Duty.WAIT) return;
+		if (duty == Duty.LEAVE || duty == Duty.WAIT || duty == Duty.LAND && !breaksOff()) return;
 		away = new Vec3(towards.x, 0, towards.z).normalize();
 		// first into the air, then away
 		if (duty == Duty.ROLL) after = Duty.LEAVE;
 		else begin(Duty.LEAVE);
 	}
 
+	/** Its base does not need it any more: away for good, from the runway too. */
+	void dismiss(Vec3 towards) {
+		farewell = towards;
+		leave(towards);
+	}
+
+	/** Comes down to a place on the runway, against the direction in which it is going to take off again. */
+	void land(ServerLevel level, Vec3 spot, float yaw, Vec3 base) {
+		if (duty != Duty.PATROL || level.getGameTime() < patient) return;
+		patient = level.getGameTime() + AGAIN;
+		way = Approach.find(level, me.position(), path(), spot, direction(yaw));
+		if (way == null) return;
+		line = direction(yaw);
+		post = base;
+		part = 0;
+		left = way.length;
+		bank = me.flight.roll();
+		begin(Duty.LAND);
+	}
+
+	/** About to land, but still high enough for something else. */
+	private boolean breaksOff() {
+		return duty == Duty.LAND && part == 0 && left > 170;
+	}
+
+	/** Rolling out behind its brake parachute. */
+	boolean braking() {
+		return duty == Duty.LAND && part == 1 && left > 9;
+	}
+
 	/** Has something to fight with, and a whole runway if it needs one. */
 	boolean ready() {
-		return me.rockets() > 0 && !spent && (duty == Duty.PATROL || duty == Duty.WAIT && delay < 0 && whole(me.position(), line));
+		return me.rockets() > 0 && !spent && (duty == Duty.PATROL || breaksOff() || duty == Duty.WAIT && delay < 0 && whole(me.position(), line));
 	}
 
 	boolean spent() {
@@ -121,13 +162,13 @@ final class FighterPilot {
 		return duty == Duty.ROLL || duty == Duty.CLIMB || duty == Duty.HUNT;
 	}
 
-	/** On the runway it follows a line instead of the laws of physics. */
+	/** On the runway and on the way down to it the fighter follows a line instead of the laws of physics. */
 	boolean onRails() {
-		return duty == Duty.WAIT || duty == Duty.ROLL;
+		return duty == Duty.WAIT || duty == Duty.ROLL || duty == Duty.LAND;
 	}
 
 	boolean gearDown() {
-		return duty == Duty.WAIT || duty == Duty.ROLL && lift < 0.5;
+		return duty == Duty.WAIT || duty == Duty.ROLL && lift < 0.5 || duty == Duty.LAND && (part > 0 || left < 380);
 	}
 
 	void think(ServerLevel level) {
@@ -145,6 +186,7 @@ final class FighterPilot {
 				me.flight.onGround = true;
 				me.flight.power = 0;
 				if (delay >= 0 && delay-- == 0 && whole(me.position(), line)) begin(Duty.ROLL);
+				if (farewell != null) goodbye(level);
 			}
 			case ROLL -> roll(level);
 			case CLIMB -> {
@@ -153,9 +195,12 @@ final class FighterPilot {
 			}
 			case PATROL -> circle(level);
 			case HUNT -> hunt(level);
+			case LAND -> comeDown(level);
 			case LEAVE -> {
-				steer(level, away.add(0, 0.16, 0), FAST);
-				if (ticks > 160 && level.getNearestPlayer(me, 300) == null || ticks > 900) me.discard();
+				double over = me.getY() - (post == null ? level.getSeaLevel() : post.y);
+				steer(level, away.add(0, Mth.clamp((OVER - over) * 0.01, -0.05, 0.16), 0), FAST);
+				// it does not vanish before everybody's eyes
+				if (ticks > 160 && ticks % 10 == 0 && !Watch.watched(level, me.position(), 300)) me.discard();
 			}
 		}
 	}
@@ -195,6 +240,77 @@ final class FighterPilot {
 			return;
 		}
 		if (lift >= 1) begin(after);
+	}
+
+	/** The last one off the runway. If that is not whole any more, it stays until nobody is near. */
+	private void goodbye(ServerLevel level) {
+		away = new Vec3(farewell.x, 0, farewell.z).normalize();
+		after = Duty.LEAVE;
+		if (delay < 0) delay = 40;
+		if (ticks > 20 * 60 && ticks % 20 == 0 && level.getNearestPlayer(me, 700) == null) me.discard();
+	}
+
+	// ---- landing ----------------------------------------------------------------------------------------------------------
+
+	/** Round and down, along the runway to the place where it stands, and the nose back to where it came from. */
+	private void comeDown(ServerLevel level) {
+		FlightModel f = me.flight;
+		switch (part) {
+			case 0 -> {
+				if (breaksOff() && me.pursuer(level) != null) {
+					begin(Duty.PATROL);
+					return;
+				}
+				double speed = way.speed(left);
+				left = Math.max(0, left - speed / 20);
+				Vec3 ahead = way.direction(left);
+				double nose = Math.asin(ahead.y) + NOSE * Mth.clamp((way.length - left) / 90, 0, 1);
+				bank += Mth.clamp(way.bank(left) - bank, -0.07, 0.07);
+				f.power = Mth.approach((float) f.power, 0.35F, 0.02F);
+				f.loadFactor = 1 / Math.cos(bank);
+				put(way.at(left), ahead, speed, nose, bank);
+				f.onGround = left == 0;
+				if (left > 0) return;
+				part = 1;
+				left = Approach.RUN;
+				ticks = 0;
+			}
+			case 1 -> {
+				double speed = Math.max(1.5, Approach.SLOW * Math.sqrt(left / Approach.RUN));
+				left = Math.max(0, left - speed / 20);
+				Vec3 ahead = line.scale(-1);
+				f.power = Mth.approach((float) f.power, 0.08F, 0.03F);
+				f.loadFactor = 1;
+				put(way.spot.add(line.scale(left)), ahead, speed, NOSE * Mth.clamp(1 - ticks / 30.0, 0, 1), 0);
+				if (hole(me.position(), ahead, 9)) {
+					me.explode(level);
+					return;
+				}
+				if (left > 0) return;
+				part = 2;
+				ticks = 0;
+			}
+			default -> {
+				double k = Math.min(1, (double) ticks / TURN), yaw = Math.atan2(line.x, -line.z);
+				f.stop();
+				f.onGround = true;
+				f.setAttitude(yaw + Math.PI * k * k * (3 - 2 * k), 0, 0);
+				if (k == 1) me.park(way.spot, (float) Math.toDegrees(yaw + Math.PI), post);
+			}
+		}
+	}
+
+	/** Puts the aircraft to a place of a way that is laid out for it. */
+	private void put(Vec3 at, Vec3 direction, double speed, double nose, double bank) {
+		FlightModel f = me.flight;
+		f.x = at.x;
+		f.y = at.y + B2Entity.CG;
+		f.z = at.z;
+		f.vx = direction.x * speed;
+		f.vy = direction.y * speed;
+		f.vz = direction.z * speed;
+		f.airspeed = speed;
+		f.setAttitude(Math.atan2(-direction.x, direction.z), nose, bank);
 	}
 
 	// ---- in the air -------------------------------------------------------------------------------------------------------

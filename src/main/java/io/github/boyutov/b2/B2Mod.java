@@ -7,7 +7,9 @@ import io.github.boyutov.b2.world.Blasts;
 import io.github.boyutov.b2.world.Course;
 import io.github.boyutov.b2.world.Land;
 import io.github.boyutov.b2.world.Mission;
+import io.github.boyutov.b2.world.Parked;
 import io.github.boyutov.b2.world.RunwayBuilder;
+import io.github.boyutov.b2.world.Watch;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -31,11 +33,14 @@ public final class B2Mod implements ModInitializer {
 		Net.init();
 		Course.init();
 		Land.init();
+		Watch.init();
+		Parked.init();
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			Blasts.tick();
 			Cannon.tick();
 			RunwayBuilder.tick();
 			Mission.tick();
+			Parked.tick(server);
 		});
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
 			Blasts.clear();
@@ -43,6 +48,7 @@ public final class B2Mod implements ModInitializer {
 			Land.clear();
 			RunwayBuilder.clear();
 			Mission.clear();
+			Watch.clear();
 		});
 		// the crew sits inside the hull: whatever hits the aircraft does not reach them until it blows up
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) ->

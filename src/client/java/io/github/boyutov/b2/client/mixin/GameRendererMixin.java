@@ -1,5 +1,7 @@
 package io.github.boyutov.b2.client.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import io.github.boyutov.b2.client.Far;
 import io.github.boyutov.b2.client.Head;
 import io.github.boyutov.b2.client.Sight;
 import io.github.boyutov.b2.client.hud.Hud;
@@ -12,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Zoom of the targeting camera; no hand in the picture while flying. */
+/** Zoom of the targeting camera; no hand in the picture while flying; a view that does not end before the distant aircraft. */
 @Mixin(GameRenderer.class)
 public abstract class GameRendererMixin {
 	@Inject(method = "getFov", at = @At("RETURN"), cancellable = true)
@@ -21,6 +23,11 @@ public abstract class GameRendererMixin {
 		if (Sight.active()) info.setReturnValue(Sight.zoom());
 		else if (Hud.aircraft() != null) info.setReturnValue(Head.view(info.getReturnValue(), Hud.aircraft(), partial));
 		Hud.setFov(info.getReturnValue());
+	}
+
+	@ModifyReturnValue(method = "getDepthFar", at = @At("RETURN"))
+	private float b2$further(float far) {
+		return Far.plane(far);
 	}
 
 	@Inject(method = "renderItemInHand", at = @At("HEAD"), cancellable = true)

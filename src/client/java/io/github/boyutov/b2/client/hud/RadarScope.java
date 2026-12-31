@@ -3,6 +3,7 @@ package io.github.boyutov.b2.client.hud;
 import com.mojang.blaze3d.platform.NativeImage;
 import io.github.boyutov.b2.B2Registry;
 import io.github.boyutov.b2.client.Briefing;
+import io.github.boyutov.b2.client.Far;
 import io.github.boyutov.b2.client.Sight;
 import io.github.boyutov.b2.entity.B2Entity;
 import io.github.boyutov.b2.entity.RocketEntity;
@@ -24,7 +25,7 @@ import net.minecraft.world.phys.Vec3;
 /** Round radar picture, own heading up: relief of the ground, a turning beam and everything that moves. */
 final class RadarScope {
 	private static final int N = 128, ROWS = 16;
-	/** Blocks from the middle to the second ring, true to scale: more for the fast ones. Between that ring and the rim distances shrink, up to {@link B2Entity#FAR}. */
+	/** Blocks from the middle to the second ring, true to scale: more for the fast ones. Between that ring and the rim distances shrink, up to the farthest aircraft that the server names. */
 	private static double range = 250;
 	/** The second ring lies at this share of the way to the rim, and nothing is drawn farther out than at the other one. */
 	private static final float INNER = 0.68F, OUTER = 0.955F;
@@ -89,7 +90,7 @@ final class RadarScope {
 	/** How far from the middle something is drawn, as a share of the way to the rim. */
 	private static double place(double distance) {
 		if (distance <= range) return INNER * distance / range;
-		return Math.min(OUTER, INNER + (OUTER - INNER) * Math.log(distance / range) / Math.log(B2Entity.FAR / range));
+		return Math.min(OUTER, INNER + (OUTER - INNER) * Math.log(distance / range) / Math.log(Far.radar() / range));
 	}
 
 	/** Size of an aircraft: the farther away, the smaller; as in a window with 1080 lines. */

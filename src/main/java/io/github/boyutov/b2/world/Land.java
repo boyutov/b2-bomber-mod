@@ -121,15 +121,20 @@ public final class Land {
 
 	/**
 	 * Fast things leave the area around the players in which the game moves entities, and would hang in the air there. This keeps one going for
-	 * the next two seconds. More land than the narrow strip below it is only asked for where it comes down soon.
+	 * the next two seconds. Land is only asked for where it comes down soon, and below what would be lost without it.
 	 */
 	public static void keepGoing(ServerLevel level, Entity entity) {
 		level.getChunkSource().addTicketWithRadius(ALOFT, entity.chunkPosition(), 3);
-		// a chunk that is put away takes everything with it that is above it at that moment
-		level.getChunkSource().addTicketWithRadius(GROUND, entity.chunkPosition(), 1);
+		// a chunk that is put away takes everything with it that is above it at that moment and that can be saved; and a crew needs the land first of all
+		if (entity.shouldBeSaved() || entity.isVehicle()) level.getChunkSource().addTicketWithRadius(GROUND, entity.chunkPosition(), 1);
 		Vec3 v = entity.getDeltaMovement().scale(20);
 		double above = entity.getY() - height(level, entity.getX(), entity.getZ()), left = above < LOW ? 0 : v.y < -1 ? above / -v.y : SOON;
 		if (left < SOON) level.getChunkSource().addTicketWithRadius(GROUND, new ChunkPos(Mth.floor(entity.getX() + v.x * left) >> 4, Mth.floor(entity.getZ() + v.z * left) >> 4), 2);
+	}
+
+	/** Keeps a single chunk and what stands in it there for the next two seconds. Nothing moves in it. */
+	static void keep(ServerLevel level, ChunkPos chunk) {
+		level.getChunkSource().addTicketWithRadius(GROUND, chunk, 0);
 	}
 
 	/** Keeps the land around a place there, and everything on it going, for the next two seconds. */

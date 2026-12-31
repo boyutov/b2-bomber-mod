@@ -5,6 +5,7 @@ import io.github.boyutov.b2.flight.FlightModel;
 import io.github.boyutov.b2.flight.LevelTerrain;
 import io.github.boyutov.b2.net.BlastPayload;
 import io.github.boyutov.b2.net.Net;
+import io.github.boyutov.b2.world.Land;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -24,7 +25,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 
 /** The ejection seat: a rocket kick, then a canopy that brings the pilot down gently towards where he looks. While he holds the sneak key it stays folded and he falls, until the ground is near. */
-public class ParachuteEntity extends Entity {
+public class ParachuteEntity extends Entity implements Distant {
 	private static final int OPEN_AFTER = 22;
 	/** Sinking under the full and under the folded canopy, blocks per second, and how many blocks above the ground it fills again. */
 	private static final double GENTLE = 5.5, FAST = 26, NEAR = 17;
@@ -72,7 +73,7 @@ public class ParachuteEntity extends Entity {
 
 	@Override
 	public void tick() {
-		super.tick();
+		if (!(level() instanceof ServerLevel server) || Land.below(server, this)) super.tick();
 		if (!(level() instanceof ServerLevel level)) {
 			Vec3 before = position();
 			interpolation.interpolate();
@@ -152,6 +153,23 @@ public class ParachuteEntity extends Entity {
 	@Override
 	protected MovementEmission getMovementEmission() {
 		return MovementEmission.NONE;
+	}
+
+	/** Also above land that is still missing, and before the eyes of those who are far away. */
+	@Override
+	public boolean isAlwaysTicking() {
+		return true;
+	}
+
+	@Override
+	public double farthest() {
+		return 2000;
+	}
+
+	/** The size of the seat says nothing about that of the canopy. */
+	@Override
+	public boolean shouldRenderAtSqrDistance(double distance) {
+		return distance < farthest() * farthest();
 	}
 
 	@Override

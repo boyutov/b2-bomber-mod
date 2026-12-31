@@ -4,6 +4,7 @@ import io.github.boyutov.b2.flight.Aerobatics;
 import io.github.boyutov.b2.flight.Aerobatics.Figure;
 import io.github.boyutov.b2.flight.FlightModel;
 import io.github.boyutov.b2.world.Land;
+import io.github.boyutov.b2.world.Watch;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -54,7 +55,7 @@ final class Opponent {
 			if (alarm >= reaction && (alarm - reaction) % 45 == 0 && random.nextInt(5) < 3) me.throwDecoys();
 		} else {
 			alarm = 0;
-			Player player = level.getNearestPlayer(me, 600);
+			Player player = level.getNearestPlayer(me, Math.max(600, Watch.farthest(level)));
 			alone = player == null ? alone + 1 : 0;
 			if (alone > 1200) me.discard();
 			if (foe != null) {

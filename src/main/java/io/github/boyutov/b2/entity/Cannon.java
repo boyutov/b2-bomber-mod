@@ -32,6 +32,8 @@ public final class Cannon {
 	public static final int LIFE = 22;
 	/** How far the rounds scatter, as a slope. */
 	public static final double SCATTER = 0.0035;
+	/** Others see the rounds up to here, blocks. */
+	private static final double SEEN = 1500;
 
 	private static final class Round {
 		final ServerLevel level;
@@ -79,7 +81,7 @@ public final class Cannon {
 		Vec3 step = step(direction, from.velocity(), level.getRandom());
 		ROUNDS.add(new Round(level, from, by, at, step));
 		// the pilot's own game has drawn it already
-		for (ServerPlayer p : PlayerLookup.tracking(from)) if (p != by) ServerPlayNetworking.send(p, new ShotPayload(at, step));
+		for (ServerPlayer p : PlayerLookup.tracking(from)) if (p != by && p.distanceToSqr(at) < SEEN * SEEN) ServerPlayNetworking.send(p, new ShotPayload(at, step));
 	}
 
 	public static void tick() {

@@ -1,5 +1,6 @@
 package io.github.boyutov.b2.client.fx;
 
+import io.github.boyutov.b2.client.Far;
 import io.github.boyutov.b2.client.audio.Audio;
 import io.github.boyutov.b2.entity.B2Entity;
 import io.github.boyutov.b2.entity.DebrisEntity;
@@ -9,6 +10,7 @@ import io.github.boyutov.b2.entity.JetEntity;
 import io.github.boyutov.b2.entity.ParachuteEntity;
 import io.github.boyutov.b2.entity.RocketEntity;
 import io.github.boyutov.b2.flight.FlightModel;
+import io.github.boyutov.b2.flight.LevelTerrain;
 import io.github.boyutov.b2.net.BlastPayload;
 import io.github.boyutov.b2.world.Blasts;
 import java.util.ArrayList;
@@ -45,6 +47,8 @@ public final class Effects {
 	}
 
 	private static final int PLUME_LIFE = 20 * 90;
+	/** Up to here every puff is drawn, blocks. Share of them that is left at the very end, and least size of one compared with its distance. */
+	private static final double PLENTY = 450, FEWEST = 0.16, SPECK = 0.0011;
 	private static final List<Shell> SHELLS = new ArrayList<>();
 	private static final List<Plume> PLUMES = new ArrayList<>();
 	private static final Map<Integer, Wake> WAKES = new HashMap<>();
@@ -63,7 +67,14 @@ public final class Effects {
 		shake = Math.min(1.6F, shake + amount);
 	}
 
+	/** Far away a few big puffs look the same as many small ones, which would be smaller than a pixel there. */
 	private static void add(ClientLevel level, Puff.Builder puff, Vec3 at) {
+		double distance = Far.from(at);
+		if (distance > PLENTY) {
+			double share = Math.max(FEWEST, PLENTY / distance);
+			if (level.random.nextDouble() > share) return;
+			puff.enlarge(Math.min(3, 1 / Math.sqrt(share)), distance * SPECK);
+		}
 		Minecraft.getInstance().particleEngine.add(puff.at(level, at));
 	}
 
@@ -388,6 +399,12 @@ public final class Effects {
 		add(level, new Puff.Builder(fireball).flipbook().glow().size(0.55, 0.3).life(5).velocity(step.scale(12)), tail);
 		Trails.flash(tail, 7, 2, 0xFFC880);
 		Trails.flash(tail, 2.6F, 2, 0xFFFFFF);
+		// far away the smoke is no more than a line
+		if (Far.from(tail) < PLENTY) return;
+		Wake w = WAKES.computeIfAbsent(e.getId(), id -> new Wake());
+		w.seen = time;
+		if (w.left == null) w.left = new Trails.Ribbon(64, 0.5F, 0.03F, 0.7F);
+		w.left.add(tail, 1);
 	}
 
 	/** Dazzling light, sparks and a smoke trail that hangs in the air. */
@@ -493,7 +510,7 @@ public final class Effects {
 					.velocity(new Vec3(d.x * 11, Math.abs(d.y) * 13 + 2, d.z * 11).scale(size).add(drift)), at.add(d.x * out, Math.abs(d.y) * out + 0.8 * size, d.z * out));
 		}
 		int skirt = (int) (26 * size);
-		int dust = mix(level.getBlockState(BlockPos.containing(at.x, at.y - 0.8, at.z)).getMapColor(level, BlockPos.containing(at)).col, 0x9A8D7B);
+		int dust = LevelTerrain.loaded(level, Mth.floor(at.x), Mth.floor(at.z)) ? mix(level.getBlockState(BlockPos.containing(at.x, at.y - 0.8, at.z)).getMapColor(level, BlockPos.containing(at)).col, 0x9A8D7B) : 0x9A8D7B;
 		for (int i = 0; i < skirt; i++) {
 			double a = Math.PI * 2 * i / skirt + r.nextDouble() * 0.2;
 			double k = (15 + r.nextDouble() * 9) * size;

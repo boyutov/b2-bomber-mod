@@ -2,6 +2,7 @@ package io.github.boyutov.b2.entity;
 
 import io.github.boyutov.b2.flight.Airframe;
 import io.github.boyutov.b2.flight.LevelTerrain;
+import io.github.boyutov.b2.world.Watch;
 import java.util.function.Predicate;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -67,7 +68,7 @@ public final class FighterEntity extends JetEntity {
 		if (tickCount % 260 == 0) supply();
 		if (tickCount % 20 != 0) return;
 		if (patrolling() && ready() && pilot.sees(level)) hunt();
-		alone = level.getNearestPlayer(this, 700) == null ? alone + 1 : 0;
+		alone = Watch.watched(level, position(), 700) ? 0 : alone + 1;
 		if (alone > 60) discard();
 	}
 
@@ -86,9 +87,24 @@ public final class FighterEntity extends JetEntity {
 		pilot.goBack();
 	}
 
-	/** Breaks off, flies away and disappears once nobody is near. */
+	/** Breaks off, flies away and disappears once nobody can see it. */
 	public void leave(Vec3 towards) {
 		pilot.leave(towards);
+	}
+
+	/** The same, but from the ground too: there is no base for it any more. */
+	public void dismiss(Vec3 towards) {
+		pilot.dismiss(towards);
+	}
+
+	/** Comes down from its circles and rolls to a place on the runway. */
+	public void land(ServerLevel level, Vec3 spot, float yaw, Vec3 base) {
+		pilot.land(level, spot, yaw, base);
+	}
+
+	/** On the way down to the runway, or still rolling on it. */
+	public boolean landing() {
+		return !isRemoved() && !has(DYING) && pilot.duty == FighterPilot.Duty.LAND;
 	}
 
 	/** Waits in the air or on the ground, and is able to fight. */
@@ -106,9 +122,9 @@ public final class FighterEntity extends JetEntity {
 		pilot.supply(full);
 	}
 
-	/** Circling over the base, or on the way there. */
+	/** Circling over the base, on the way there, or coming down to it. */
 	public boolean patrolling() {
-		return !isRemoved() && !has(DYING) && pilot.duty == FighterPilot.Duty.PATROL;
+		return landing() || !isRemoved() && !has(DYING) && pilot.duty == FighterPilot.Duty.PATROL;
 	}
 
 	/** Whether the runway is whole from here on. */
@@ -151,7 +167,14 @@ public final class FighterEntity extends JetEntity {
 		}
 		follow(level, !flight.onGround);
 		set(GEAR, pilot.gearDown());
+		set(CHUTE, pilot.braking());
 		if (!pilot.onRails()) impact(level, (float) flight.wheelImpact, (float) flight.hullImpact, flight.hullPoint);
+	}
+
+	/** It is never saved, so a chunk that is put away must not take it along. */
+	@Override
+	public boolean shouldBeSaved() {
+		return false;
 	}
 
 	@Override
