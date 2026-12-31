@@ -4,10 +4,12 @@ import com.mojang.blaze3d.platform.NativeImage;
 import io.github.boyutov.b2.B2Registry;
 import io.github.boyutov.b2.client.Briefing;
 import io.github.boyutov.b2.client.Far;
+import io.github.boyutov.b2.client.Fleet;
 import io.github.boyutov.b2.client.Sight;
 import io.github.boyutov.b2.entity.B2Entity;
 import io.github.boyutov.b2.entity.RocketEntity;
 import io.github.boyutov.b2.flight.LevelTerrain;
+import io.github.boyutov.b2.net.FleetPayload;
 import io.github.boyutov.b2.net.MissionPayload;
 import io.github.boyutov.b2.net.RadarPayload;
 import io.github.boyutov.b2.world.Mission;
@@ -128,6 +130,37 @@ final class RadarScope {
 		Draw.symbol(back ? Mark.HOME : Mark.DIAMOND, cx + s.x, cy + s.y, 26, 0, 1.4F, back ? Draw.GREEN : Draw.AMBER);
 	}
 
+	/** Runways, and the own aircraft that stand somewhere, however far away they are. The nearest one of each comes with its distance. */
+	private static void home(B2Entity a, Vec3 own, float cx, float cy, float radius, double sin, double cos, float partial) {
+		Spot run = null, craft = null;
+		for (Runway r : a.level().getAttachedOrElse(B2Registry.RUNWAYS, List.of())) {
+			Spot s = spot(own, (r.thresholdX(false) + r.thresholdX(true)) / 2, (r.thresholdZ(false) + r.thresholdZ(true)) / 2, sin, cos, radius);
+			float turn = (float) Math.toDegrees(Math.atan2(r.stepX(false), -r.stepZ(false))) + 180 - a.getYRot(partial);
+			Draw.symbol(Mark.RUNWAY, cx + s.x, cy + s.y, s.near() ? 40 : 26, turn, 1.3F, Draw.WHITE);
+			if (run == null || s.distance < run.distance) run = s;
+		}
+		for (FleetPayload.Craft c : Fleet.crafts()) {
+			Spot s = spot(own, c.at().getX() + 0.5, c.at().getZ() + 0.5, sin, cos, radius);
+			Draw.symbol(Outline.values()[Mth.clamp(c.kind(), 0, 2)].mark(), cx + s.x, cy + s.y, s.near() ? 26 : 20, 0, 1.4F, Draw.GREEN);
+			if (craft == null || s.distance < craft.distance) craft = s;
+		}
+		// an aircraft on its runway: one number is enough for both
+		boolean together = run != null && craft != null && !craft.near() && Math.abs(run.x - craft.x) < Hud.u(44) && Math.abs(run.y - craft.y) < Hud.u(18);
+		if (!together) distance(run, cx, cy, radius, Draw.WHITE);
+		distance(craft, cx, cy, radius, Draw.GREEN);
+	}
+
+	/** How far away it is, for something outside the part that is true to scale. */
+	private static void distance(Spot s, float cx, float cy, float radius, int colour) {
+		if (s != null && !s.near()) Draw.text(Draw.distance(s.distance), cx + s.x, cy + s.y + (s.y > radius * 0.5F ? -Hud.u(14) : Hud.u(24)), 13, 1, colour);
+	}
+
+	/** Whether one of the own aircraft stands here, which has a mark of its own. */
+	private static boolean own(RadarPayload.Contact c, Vec3 at) {
+		if (c.flies()) for (FleetPayload.Craft o : Fleet.crafts()) if (o.at().getCenter().distanceToSqr(at) < 6 * 6) return true;
+		return false;
+	}
+
 	/** @param cx place of the middle and @param radius of the rim, pixels */
 	static void draw(B2Entity a, float cx, float cy, float radius, float partial) {
 		cx = Math.round(cx);
@@ -152,22 +185,20 @@ final class RadarScope {
 		Draw.ring(cx, cy, radius * INNER / 2, 1, 0x28EAFFF4);
 		Draw.ring(cx, cy, radius * INNER, 1, 0x40EAFFF4);
 		Draw.ring(cx, cy, radius, 1.4F, Draw.DIM);
+		// this is how far the rockets go
+		if (Far.radar() > B2Entity.LOCK * 1.2 && a.rockets() > 0) Draw.ring(cx, cy, (float) place(B2Entity.LOCK) * radius, 1, 0x34FFB04A);
 		for (int d = 0; d < 360; d += 30) {
 			float w = (float) (Math.toRadians(d) + Math.PI - yaw), x = Mth.sin(w), y = -Mth.cos(w), in = radius - Hud.u(d % 90 == 0 ? 9 : 5);
 			Draw.line(cx + x * in, cy + y * in, cx + x * radius, cy + y * radius, 1.2F, d == 0 ? Draw.WHITE : Draw.DIM);
 		}
 
-		for (Runway run : a.level().getAttachedOrElse(B2Registry.RUNWAYS, List.of())) {
-			Spot s = spot(own, (run.thresholdX(false) + run.thresholdX(true)) / 2, (run.thresholdZ(false) + run.thresholdZ(true)) / 2, sin, cos, radius);
-			float turn = (float) Math.toDegrees(Math.atan2(run.stepX(false), -run.stepZ(false))) + 180 - a.getYRot(partial);
-			Draw.symbol(Mark.RUNWAY, cx + s.x, cy + s.y, s.near() ? 40 : 26, turn, 1.3F, Draw.WHITE);
-		}
+		home(a, own, cx, cy, radius, sin, cos, partial);
 		mission(own, cx, cy, radius, sin, cos);
 		for (RadarPayload.Contact c : Sight.contacts) {
 			Entity e = a.level().getEntity(c.id());
 			Vec3 p = e != null ? e.getPosition(partial) : new Vec3(c.x(), c.y(), c.z());
 			Spot s = spot(own, p.x, p.z, sin, cos, radius);
-			if (!s.near() && !c.flies()) continue;
+			if (!s.near() && !c.flies() || own(c, p)) continue;
 			float x = s.x, y = s.y;
 			// a blip glows when the beam passes and fades until the next pass
 			float bearing = (float) Math.toDegrees(Math.atan2(x, -y)), since = Mth.positiveModulo(beam - bearing, 360) / 360;
@@ -201,6 +232,6 @@ final class RadarScope {
 		Draw.text(Component.translatable("b2.hud.north"), cx + (float) Math.sin(north) * (radius - Hud.u(20)), cy - (float) Math.cos(north) * (radius - Hud.u(20)) + Hud.u(6), 15, 1, Draw.WHITE);
 		float side = (float) Math.sqrt(0.5);
 		Draw.text(String.valueOf((int) range), cx + radius * INNER * side + Hud.u(2), cy + radius * INNER * side + Hud.u(10), 13, 0, Draw.DIM);
-		Draw.text(Draw.distance(B2Entity.FAR), cx + radius * side + Hud.u(6), cy + radius * side + Hud.u(14), 13, 0, Draw.DIM);
+		Draw.text(Draw.distance(Far.radar()), cx + radius * side + Hud.u(6), cy + radius * side + Hud.u(14), 13, 0, Draw.DIM);
 	}
 }

@@ -23,17 +23,17 @@ A mod for Minecraft 1.21.11 (Fabric) with aircraft you can fly: the B-2 bomber a
 - **Stunts.** Barrel roll, loop, vertical climb, knife-edge and inverted flight. There are no special keys, just throttle, nose up and bank. The wings leave a white trail.
 - **Runway.** A building kit checks the place, levels the ground and builds a runway of 240 by 25 blocks with markings and lights.
 - **Bombs and sight.** 16 bombs, a camera with zoom, target lock and a mark that shows where a bomb will fall.
-- **Air combat.** Missiles you can fire at any moment, a cannon with an aiming mark, flares, a missile warning and a training opponent.
-- **Missions.** An enemy base with a hangar, fuel tanks, a radar and anti-aircraft guns. Bomb it, shake off the fighters and come home. When you return for a second pass, the fighters are in the air again too.
+- **Air combat.** Missiles you can fire at any moment and at targets up to two kilometres away, a cannon with an aiming mark, flares, a missile warning and a training opponent.
+- **Missions.** An enemy base with a hangar, fuel tanks, a radar and anti-aircraft guns, seen from kilometres away. Bomb it, shake off the fighters and come home. When you return for a second pass, the fighters are in the air again too.
 - **Damage.** The hull, the engines and the wings each take damage. A wrecked aircraft smokes, burns, loses control and explodes.
-- **Cockpit.** A wide view, a look over the shoulder and a view that follows the target. Thin instruments on the screen, a radar that shows the terrain and sees aircraft two kilometres away or further, help with landing, and a voice that warns of danger. In English and Russian.
+- **Cockpit.** A wide view, a look over the shoulder and a view that follows the target. Thin instruments on the screen, a radar that shows the terrain, sees aircraft two kilometres away or further and leads you back to your runway and your own aircraft, help with landing, and a voice that warns of danger. In English and Russian.
 - **Distance.** Aircraft and missiles are seen and keep flying up to 8 kilometres away, far beyond the loaded land. You choose how far, in the menu of the mod.
 - **Effects.** Smoke, fire, trails behind the aircraft, dust from the ground, and explosions whose sound arrives with a delay.
 - **Crew.** The bomber has two seats, the fighters have one. All of them have ejection seats and parachutes. Whoever does not get out in time dies with the aircraft.
 
 ## Installation
 
-1. Download `strike-wing-1.8.0.jar` from the [Releases](../../releases) page and put it into the `mods` folder of your game version.
+1. Download `strike-wing-1.9.0.jar` from the [Releases](../../releases) page and put it into the `mods` folder of your game version.
 2. Put [Fabric API](https://modrinth.com/mod/fabric-api) for 1.21.11 into the same folder.
 3. Fabric Loader has to be version 0.17.3 or newer.
 
@@ -64,7 +64,7 @@ You can do without a runway. A level area of 55 by 25 blocks is enough to place 
 | `G` | landing gear |
 | `B` | bomb bay doors; in a fighter, switch between cannon and bombs |
 | `V` | sight: wide, zoom, off |
-| `X` | lock the target under the cross; without the sight, the next target on the radar, aircraft first. In a mission with the doors open, the targets of the base one after another. Hold: keep looking at the locked target |
+| `X` | lock the target under the cross; without the sight, the next target on the radar, aircraft first. In a mission with the doors open, or with the bombs chosen in a fighter, the targets of the base one after another. Hold: keep looking at the locked target |
 | Left mouse button | drop a bomb; in a fighter, also fire the cannon |
 | `R` | missile: at the locked target, or straight ahead without one |
 | `C` | flares |
@@ -73,7 +73,7 @@ You can do without a runway. A level area of 55 by 25 blocks is enough to place 
 | `F5` | outside view |
 | `Shift` | on the ground, get out; in the air, hold for half a second to eject; under the parachute, hold to come down faster |
 | `H` | help on the screen |
-| `F10` | menu of the mod: how far you see aircraft and missiles |
+| `F10` | menu of the mod: how far you see aircraft and missiles, and where your own aircraft stands |
 
 You can change the keys in the options of the game, under "Strike Wing".
 
@@ -100,6 +100,8 @@ The game shows entities only above the loaded land, which is about 190 metres wi
 Press `F10` and choose the distance, from half a kilometre to eight. The usual one is 4 km. In the options of the game there is a button for the same menu. Everybody has their own setting, also when you play together. It is kept in `config/strike-wing.json`.
 
 It loads no more land than before. From afar an aircraft is drawn with a simpler model, and a very distant one slightly larger than it is, so that it does not get lost between the pixels. The haze hides it less than the land. An aircraft that stands somewhere is seen from afar too, and only the one chunk below it stays loaded for that. The mod notices an aircraft when you are near it, so those that you left standing before version 1.8.0 have to be visited once.
+
+The enemy base is seen from afar as well. Its buildings are drawn in simple shapes until the real ones are there, with lamps at night, and a building that has been hit lies in ruins there too. If you also have [Backdrop](https://github.com/boyutov/backdrop), which draws the land beyond the loaded chunks, it draws the ground level where the base stands. Neither mod needs the other.
 
 ## View
 
@@ -183,6 +185,8 @@ A friend within 700 metres sees on the screen who did what. When an enemy fighte
 
 The circle at the bottom left. Up to the second ring, 250 metres in the bomber and 350 in a fighter, it shows the ground, animals, enemies and targets to scale. Between this ring and the edge the distances are squeezed together, up to two kilometres, or up to the distance from the menu if that is more. Only aircraft in the air can be seen there: the further away, the smaller the mark and the closer it is to the edge. Red marks are enemies, yellow ones are friends and the training opponent.
 
+Your runways and your own standing aircraft are always there, however far away they are: the aircraft are green, and beside the nearest one you read the distance. On foot, the menu of the mod (`F10`) tells you how far away your nearest aircraft stands and in which direction. The thin amber ring is the reach of the missiles.
+
 Chat messages appear above the radar in the same thin letters. Older ones can be read as usual, with `T`.
 
 ## Bombs and sight
@@ -194,6 +198,8 @@ While the sight is on, the aircraft holds its course and height by itself.
 ## Air combat
 
 **Attack.** You can fire a missile at any moment, even while standing on the runway: `R`. If the locked target (`X`) is ahead, the missile follows it. Without a lock it picks an enemy aircraft near the crosshair by itself, and if there is none, it flies straight on. It is best to fire at an aircraft when the frame has turned red and "Fire" appears: it is less than 280 metres away then, and hard for it to escape. Two or three hits usually bring an aircraft down.
+
+**From afar.** A missile reaches aircraft and buildings of the enemy base up to two kilometres away. When such a target is locked and ahead, an amber line under the frame shows the key and how many seconds the missile will fly, 14 at most. On a long way it flies over the hills. An aircraft has time to dodge, so about one missile in three hits. A building stays where it is.
 
 **Missile at the ground.** Lock a target on the ground, a mob or a spot under the cross of the sight, and the missile flies there. The explosion is weaker than that of a bomb.
 
@@ -216,7 +222,7 @@ Take the "Combat order" from the creative tab (or `/give @s b2:order`), right-cl
 | Hard | 6 | 4 | 4 |
 
 1. **Approach.** Take off and fly to the "BASE" mark. Keep the doors closed and the landing gear up: then the bomber is noticed at about 185 metres and the Su-57 at 230, otherwise both at 340. The BK-52 is always seen at 340. Low above the ground, all of them are noticed even later.
-2. **Strike.** Open the doors (`B`) and press `X`: the aircraft locks the nearest target ahead, and the next press moves on to another. When the red frame lights up, drop a bomb. One is enough for a tank, the radar and the depot, the hangar and the headquarters take two. Missiles will do as well: one for a tank, the radar or a gun, two for the depot, three for the hangar or the headquarters. From a fighter you can also use the cannon on the targets.
+2. **Strike.** Open the doors (`B`) and press `X`: the aircraft locks the nearest target ahead, and the next press moves on to another. When the red frame lights up, drop a bomb. One is enough for a tank, the radar and the depot, the hangar and the headquarters take two. Missiles will do as well, from up to two kilometres away: one for a tank, the radar or a gun, two for the depot, three for the hangar or the headquarters. From a fighter you can also use the cannon on the targets.
 3. **Alarm.** The siren wails, the fighters take off from the runway or come back from patrol, and the guns open fire. You can bomb the guns and the parked fighters too, and nobody takes off from a runway with a crater in it.
 4. **Escape.** The fighters give up a kilometre away from their base, near your home, or when they run out of missiles. Or shoot them down: one missile is enough for each.
 5. **Landing.** Land where you took off. In the end you get up to five stars: for coming back, for half of the targets, for all of the targets, for an aircraft that is at least 70 % intact, and for all fighters shot down. The fighters that are left fly away.
@@ -242,6 +248,8 @@ A damaged engine smokes and gets weaker, then it burns. When the hull is wrecked
 If the aircraft cannot be saved, hold `Shift` to eject. The parachute opens by itself and carries you where you look. Hold `Shift` under it too: the canopy folds up, and you come down almost five times faster. Right above the ground it opens again, so there is no impact.
 
 Whoever is still inside when the aircraft explodes dies on every difficulty, even on Peaceful. Their things do not burn: go back to the crash site and pick them up. In creative mode the crew stays alive.
+
+If your bed stands near the runway, you may come back right beside your wreck. For the first five seconds its explosions and its fire do you no harm.
 
 Repairs on the ground: an iron ingot gives +4 %, an iron block +30 %. To load bombs, click the aircraft with them. An intact, empty aircraft can be packed into an item: `Shift` and right-click with an empty hand.
 
@@ -276,7 +284,7 @@ bash build.sh "/path/to/mods"      # into another folder
 | Folder | What is inside |
 | --- | --- |
 | `src/main/java/.../flight` | flight physics: thrust, lift, landing gear, aerobatics |
-| `src/main/java/.../entity` | bomber, fighters, enemy pilot, cannon, bomb, missile, flare, wreckage, parachute |
+| `src/main/java/.../entity` | bomber, fighters, enemy pilot, cannon, bomb, missile, flare, wreckage, parachute, the enemy base for those who see it from afar |
 | `src/main/java/.../world` | building the runway, explosions, the enemy base and the course of a mission, the land ahead of a fast aircraft, who sees aircraft from how far away |
 | `src/client/java/.../client` | graphics, camera, sight, instruments, sound and voice |
 | `src/client/resources/assets/b2/shaders` | the haze through which distant aircraft are seen |

@@ -220,7 +220,7 @@ public final class Hud {
 		threats(a, partial);
 		Vec3 target = Sight.target(partial);
 		if (target == null) return;
-		boolean plane = Sight.lockedAircraft(), ready = plane ? Sight.rocketReady : Sight.inRange;
+		boolean plane = Sight.lockedAircraft(), ready = plane ? Sight.rocketSure : Sight.inRange;
 		int distance = (int) target.distanceTo(a.position()), colour = ready ? Draw.RED : Draw.AMBER;
 		float[] p = Draw.project(target);
 		if (!Draw.visible(p, 40)) {
@@ -232,7 +232,10 @@ public final class Hud {
 		Draw.corners(p[0], p[1], blink ? size + u(8) : size, 0.28F, 1.9F, colour);
 		if (ready && size < u(90)) Draw.symbol(Mark.DIAMOND, p[0], p[1], 44, 0, colour);
 		Draw.text(Draw.distance(distance), p[0], p[1] + size / 2 + u(24), 18, 1, colour);
-		if (plane && a.isLocalPilot() && ready) Draw.text(Component.translatable("b2.hud.fire", Keys.ROCKET.getTranslatedKeyMessage()), p[0], p[1] + size / 2 + u(48), 20, 1, blink ? Draw.WHITE : Draw.RED);
+		if (!a.isLocalPilot() || !(plane ? Sight.rocketReady : Sight.rocketReaches && !ready)) return;
+		if (ready) Draw.text(Component.translatable("b2.hud.fire", Keys.ROCKET.getTranslatedKeyMessage()), p[0], p[1] + size / 2 + u(48), 20, 1, blink ? Draw.WHITE : Draw.RED);
+		// from here it takes a while, and the other one may still get away
+		else Draw.text(Component.translatable("b2.hud.fire_far", Keys.ROCKET.getTranslatedKeyMessage(), Math.round(Sight.rocketTime)), p[0], p[1] + size / 2 + u(46), 17, 1, Draw.AMBER);
 	}
 
 	/** Size of a frame that goes around an aircraft and does not cover it, pixels. @param least as in a window with 1080 lines */

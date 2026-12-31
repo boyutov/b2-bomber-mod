@@ -18,9 +18,11 @@ import io.github.boyutov.b2.world.Watch;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.UUID;
 import java.util.function.Consumer;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -98,6 +100,9 @@ public class B2Entity extends Entity implements Distant {
 	/** From how far away the radar sees other aircraft at least, blocks; everything else only appears when it is near. */
 	public static final int FAR = 2000;
 
+	/** From how far away a rocket finds its target, and from where on the pilots of the computer take one seriously, blocks. */
+	public static final double LOCK = 2000, WARNED = 260;
+
 	/** Rough boxes of the airframe in body axes, used for hits and for climbing aboard: x0 y0 z0 x1 y1 z1. */
 	private static final double[][] BOXES = {
 			{-4.6, 1.2, -10.2, 4.6, 5.3, 7}, {4.6, 2, -4.5, 14, 4.7, 8.5}, {-14, 2, -4.5, -4.6, 4.7, 8.5},
@@ -138,6 +143,8 @@ public class B2Entity extends Entity implements Distant {
 	private int signed;
 	private float worstImpact;
 	private Entity attacker;
+	/** Who has flown it last, or has put it there. */
+	private UUID owner;
 	private boolean gone, light;
 	/** Where the physics left the aircraft. */
 	private Vec3 own;
@@ -358,6 +365,15 @@ public class B2Entity extends Entity implements Distant {
 		return !getPassengers().isEmpty() && !has(DYING);
 	}
 
+	/** Who has flown it last, or has put it there, or null. */
+	public UUID owner() {
+		return owner;
+	}
+
+	public void belongTo(Player player) {
+		owner = player.getUUID();
+	}
+
 	/** Stands on the ground with nobody in it. */
 	public boolean waits() {
 		return has(GROUND) && !has(DYING) && getPassengers().isEmpty() && velocity().lengthSqr() < 1 && getType().canSerialize();
@@ -567,6 +583,7 @@ public class B2Entity extends Entity implements Distant {
 			if (!has(GROUND) || Land.here(level, getX(), getZ())) glide(level);
 		} else {
 			if (++silence == 40) flight.stop();
+			belongTo(pilot);
 			course.tick(level, this, pilot);
 		}
 		attitude.set((float) flight.qx, (float) flight.qy, (float) flight.qz, (float) flight.qw).normalize();
@@ -909,7 +926,7 @@ public class B2Entity extends Entity implements Distant {
 
 	// ---- air combat --------------------------------------------------------------------------------------------------------
 
-	/** The rule for both sides: the target is in front, not too close and not too far away. */
+	/** The rule for both sides in a near fight: the target is in front, not too close and not so far away that it gets away. */
 	public boolean mayShoot(Vec3 target) {
 		return inFront(target, 280, 0.34);
 	}
@@ -927,7 +944,7 @@ public class B2Entity extends Entity implements Distant {
 
 	/** A rocket can follow something from here: it is ahead, near enough to be reached and not so near that the rocket would miss it. */
 	public boolean mayFollow(Vec3 target) {
-		return inFront(target, 620, 0.34);
+		return inFront(target, LOCK, 0.34);
 	}
 
 	/** Something lies in the direction in which a rocket could follow it, but too far away. */
@@ -938,14 +955,14 @@ public class B2Entity extends Entity implements Distant {
 	/** The pilot pressed the key for a rocket. It goes after what he has chosen if that is ahead, and straight on otherwise. */
 	public void shoot(ServerPlayer by, ActionPayload order) {
 		Entity prey = order.action() == ActionPayload.ROCKET ? level().getEntity(order.target()) : null;
-		if (prey == this || prey != null && !inFront(prey instanceof B2Entity other ? other.toWorld(0, 3, 0) : prey.position(), 660, 0.25)) prey = null;
+		if (prey == this || prey != null && !inFront(prey instanceof B2Entity other ? other.toWorld(0, 3, 0) : prey.position(), LOCK + 80, 0.25)) prey = null;
 		Player pilot = prey instanceof Player p ? p : prey != null && prey.getFirstPassenger() instanceof Player p ? p : null;
 		if (pilot != null && !by.canHarmPlayer(pilot)) {
 			by.displayClientMessage(Component.translatable("b2.message.no_fight"), true);
 			return;
 		}
 		Vec3 goal = order.action() == ActionPayload.ROCKET_AT_POINT ? new Vec3(order.x(), order.y(), order.z()) : null;
-		shoot(by, prey, goal != null && inFront(goal, 660, 0.25) ? goal : null);
+		shoot(by, prey, goal != null && inFront(goal, LOCK + 80, 0.25) ? goal : null);
 	}
 
 	/** @param by the pilot, or null for the training opponent, @param prey what the rocket shall follow, or null, @param goal the place it shall hit, or null */
@@ -976,6 +993,7 @@ public class B2Entity extends Entity implements Distant {
 		if (standing) way = way.add(0, 0.05, 0).normalize();
 		rocket.launch(this, by, prey, goal, way, start, velocity(), internal() && !standing ? toWorld(0, -0.42, 0).subtract(toWorld(0, 0, 0)) : Vec3.ZERO);
 		level.addFreshEntity(rocket);
+		if (goal != null) Mission.expect(level, goal);
 		level.playSound(null, getX(), getY(), getZ(), B2Registry.sound("rocket_launch"), SoundSource.NEUTRAL, 6, 1);
 		// the rocket itself may still be too far away for the other pilot's game to know it
 		if (prey instanceof B2Entity && prey.getFirstPassenger() instanceof ServerPlayer pilot) ServerPlayNetworking.send(pilot, new VoicePayload("rocket", 0));
@@ -1045,10 +1063,10 @@ public class B2Entity extends Entity implements Distant {
 		return load() > flight.frame.hardTurn || has(STUNT) && 2 * Math.acos(Math.min(1, Math.abs(attitudeOld.dot(attitude)))) > Math.toRadians(3);
 	}
 
-	/** The nearest rocket that is after this aircraft, or null. */
+	/** The nearest rocket that is after this aircraft, or null as long as they are far away. */
 	RocketEntity pursuer(ServerLevel level) {
 		RocketEntity best = null;
-		for (RocketEntity r : Land.aloft(level, RocketEntity.class, getBoundingBox().inflate(320), r -> r.prey() == getId())) if (best == null || r.distanceToSqr(this) < best.distanceToSqr(this)) best = r;
+		for (RocketEntity r : Land.aloft(level, RocketEntity.class, getBoundingBox().inflate(WARNED), r -> r.prey() == getId())) if (best == null || r.distanceToSqr(this) < best.distanceToSqr(this)) best = r;
 		return best;
 	}
 
@@ -1255,6 +1273,7 @@ public class B2Entity extends Entity implements Distant {
 		out.putInt("Stores", stores());
 		out.putInt("Ammo", entityData.get(AMMO));
 		out.putInt("Flags", entityData.get(FLAGS));
+		out.storeNullable("Owner", UUIDUtil.CODEC, owner);
 	}
 
 	@Override
@@ -1275,6 +1294,7 @@ public class B2Entity extends Entity implements Distant {
 		int ammo = in.getIntOr("Ammo", maxRockets() | DECOYS << 8 | maxRounds() << 16);
 		setAmmo(ammo & 0xFF, ammo >> 8 & 0xFF, ammo >>> 16);
 		entityData.set(FLAGS, in.getIntOr("Flags", GEAR | GROUND | HATCH));
+		owner = in.read("Owner", UUIDUtil.CODEC).orElse(null);
 		gear = has(GEAR) ? 0 : 1;
 		readyToFly();
 	}

@@ -22,6 +22,9 @@ public final class Haze {
 	private static final Identifier SHADER = B2Mod.id("core/aircraft");
 	private static final RenderPipeline SOLID = RenderPipelines.register(RenderPipeline.builder(RenderPipelines.ENTITY_SNIPPET)
 			.withLocation(B2Mod.id("pipeline/aircraft")).withFragmentShader(SHADER).withSampler("Sampler1").build());
+	/** For what already has the light and shade of blocks in its colours. */
+	private static final RenderPipeline FLAT = RenderPipelines.register(RenderPipeline.builder(RenderPipelines.ENTITY_SNIPPET)
+			.withLocation(B2Mod.id("pipeline/outpost")).withFragmentShader(SHADER).withShaderDefine("NO_CARDINAL_LIGHTING").withSampler("Sampler1").build());
 	private static final RenderPipeline CUTOUT = RenderPipelines.register(RenderPipeline.builder(RenderPipelines.ENTITY_SNIPPET)
 			.withLocation(B2Mod.id("pipeline/aircraft_cutout")).withFragmentShader(SHADER).withShaderDefine("ALPHA_CUTOUT", 0.1F).withShaderDefine("PER_FACE_LIGHTING").withSampler("Sampler1").withCull(false).build());
 	private static final RenderPipeline GLOW = RenderPipelines.register(RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
@@ -37,6 +40,8 @@ public final class Haze {
 
 	private static final Function<Identifier, RenderType> SOLIDS = Util.memoize(texture -> RenderType.create("b2_aircraft",
 			RenderSetup.builder(SOLID).withTexture("Sampler0", texture).useLightmap().useOverlay().affectsCrumbling().setOutline(RenderSetup.OutlineProperty.AFFECTS_OUTLINE).createRenderSetup()));
+	private static final Function<Identifier, RenderType> FLATS = Util.memoize(texture -> RenderType.create("b2_outpost",
+			RenderSetup.builder(FLAT).withTexture("Sampler0", texture).useLightmap().useOverlay().createRenderSetup()));
 	private static final Function<Identifier, RenderType> CUTOUTS = Util.memoize(texture -> RenderType.create("b2_aircraft_cutout",
 			RenderSetup.builder(CUTOUT).withTexture("Sampler0", texture).useLightmap().useOverlay().affectsCrumbling().setOutline(RenderSetup.OutlineProperty.AFFECTS_OUTLINE).createRenderSetup()));
 	private static final Function<Identifier, RenderType> GLOWS = Util.memoize(texture -> RenderType.create("b2_aircraft_glow",
@@ -53,6 +58,10 @@ public final class Haze {
 
 	public static RenderType solid(Identifier texture) {
 		return Compat.shaders() ? RenderTypes.entitySolid(texture) : SOLIDS.apply(texture);
+	}
+
+	public static RenderType flat(Identifier texture) {
+		return Compat.shaders() ? RenderTypes.entitySolid(texture) : FLATS.apply(texture);
 	}
 
 	public static RenderType cutout(Identifier texture) {

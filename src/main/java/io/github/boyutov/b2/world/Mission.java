@@ -4,6 +4,7 @@ import io.github.boyutov.b2.B2Mod;
 import io.github.boyutov.b2.B2Registry;
 import io.github.boyutov.b2.entity.B2Entity;
 import io.github.boyutov.b2.entity.FighterEntity;
+import io.github.boyutov.b2.entity.OutpostEntity;
 import io.github.boyutov.b2.net.BlastPayload;
 import io.github.boyutov.b2.net.MissionPayload;
 import io.github.boyutov.b2.net.Net;
@@ -12,8 +13,10 @@ import it.unimi.dsi.fastutil.ints.IntList;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
@@ -82,13 +85,16 @@ public final class Mission {
 	/** A building or a gun of the base as it stands in the world. */
 	private final class Target {
 		final BasePlan.Part part;
+		/** Its number in the drawing. */
+		final int number;
 		final boolean wanted;
 		boolean standing = true;
 		/** Bombs and rounds of a cannon that have hit it. */
 		int hits, holes;
 
-		Target(BasePlan.Part part, boolean wanted) {
+		Target(BasePlan.Part part, int number, boolean wanted) {
 			this.part = part;
+			this.number = number;
 			this.wanted = wanted;
 		}
 
@@ -121,12 +127,16 @@ public final class Mission {
 	private BaseSite site;
 	private BlockPos origin = BlockPos.ZERO;
 	private Direction along = Direction.EAST;
+	/** What shows the base to those who are far away, and what the ground there looks like. */
+	private OutpostEntity outpost;
+	private BlockState turf = Blocks.GRASS_BLOCK.defaultBlockState();
+	private int grass = -1;
 	private final List<Target> targets = new ArrayList<>();
 	private final List<FighterEntity> fighters = new ArrayList<>();
 	private final Set<FighterEntity> shotDown = new HashSet<>();
 	private Stage stage = Stage.PLANNING;
 	private boolean alarm, chased, flak;
-	private int ticks, over, lonely, stars, hull, warned;
+	private int ticks, over, lonely, stars, hull, warned, awaited;
 
 	private Mission(ServerLevel level, int difficulty, Vec3 home, double heading) {
 		this.level = level;
@@ -218,6 +228,12 @@ public final class Mission {
 	/** A rocket struck, which does as much as a burst of the cannon. @return whether that destroyed one of the targets */
 	public static boolean rocket(ServerLevel level, Vec3 at) {
 		return struck(level, at, t -> (t.holes += ROCKET) >= t.part.kind.thick);
+	}
+
+	/** A rocket is on its way from far away. If it flies to the base, the land there has to be ready when it arrives. */
+	public static void expect(ServerLevel level, Vec3 place) {
+		Mission m = in(level);
+		if (m != null && m.origin != BlockPos.ZERO && flat(place, m.middle()) < 150) m.awaited = m.ticks + 20 * 20;
 	}
 
 	/** @param enough counts the hit and tells whether the building falls */
@@ -319,6 +335,7 @@ public final class Mission {
 	}
 
 	private void close() {
+		if (outpost != null) outpost.discard();
 		for (FighterEntity f : fighters) if (!f.isRemoved() && !f.has(B2Entity.DYING)) f.dismiss(middle().subtract(home));
 		for (ServerPlayer p : crew()) ServerPlayNetworking.send(p, MissionPayload.NONE);
 	}
@@ -340,9 +357,10 @@ public final class Mission {
 		}
 		ticks++;
 		if (ticks % 20 == 1) {
+			show();
 			// the base is there before they come, and until the last bomb has fallen
 			Vec3 base = middle();
-			if (crew.stream().anyMatch(p -> p.position().distanceToSqr(base) < NEAR * NEAR)) Land.hold(level, base, 5);
+			if (ticks < awaited || crew.stream().anyMatch(p -> p.position().distanceToSqr(base) < NEAR * NEAR)) Land.hold(level, base, 5);
 			// also before they have moved for the first time, because the land around them may still be missing
 			for (FighterEntity f : fighters) if (!f.isRemoved()) Land.keepGoing(level, f);
 		}
@@ -371,10 +389,13 @@ public final class Mission {
 		along = site.along;
 		List<BasePlan.Kind> wanted = new ArrayList<>(rules.targets);
 		int guns = 0;
-		for (BasePlan.Part part : site.plan().parts) {
-			if (part.kind != BasePlan.Kind.GUN) targets.add(new Target(part, wanted.remove(part.kind)));
-			else if (guns++ < rules.guns) targets.add(new Target(part, false));
+		List<BasePlan.Part> parts = site.plan().parts;
+		for (int i = 0; i < parts.size(); i++) {
+			BasePlan.Part part = parts.get(i);
+			if (part.kind != BasePlan.Kind.GUN) targets.add(new Target(part, i, wanted.remove(part.kind)));
+			else if (guns++ < rules.guns) targets.add(new Target(part, i, false));
 		}
+		look(site.plan());
 		site = null;
 		float yaw = along.toYRot();
 		for (int i = 0; i < rules.ground; i++) {
@@ -395,6 +416,26 @@ public final class Mission {
 		voice("target_marked");
 		B2Mod.LOG.info("Enemy base at {} {} {}", origin.getX(), origin.getY(), origin.getZ());
 		send();
+	}
+
+	/** Remembers what the levelled ground looks like. */
+	private void look(BasePlan plan) {
+		Map<BlockState, Integer> seen = new HashMap<>();
+		for (int a = -78; a <= 78; a += 6) for (int b = BasePlan.FRONT + 3; b < BasePlan.BACK; b += 6) if (plan.free(a, b)) seen.merge(level.getBlockState(cell(new BlockPos(a, 0, b))), 1, Integer::sum);
+		seen.entrySet().stream().filter(e -> !e.getKey().isAir()).max(Map.Entry.comparingByValue()).ifPresent(e -> turf = e.getKey());
+		BlockPos middle = BlockPos.containing(middle());
+		grass = turf.is(Blocks.GRASS_BLOCK) ? level.getBiome(middle).value().getGrassColor(middle.getX(), middle.getZ()) & 0xFFFFFF : -1;
+	}
+
+	/** Shows the base to everybody who is far away. */
+	private void show() {
+		if (outpost != null && !outpost.isRemoved()) return;
+		outpost = new OutpostEntity(B2Registry.OUTPOST, level);
+		outpost.found(origin, along, turf, grass);
+		for (Target t : targets) if (!t.standing) outpost.fell(t.number);
+		Vec3 middle = middle();
+		outpost.snapTo(middle.x, middle.y, middle.z, 0, 0);
+		level.addFreshEntity(outpost);
 	}
 
 	/** Where a fighter stands on the runway. */
@@ -584,6 +625,7 @@ public final class Mission {
 	private void destroy(Target t) {
 		if (!t.standing) return;
 		t.standing = false;
+		if (outpost != null) outpost.fell(t.number);
 		BasePlan.Kind kind = t.part.kind;
 		RandomSource random = level.getRandom();
 		boolean fuel = kind == BasePlan.Kind.TANK, boxes = kind == BasePlan.Kind.DEPOT;

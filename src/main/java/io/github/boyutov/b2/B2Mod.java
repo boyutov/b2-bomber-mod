@@ -5,6 +5,7 @@ import io.github.boyutov.b2.entity.Cannon;
 import io.github.boyutov.b2.net.Net;
 import io.github.boyutov.b2.world.Blasts;
 import io.github.boyutov.b2.world.Course;
+import io.github.boyutov.b2.world.Grace;
 import io.github.boyutov.b2.world.Land;
 import io.github.boyutov.b2.world.Mission;
 import io.github.boyutov.b2.world.Parked;
@@ -35,6 +36,7 @@ public final class B2Mod implements ModInitializer {
 		Land.init();
 		Watch.init();
 		Parked.init();
+		Grace.init();
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			Blasts.tick();
 			Cannon.tick();
@@ -49,6 +51,8 @@ public final class B2Mod implements ModInitializer {
 			RunwayBuilder.clear();
 			Mission.clear();
 			Watch.clear();
+			Parked.clear();
+			Grace.clear();
 		});
 		// the crew sits inside the hull: whatever hits the aircraft does not reach them until it blows up
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) ->

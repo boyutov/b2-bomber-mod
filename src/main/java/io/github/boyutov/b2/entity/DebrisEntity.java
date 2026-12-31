@@ -70,8 +70,10 @@ public class DebrisEntity extends Entity implements Distant {
 			return;
 		}
 		velocity = new Vec3(velocity.x * 0.985, velocity.y * 0.99 - 16 * 0.05, velocity.z * 0.985);
-		Vec3 before = position();
-		move(MoverType.SELF, velocity.scale(0.05));
+		Vec3 before = position(), step = velocity.scale(0.05);
+		// the game would look for walls in the land ahead, and wait for it
+		if (Land.below(level, this, 1 + step.horizontalDistance())) move(MoverType.SELF, step);
+		else setPos(before.add(step));
 		Vec3 moved = position().subtract(before).scale(20);
 		boolean stopped = Math.abs(moved.y - velocity.y) > 0.5;
 		velocity = new Vec3(Math.abs(moved.x - velocity.x) > 0.5 ? -velocity.x * 0.25 : velocity.x, stopped ? -velocity.y * 0.28 : velocity.y, Math.abs(moved.z - velocity.z) > 0.5 ? -velocity.z * 0.25 : velocity.z);

@@ -26,6 +26,7 @@ public final class Net {
 		PayloadTypeRegistry.playS2C().register(MissionPayload.TYPE, MissionPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(ShotPayload.TYPE, ShotPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(CoursePayload.TYPE, CoursePayload.CODEC);
+		PayloadTypeRegistry.playS2C().register(FleetPayload.TYPE, FleetPayload.CODEC);
 
 		ServerPlayNetworking.registerGlobalReceiver(ViewPayload.TYPE, (payload, context) -> Watch.told(context.player(), payload.blocks()));
 		ServerPlayNetworking.registerGlobalReceiver(ControlPayload.TYPE, (payload, context) -> {

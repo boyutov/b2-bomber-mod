@@ -4,6 +4,7 @@ import io.github.boyutov.b2.client.audio.Audio;
 import io.github.boyutov.b2.client.audio.Voice;
 import io.github.boyutov.b2.entity.B2Entity;
 import io.github.boyutov.b2.entity.BombEntity;
+import io.github.boyutov.b2.entity.RocketEntity;
 import io.github.boyutov.b2.flight.LevelTerrain;
 import io.github.boyutov.b2.net.ActionPayload;
 import io.github.boyutov.b2.net.MissionPayload;
@@ -28,6 +29,8 @@ public final class Sight {
 	private static final float[] ZOOM = {0, 46, 15};
 	/** Aircraft within this distance come first when the pilot looks for a target. */
 	private static final double NEAR = 500;
+	/** Cosine of the angle around the cross within which a rocket finds an enemy by itself. */
+	private static final double CONE = Math.cos(Math.toRadians(14));
 	private static int mode;
 	private static float keptYaw, keptPitch;
 	private static CameraType keptView = CameraType.FIRST_PERSON;
@@ -44,8 +47,12 @@ public final class Sight {
 	public static float fallTime;
 	/** A bomb dropped now can reach the locked target. */
 	public static boolean inRange;
-	/** The locked target is an aircraft in front of the own one: a rocket may go. */
-	public static boolean rocketReady;
+	/** The locked target is an aircraft in front of the own one: a rocket may go. And it is so near that it can hardly escape. */
+	public static boolean rocketReady, rocketSure;
+	/** The locked target stands on the ground, and a rocket can hit it from here. */
+	public static boolean rocketReaches;
+	/** About how long the rocket would fly to it, seconds. */
+	public static double rocketTime;
 
 	private Sight() {
 	}
@@ -69,6 +76,16 @@ public final class Sight {
 		}
 	}
 
+	/** An aircraft of the enemy or of the training. */
+	private static boolean hostile(RadarPayload.Contact c) {
+		return c.kind() == RadarPayload.FIGHTER || c.flies() && Minecraft.getInstance().level.getEntity(c.id()) instanceof B2Entity b && b.has(B2Entity.OPPONENT);
+	}
+
+	/** Whether an aircraft matters more than the buildings on the ground: friends only when they are near, enemies as far as the rockets of a fighter go. */
+	private static boolean close(B2Entity own, RadarPayload.Contact c) {
+		return c.flies() && c.distance(own.position()) < (hostile(c) && !own.hasBay() && own.rockets() > 0 ? B2Entity.LOCK : NEAR);
+	}
+
 	/** Something to be careful of: a fighter of the enemy anywhere, others only when they are near. */
 	private static boolean threat() {
 		Vec3 own = Minecraft.getInstance().player.position();
@@ -84,7 +101,7 @@ public final class Sight {
 		lockedPoint = null;
 		impact = null;
 		inRange = false;
-		rocketReady = false;
+		rocketReady = rocketSure = rocketReaches = false;
 	}
 
 	private static void leave() {
@@ -164,7 +181,7 @@ public final class Sight {
 		lockedPoint = point;
 		lostFor = 0;
 		inRange = false;
-		rocketReady = false;
+		rocketReady = rocketSure = rocketReaches = false;
 		if (lockedAircraft()) ClientPlayNetworking.send(new ActionPayload(ActionPayload.AIMED, id, 0, 0, 0));
 		Audio.play("locked", Minecraft.getInstance().player.position(), 1, 1, 0);
 		Voice.say("lock", 30, null);
@@ -174,7 +191,7 @@ public final class Sight {
 		lockedId = -1;
 		lockedPoint = null;
 		inRange = false;
-		rocketReady = false;
+		rocketReady = rocketSure = rocketReaches = false;
 	}
 
 	/** Middle of a radar contact, also of one that this player's game does not know because its chunk has not arrived. */
@@ -193,7 +210,7 @@ public final class Sight {
 	private static boolean lockBuilding(B2Entity aircraft) {
 		List<Vec3> list = new ArrayList<>();
 		Vec3 at = aircraft.position(), way = aircraft.velocity().normalize();
-		for (MissionPayload.Target t : Briefing.targets()) if (Briefing.middle(t).distanceTo(at) < 900) list.add(Briefing.middle(t));
+		for (MissionPayload.Target t : Briefing.targets()) if (Briefing.middle(t).distanceTo(at) < B2Entity.LOCK) list.add(Briefing.middle(t));
 		if (list.isEmpty()) return false;
 		list.sort(Comparator.comparingDouble(p -> {
 			Vec3 to = p.subtract(at);
@@ -244,12 +261,12 @@ public final class Sight {
 		}
 		// with the doors open the pilot means the ground, otherwise the sky comes first
 		Vec3 own = aircraft.position();
-		if ((aircraft.has(B2Entity.BAY) || contacts.stream().noneMatch(c -> c.flies() && c.distance(own) < NEAR)) && lockBuilding(aircraft)) return;
+		if ((aircraft.has(B2Entity.BAY) || contacts.stream().noneMatch(c -> close(aircraft, c))) && lockBuilding(aircraft)) return;
 		List<RadarPayload.Contact> list = new ArrayList<>(contacts);
 		list.removeIf(c -> c.kind() == RadarPayload.NEUTRAL);
 		if (list.isEmpty()) list = new ArrayList<>(contacts);
-		// near aircraft come first, distant ones last
-		list.sort(Comparator.comparingDouble(c -> c.distance(own) + (c.flies() && c.distance(own) >= NEAR ? 3e4 : c.kind() == RadarPayload.FIGHTER ? 0 : c.flies() ? 1e4 : 2e4)));
+		// enemies in the air come first, distant friends last
+		list.sort(Comparator.comparingDouble(c -> c.distance(own) + (!c.flies() ? 2e4 : !close(aircraft, c) ? 3e4 : hostile(c) ? 0 : 1e4)));
 		if (list.isEmpty()) {
 			unlock();
 			return;
@@ -293,7 +310,14 @@ public final class Sight {
 			}
 		}
 		Vec3 target = target(1);
-		rocketReady = target != null && lockedAircraft() && aircraft.rockets() > 0 && !aircraft.has(B2Entity.GROUND) && aircraft.mayShoot(target);
+		boolean follows = target != null && aircraft.rockets() > 0 && !aircraft.has(B2Entity.GROUND) && aircraft.mayFollow(target);
+		rocketReady = follows && lockedAircraft();
+		rocketReaches = follows && !rocketReady;
+		rocketSure = rocketReady && aircraft.mayShoot(target);
+		if (follows) {
+			Vec3 to = target.subtract(aircraft.position());
+			rocketTime = rocketReaches ? RocketEntity.time(to.length()) : RocketEntity.time(to.length(), player.level().getEntity(lockedId) instanceof B2Entity other ? -other.velocity().dot(to.normalize()) : 0);
+		}
 		boolean before = inRange;
 		inRange = false;
 		if (target != null && !aircraft.has(B2Entity.GROUND) && start.y > target.y + 8) {
@@ -313,13 +337,16 @@ public final class Sight {
 		Vec3 target = target(1);
 		if (target != null && aircraft.mayFollow(target)) return lockedId >= 0 ? new ActionPayload(ActionPayload.ROCKET, lockedId, 0, 0, 0) : new ActionPayload(ActionPayload.ROCKET_AT_POINT, -1, target.x, target.y, target.z);
 		Vec3 from = aircraft.toWorld(0, 3, 0), nose = aircraft.aimOfGun(0, 1);
-		double best = Math.cos(Math.toRadians(14));
+		double best = 0;
 		for (RadarPayload.Contact c : contacts) {
 			// a friend is only followed when the pilot has locked him
-			if (!c.flies() || c.kind() != RadarPayload.FIGHTER && !(Minecraft.getInstance().level.getEntity(c.id()) instanceof B2Entity b && b.has(B2Entity.OPPONENT))) continue;
+			if (!hostile(c)) continue;
 			Vec3 middle = middle(c, 1);
 			double near = middle.subtract(from).normalize().dot(nose);
-			if (near < best || !aircraft.mayShoot(middle)) continue;
+			if (near < CONE || !aircraft.mayFollow(middle)) continue;
+			// one that is close by counts more than any other
+			if (aircraft.mayShoot(middle)) near++;
+			if (near < best) continue;
 			best = near;
 			straight = new ActionPayload(ActionPayload.ROCKET, c.id(), 0, 0, 0);
 		}

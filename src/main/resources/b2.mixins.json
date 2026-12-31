@@ -6,6 +6,7 @@
 		"LevelMixin",
 		"PlayerChunkSenderMixin",
 		"PlayerMixin",
+		"ServerLevelMixin",
 		"ServerPlayerMixin",
 		"TrackedEntityMixin"
 	],

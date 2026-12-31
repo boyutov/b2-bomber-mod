@@ -1,6 +1,7 @@
 package io.github.boyutov.b2.world;
 
 import io.github.boyutov.b2.B2Mod;
+import io.github.boyutov.b2.entity.B2Entity;
 import it.unimi.dsi.fastutil.longs.Long2IntLinkedOpenHashMap;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -14,6 +15,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -65,11 +67,22 @@ public final class Land {
 
 	/** Whether there is land everywhere below something, and right beside it. */
 	public static boolean below(ServerLevel level, Entity entity) {
-		AABB box = entity.getBoundingBox().inflate(1);
+		return below(level, entity, 1);
+	}
+
+	/** @param beside how far around it there has to be land as well, blocks */
+	public static boolean below(ServerLevel level, Entity entity, double beside) {
+		AABB box = entity.getBoundingBox().inflate(beside);
 		for (int x = Mth.floor(box.minX) >> 4; x <= Mth.floor(box.maxX) >> 4; x++) {
 			for (int z = Mth.floor(box.minZ) >> 4; z <= Mth.floor(box.maxZ) >> 4; z++) if (level.getChunkSource().getChunkNow(x, z) == null) return false;
 		}
 		return true;
+	}
+
+	/** Whether somebody flies where the land around him is still missing. */
+	public static boolean outrun(ServerLevel level) {
+		for (ServerPlayer p : level.players()) if (p.getVehicle() instanceof B2Entity && !below(level, p, 48)) return true;
+		return false;
 	}
 
 	/** Height of the ground: as it is, or about as the world generator is going to make it. */

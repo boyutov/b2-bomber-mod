@@ -36,7 +36,15 @@ public final class Blasts {
 		}
 	}
 
+	/** A crash that is not over yet. */
+	private record Wreck(ServerLevel level, Vec3 at, long until) {
+	}
+
 	private static final List<Pending> QUEUE = new ArrayList<>();
+	private static final List<Wreck> WRECKS = new ArrayList<>();
+	/** Ticks until everything in a wreck has gone off, and how far that reaches, blocks. */
+	private static final int LASTS = 40;
+	private static final double WIDE = 60;
 
 	private Blasts() {
 	}
@@ -60,6 +68,18 @@ public final class Blasts {
 
 	public static void clear() {
 		QUEUE.clear();
+		WRECKS.clear();
+	}
+
+	/** Whether an aircraft is blowing up near a place. */
+	static boolean wreck(ServerLevel level, Vec3 at) {
+		WRECKS.removeIf(w -> w.level == level && level.getGameTime() > w.until);
+		return WRECKS.stream().anyMatch(w -> w.level == level && w.at.distanceToSqr(at) < WIDE * WIDE);
+	}
+
+	private static void remember(ServerLevel level, Vec3 at) {
+		WRECKS.removeIf(w -> w.level == level && level.getGameTime() > w.until);
+		WRECKS.add(new Wreck(level, at, level.getGameTime() + LASTS));
 	}
 
 	/** The aircraft is gone: first the fuel in the middle, then the engines, the wing tanks and whatever is left in the bomb bay. */
@@ -69,6 +89,7 @@ public final class Blasts {
 		Vec3 centre = aircraft.toWorld(0, 2.6, 0);
 		int bombs = aircraft.bombs();
 		boolean air = !aircraft.has(B2Entity.GROUND);
+		remember(level, centre);
 		Net.blast(level, new BlastPayload(BlastPayload.CRASH, centre, 1, speed));
 		explode(level, aircraft, attacker, centre, 6.5F, true);
 		double[][] points = {{-4, 3.5, 3}, {4, 3.5, 3}, {-12, 3, 3}, {12, 3, 3}, {0, 3, -6}, {-19, 3, 5}, {19, 3, 5}};
@@ -102,6 +123,7 @@ public final class Blasts {
 	public static void crashSmall(ServerLevel level, B2Entity aircraft, Entity attacker, int kind) {
 		RandomSource random = level.getRandom();
 		Vec3 speed = aircraft.velocity(), centre = aircraft.toWorld(0, 2.6, 2);
+		remember(level, centre);
 		Net.blast(level, new BlastPayload(BlastPayload.CRASH, centre, 0.62F, speed));
 		explode(level, aircraft, attacker, centre, 4, true);
 		for (int i = 0; i < 3; i++) {

@@ -9,7 +9,8 @@
 		"GameRendererMixin",
 		"GuiAccessor",
 		"LivingEntityRendererMixin",
-		"MouseHandlerMixin"
+		"MouseHandlerMixin",
+		"SpriteContentsAccessor"
 	],
 	"injectors": {
 		"defaultRequire": 1

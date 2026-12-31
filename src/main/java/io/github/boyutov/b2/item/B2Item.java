@@ -59,6 +59,7 @@ public class B2Item extends Item {
 				return InteractionResult.FAIL;
 			}
 		}
+		aircraft.belongTo(player);
 		level.addFreshEntity(aircraft);
 		level.playSound(null, x, y, z, SoundEvents.ANVIL_LAND, SoundSource.NEUTRAL, 0.7F, 0.6F);
 		if (!player.getAbilities().instabuild) context.getItemInHand().shrink(1);

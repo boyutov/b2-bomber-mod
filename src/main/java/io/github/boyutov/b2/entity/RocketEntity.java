@@ -29,22 +29,28 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * The rocket of the air combat. A game piece with simple rules: faster than any aircraft, but slow to turn, gone after a few seconds and easy
- * to fool. Without a target it flies straight on to where the nose of the aircraft pointed.
+ * to fool. Without a target it flies straight on to where the nose of the aircraft pointed. After a shot from far away it hurries over the long
+ * way, and at an aircraft it is as slow as any other when it arrives, so that everybody has the same time to dodge.
  */
 public final class RocketEntity extends Entity implements Distant {
 	/** Number of the entity it is after, or -1 when it flies to a place or straight on. */
 	private static final EntityDataAccessor<Integer> PREY = SynchedEntityData.defineId(RocketEntity.class, EntityDataSerializers.INT);
-	/** Ticks until the fuel is gone. */
-	private static final int LIFE = 130;
+	/** Ticks until the fuel is gone, also after a shot from far away, and how long it goes on after such a one when it has lost its target. */
+	private static final int LIFE = 130, LONG = 340, LOST = 50;
 	/** Blocks per tick, those of a rocket in a fight of fighters, which has to be faster than they are, and on the way to something on the ground. */
 	private static final double SPEED = 4.4, FAST = 6.4, STEEP = 5;
+	/** A shot from farther away than this is a far one, blocks. It gets much faster then, and slows down in time before it is this near to an aircraft. */
+	private static final double AWAY = 320, NEAR = 240, CRUISE = 12, SLOWING = 260;
+	/** On a long way it flies higher than straight at the target, blocks for each block of distance beyond the first ones, and this much at most. */
+	private static final double RISE = 0.09, FLAT = 420, HIGHEST = 120;
 	/** Degrees per tick, and those on the way to something on the ground, which cannot dodge. */
 	private static final float TURN = 2.4F, SHARP = 3.4F, DOWN = 7;
 
 	private final InterpolationHandler interpolation = new InterpolationHandler(this, 2);
 	private Vec3 heading = new Vec3(0, 0, 1);
 	private double speed;
-	private boolean fast;
+	private boolean fast, far;
+	private int life = LIFE;
 	private B2Entity carrier;
 	private ServerPlayer owner;
 	/** Blocks per tick by which it is pushed out of a bay before it flies on its own. */
@@ -71,6 +77,9 @@ public final class RocketEntity extends Entity implements Distant {
 		carrier = from;
 		owner = by;
 		entityData.set(PREY, prey == null ? -1 : prey.getId());
+		Vec3 target = prey != null ? prey.position() : goal;
+		far = target != null && target.distanceTo(at) > AWAY;
+		if (far) life = LONG;
 		speed = Math.max(1, motion.length() / 20);
 		fast = manned(from) || prey instanceof B2Entity other && manned(other);
 		heading = motion.lengthSqr() < 1 ? way : motion.normalize();
@@ -92,6 +101,17 @@ public final class RocketEntity extends Entity implements Distant {
 		return entityData.get(PREY);
 	}
 
+	/** About how long a rocket needs to an aircraft, seconds. @param closing by how much that comes nearer by itself, m/s */
+	public static double time(double distance, double closing) {
+		double end = Math.min(distance, NEAR + SLOWING / 2);
+		return 0.6 + (distance - end) / Math.max(60, CRUISE * 20 + closing) + end / Math.max(40, FAST * 20 + closing);
+	}
+
+	/** About how long it needs to a place on the ground, seconds. */
+	public static double time(double distance) {
+		return distance > AWAY ? 1.4 + distance / (CRUISE * 20) : 0.6 + distance / (STEEP * 20);
+	}
+
 	/** A decoy was thrown: does the rocket fall for it? */
 	void tempt(DecoyEntity decoy, float chance) {
 		if (random.nextFloat() < chance) entityData.set(PREY, decoy.getId());
@@ -106,15 +126,15 @@ public final class RocketEntity extends Entity implements Distant {
 		}
 		if (Land.below(level, this)) super.tick();
 		// out of fuel
-		if (tickCount > LIFE) {
+		if (tickCount > life) {
 			burst(level);
 			return;
 		}
 		if (tickCount < 7) setPos(position().add(push));
 		steer(level);
-		speed = Math.min(goal != null || level.getEntity(prey()) instanceof LivingEntity ? STEEP : fast ? FAST : SPEED, speed + 0.22);
+		speed = Math.min(most(level), speed + (far ? 0.35 : 0.22));
 		List<B2Entity> near = Land.aloft(level, B2Entity.class, getBoundingBox().inflate(36), a -> a != carrier && !(carrier instanceof FighterEntity && a instanceof FighterEntity) && !(a.getFirstPassenger() instanceof Player other && spared(other)));
-		int steps = fast ? 6 : 4;
+		int steps = Math.max(fast ? 6 : 4, Mth.ceil(speed / 1.1));
 		for (int i = 0; i < steps; i++) {
 			Vec3 from = position(), to = from.add(heading.scale(speed / steps));
 			setPos(to.x, to.y, to.z);
@@ -140,6 +160,20 @@ public final class RocketEntity extends Entity implements Distant {
 		Land.keepGoing(level, this);
 	}
 
+	/** The speed that it may have here, blocks per tick. */
+	private double most(ServerLevel level) {
+		Entity prey = level.getEntity(prey());
+		double near = goal != null || prey instanceof LivingEntity ? STEEP : fast ? FAST : SPEED;
+		if (!far) return near;
+		if (goal != null) return CRUISE;
+		return prey == null ? Math.max(near, speed) : Mth.clampedMap(prey.position().distanceTo(position()), NEAR, NEAR + SLOWING, near, CRUISE);
+	}
+
+	/** Over the hills on the long way, and straight at it in the end. */
+	private Vec3 above(Vec3 to) {
+		return far ? to.add(0, Mth.clamp((to.length() - FLAT) * RISE, 0, HIGHEST), 0) : to;
+	}
+
 	/** A friend, or everybody where players must not fight. */
 	private boolean spared(Player other) {
 		return owner != null && other != owner && !owner.canHarmPlayer(other);
@@ -152,7 +186,7 @@ public final class RocketEntity extends Entity implements Distant {
 			if (goal != null && tickCount > 5) {
 				Vec3 to = goal.subtract(position());
 				if (to.lengthSqr() < 4 || to.normalize().dot(heading) < 0) goal = null;
-				else turn(to.normalize(), DOWN);
+				else turn(above(to).normalize(), DOWN);
 			} else if (goal == null && way != null && tickCount > 2 && tickCount < 40) {
 				turn(way, fast ? SHARP : TURN);
 			}
@@ -171,7 +205,7 @@ public final class RocketEntity extends Entity implements Distant {
 			burst(level);
 			return;
 		}
-		Vec3 wanted = to.normalize();
+		Vec3 wanted = above(to).normalize();
 		double angle = Math.toDegrees(Math.acos(Mth.clamp(wanted.dot(heading), -1, 1)));
 		if (angle > 95 || prey instanceof B2Entity aircraft && shakenOff(aircraft, distance)) lose();
 		else turn(wanted, prey instanceof LivingEntity ? DOWN : fast ? SHARP : TURN);
@@ -181,6 +215,7 @@ public final class RocketEntity extends Entity implements Distant {
 	private void lose() {
 		entityData.set(PREY, -1);
 		goal = way = null;
+		if (far) life = Math.min(life, tickCount + LOST);
 	}
 
 	/** @param most degrees */

@@ -13,11 +13,13 @@ import io.github.boyutov.b2.client.hud.Hud;
 import io.github.boyutov.b2.client.hud.OrderScreen;
 import io.github.boyutov.b2.client.model.B2Model;
 import io.github.boyutov.b2.client.model.JetModel;
+import io.github.boyutov.b2.client.model.OutpostModel;
 import io.github.boyutov.b2.client.render.B2Renderer;
 import io.github.boyutov.b2.client.render.BombRenderer;
 import io.github.boyutov.b2.client.render.DebrisRenderer;
 import io.github.boyutov.b2.client.render.FighterRenderer;
 import io.github.boyutov.b2.client.render.Haze;
+import io.github.boyutov.b2.client.render.OutpostRenderer;
 import io.github.boyutov.b2.client.render.ParachuteRenderer;
 import io.github.boyutov.b2.client.render.RocketRenderer;
 import io.github.boyutov.b2.entity.B2Entity;
@@ -26,6 +28,7 @@ import io.github.boyutov.b2.item.OrderItem;
 import io.github.boyutov.b2.net.ActionPayload;
 import io.github.boyutov.b2.net.BlastPayload;
 import io.github.boyutov.b2.net.CoursePayload;
+import io.github.boyutov.b2.net.FleetPayload;
 import io.github.boyutov.b2.net.MissionPayload;
 import io.github.boyutov.b2.net.RadarPayload;
 import io.github.boyutov.b2.net.ShotPayload;
@@ -71,6 +74,7 @@ public final class B2Client implements ClientModInitializer {
 		EntityRenderers.register(B2Registry.DEBRIS, DebrisRenderer::new);
 		EntityRenderers.register(B2Registry.PARACHUTE, ParachuteRenderer::new);
 		EntityRenderers.register(B2Registry.ROCKET, RocketRenderer::new);
+		EntityRenderers.register(B2Registry.OUTPOST, OutpostRenderer::new);
 		// nothing but light and smoke, see Effects
 		EntityRenderers.register(B2Registry.DECOY, NoopRenderer::new);
 		PuffGroup.init();
@@ -99,6 +103,7 @@ public final class B2Client implements ClientModInitializer {
 		ClientPlayNetworking.registerGlobalReceiver(CoursePayload.TYPE, (payload, context) -> {
 			if (context.client().level != null) Unseen.learn(context.client().level, payload.chunks(), payload.heights());
 		});
+		ClientPlayNetworking.registerGlobalReceiver(FleetPayload.TYPE, (payload, context) -> Fleet.receive(payload));
 		OrderItem.reader = () -> Minecraft.getInstance().setScreen(new OrderScreen());
 		ClientPlayNetworking.registerGlobalReceiver(VoicePayload.TYPE, (payload, context) -> {
 			if (payload.line().equals(VoicePayload.STRIKE)) Gun.struck(payload.count() > 0);
@@ -115,7 +120,10 @@ public final class B2Client implements ClientModInitializer {
 			boolean menu = false;
 			while (Keys.MENU.consumeClick()) menu = true;
 			if (menu && game.screen == null && game.level != null) game.setScreen(new SettingsScreen(null));
-			if (game.level != null) Far.tick();
+			if (game.level != null) {
+				Far.tick();
+				Levelled.tick(game.level);
+			}
 			if (game.level == null || game.isPaused()) return;
 			Effects.tick(game.level);
 			Audio.tick(game.level);
@@ -139,6 +147,7 @@ public final class B2Client implements ClientModInitializer {
 			B2Model.forget();
 			B2Model.get(game.getResourceManager());
 			JetModel.reload();
+			OutpostModel.forget();
 			Puff.load();
 		}));
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, game) -> game.execute(() -> {
@@ -149,6 +158,8 @@ public final class B2Client implements ClientModInitializer {
 			PilotController.reset();
 			Briefing.clear();
 			Unseen.clear();
+			Fleet.clear();
+			Levelled.clear();
 			Far.reset();
 		}));
 		ScreenEvents.AFTER_INIT.register((game, screen, width, height) -> {

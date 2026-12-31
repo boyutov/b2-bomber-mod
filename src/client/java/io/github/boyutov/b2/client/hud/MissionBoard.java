@@ -132,11 +132,11 @@ final class MissionBoard {
 		List<MissionPayload.Target> targets = Briefing.targets();
 		if (targets.isEmpty()) return;
 		double far = at.subtract(Briefing.base()).horizontalDistance();
-		if (far > NEAR) {
+		Vec3 locked = Sight.lockedId() < 0 ? Sight.target(partial) : null, nearest = null;
+		if (far > NEAR && targets.stream().noneMatch(t -> locked != null && locked.distanceToSqr(Briefing.middle(t)) < 1)) {
 			mark(Briefing.base().add(0, 12, 0), Mark.DIAMOND, 48, Draw.AMBER, Component.translatable("b2.mission.base"), (int) far);
 			return;
 		}
-		Vec3 locked = Sight.lockedId() < 0 ? Sight.target(partial) : null, nearest = null;
 		Component aimedAt = null;
 		boolean seen = false;
 		List<float[]> names = new ArrayList<>();

@@ -1,4 +1,4 @@
-"""Paints the effect sprites: a fireball from a small fluid simulation, smoke, flares, contrail, shock ring, ground shadow."""
+"""Paints the effect sprites: a fireball from a small fluid simulation, smoke, flares, contrail, shock ring, ground shadow, and plain white."""
 import numpy as np, os, sys
 from PIL import Image
 from scipy.ndimage import gaussian_filter, map_coordinates
@@ -86,6 +86,7 @@ if __name__ == '__main__':
     # white everywhere, only the alpha fades: the game mixes this layer, a darker rim would show against the sky
     halo = np.clip(radial(128, lambda r, x, y: .75 * np.exp(-(r * 5.2) ** 2) + .30 * np.clip(1 - r, 0, 1) ** 2.6 + .16 * np.clip(1 - r, 0, 1) * np.exp(-(y * 26) ** 2) + .10 * np.clip(1 - r, 0, 1) * np.exp(-(x * 30) ** 2)), 0, 1)
     save('effect/flare.png', np.stack([np.ones_like(halo)] * 3 + [halo], -1))
+    save('effect/plain.png', np.ones((4, 4, 4)))
     ring = radial(256, lambda r, x, y: np.exp(-((r - .86) / .045) ** 2) * .9 + np.clip((r - .35) / .5, 0, 1) ** 2 * (r < .88) * .28)
     save('effect/shock.png', white(ring * (.75 + .4 * fbm(256, 8, 4, 31)) * (radial(256, lambda r, x, y: r) < .99)))
     # contrail: runs along the texture's X, tiles, soft at both edges

@@ -6,6 +6,7 @@ import io.github.boyutov.b2.entity.DebrisEntity;
 import io.github.boyutov.b2.entity.DecoyEntity;
 import io.github.boyutov.b2.entity.FighterEntity;
 import io.github.boyutov.b2.entity.JetEntity;
+import io.github.boyutov.b2.entity.OutpostEntity;
 import io.github.boyutov.b2.entity.ParachuteEntity;
 import io.github.boyutov.b2.entity.RocketEntity;
 import io.github.boyutov.b2.entity.SukhoiEntity;
@@ -56,6 +57,8 @@ public final class B2Registry {
 			.sized(0.5F, 0.5F).clientTrackingRange(32).updateInterval(1).fireImmune().noSave());
 	public static final EntityType<DecoyEntity> DECOY = entity("decoy", EntityType.Builder.<DecoyEntity>of(DecoyEntity::new, MobCategory.MISC)
 			.sized(0.3F, 0.3F).clientTrackingRange(32).updateInterval(1).fireImmune().noSave());
+	public static final EntityType<OutpostEntity> OUTPOST = entity("outpost", EntityType.Builder.<OutpostEntity>of(OutpostEntity::new, MobCategory.MISC)
+			.sized(0.3F, 0.3F).clientTrackingRange(64).updateInterval(20).fireImmune().noSave().noSummon());
 
 	public static final Item AIRCRAFT_ITEM = item("b2", p -> new B2Item(p, level -> new B2Entity(B2Registry.AIRCRAFT, level), "b2.message.no_room"), new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant());
 	public static final Item JET_ITEM = item("jet", p -> new B2Item(p, level -> new JetEntity(JET, level), "b2.message.no_room_jet"), new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant());

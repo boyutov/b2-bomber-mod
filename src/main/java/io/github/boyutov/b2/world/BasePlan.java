@@ -21,9 +21,9 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class BasePlan {
 	/** Half length of the levelled ground, and its two sides. */
-	static final int HALF = 83, FRONT = -17, BACK = 67;
+	public static final int HALF = 83, FRONT = -17, BACK = 67;
 	/** Middle of the base, across the runway. */
-	static final int MIDDLE = 26;
+	public static final int MIDDLE = 26;
 
 	public enum Kind {
 		TANK(1, 14), RADAR(1, 14), DEPOT(1, 28), HANGAR(2, 45), STAFF(2, 45), GUN(1, 10);
@@ -51,13 +51,24 @@ public final class BasePlan {
 	record Piece(int a, int b, int y, BlockState state) {
 	}
 
+	/** One block of the outline that is drawn from far away. @param part number of the building it belongs to, or -1 */
+	public record Cell(int a, int b, int y, BlockState state, int part) {
+	}
+
 	private final Map<BlockPos, BlockState> blocks = new HashMap<>();
 	final List<Part> parts = new ArrayList<>();
 	private final Random random;
+	/** Without the blocks of another kind that are strewn in between. */
+	private final boolean plain;
 	private Part current;
 
 	BasePlan(long seed) {
+		this(seed, false);
+	}
+
+	private BasePlan(long seed, boolean plain) {
 		random = new Random(seed);
+		this.plain = plain;
 		runway();
 		roads();
 		hangar(-55, 21, 22);
@@ -78,6 +89,21 @@ public final class BasePlan {
 		fence();
 	}
 
+	/** What can be made out of the base from far away. Every base has the same drawing, only the strewn blocks differ. */
+	public static List<Cell> outline() {
+		BasePlan plan = new BasePlan(0, true);
+		Map<BlockPos, Integer> owners = new HashMap<>();
+		for (int i = 0; i < plan.parts.size(); i++) for (BlockPos p : plan.parts.get(i).cells) owners.put(p, i);
+		List<Cell> list = new ArrayList<>();
+		plan.blocks.forEach((p, state) -> list.add(new Cell(p.getX(), p.getZ(), p.getY(), state, owners.getOrDefault(p, -1))));
+		return list;
+	}
+
+	/** Whether nothing is built on a place of the levelled ground. */
+	boolean free(int a, int b) {
+		return !blocks.containsKey(new BlockPos(a, 0, b));
+	}
+
 	/** Bottom up, so that nothing hangs in the air while it is built. */
 	List<Piece> pieces() {
 		List<Piece> list = new ArrayList<>();
@@ -89,7 +115,7 @@ public final class BasePlan {
 	// ---- from the drawing to the world ------------------------------------------------------------------------------------
 
 	/** @param origin the surface in the middle of the runway */
-	static BlockPos place(BlockPos origin, Direction along, int a, int b, int y) {
+	public static BlockPos place(BlockPos origin, Direction along, int a, int b, int y) {
 		Direction right = along.getClockWise();
 		return origin.offset(along.getStepX() * a + right.getStepX() * b, y, along.getStepZ() * a + right.getStepZ() * b);
 	}
@@ -146,7 +172,7 @@ public final class BasePlan {
 	}
 
 	private Block mixed(Block often, Block sometimes, int percent) {
-		return random.nextInt(100) < percent ? sometimes : often;
+		return random.nextInt(100) < percent && !plain ? sometimes : often;
 	}
 
 	private void begin(Kind kind) {
