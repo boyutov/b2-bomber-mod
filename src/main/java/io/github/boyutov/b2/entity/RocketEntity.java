@@ -3,6 +3,7 @@ package io.github.boyutov.b2.entity;
 import io.github.boyutov.b2.net.BlastPayload;
 import io.github.boyutov.b2.net.Net;
 import io.github.boyutov.b2.net.VoicePayload;
+import io.github.boyutov.b2.story.Story;
 import io.github.boyutov.b2.world.Blasts;
 import io.github.boyutov.b2.world.Land;
 import io.github.boyutov.b2.world.Mission;
@@ -138,6 +139,11 @@ public final class RocketEntity extends Entity implements Distant {
 			return;
 		}
 		if (Land.below(level, this)) super.tick();
+		// whoever watches a scene cannot get out of its way
+		if (Story.watching(level) && level.getEntity(prey()) instanceof B2Entity a && a.getFirstPassenger() instanceof ServerPlayer) {
+			discard();
+			return;
+		}
 		// out of fuel
 		if (tickCount > life) {
 			burst(level);

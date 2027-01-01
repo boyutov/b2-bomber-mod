@@ -29,6 +29,18 @@ public final class Lines {
 		public double pace() {
 			return Mth.clamp(staged / (double) Math.max(1, ticks), 0.3, 1.15);
 		}
+
+		/** Where one sentence ends and the next begins: the middle of the longest silence between two moments of the line, in ticks. */
+		int rest(int from, int to) {
+			int best = (from + to) / 2, most = 1;
+			for (int i = from / 2, run = 0; i <= to / 2 && i < mouth.length(); i++) {
+				run = mouth.charAt(i) <= '1' ? run + 1 : 0;
+				if (run <= most) continue;
+				most = run;
+				best = 2 * i - run + 2;
+			}
+			return Mth.clamp(best, from, Math.max(from, to));
+		}
 	}
 
 	private static final Map<String, Line> ALL = new HashMap<>();

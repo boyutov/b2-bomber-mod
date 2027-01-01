@@ -111,6 +111,28 @@ final class Cutter {
 		return take(k, who, to, seconds);
 	}
 
+	/**
+	 * When the picture has to change because somebody speaks for a long time: between two sentences, if he makes a pause. Two people from afar are
+	 * only there to be introduced, and a listener only to show what he thinks of it; the last words belong to whoever speaks.
+	 * @param at ticks of the line that are over, @return ticks, or -1 when this take is the last one
+	 */
+	int change(Lines.Line line, int at) {
+		if (people.size() < 2 || last == null) return -1;
+		// nobody looks away from tears
+		if (kind != Kind.BOTH && (line.mood() == Mood.CRY || line.mood() == Mood.FEAR || line.mood() == Mood.PAIN)) return -1;
+		boolean short_ = kind == Kind.BOTH || last.who() != line.who();
+		if (!short_ && line.ticks() - at < 100) return -1;
+		int from = at + (short_ ? 26 : 56), to = at + (short_ ? 48 : 96), end = line.ticks() - 26;
+		return from > end ? -1 : line.rest(from, Math.min(to, end));
+	}
+
+	/** The next take while somebody speaks for a long time. */
+	Shot goesOn(PersonEntity speaker, double seconds, @Nullable Mood mood) {
+		if (kind != Kind.BOTH && last == speaker) return hears(speaker, seconds);
+		if (last != speaker) other = last;
+		return take(mood == Mood.CRY || mood == Mood.FEAR || random.nextInt(3) > 0 ? Kind.CLOSE : Kind.HALF, speaker, to(speaker), seconds);
+	}
+
 	/** A take of somebody who listens. */
 	Shot hears(PersonEntity speaker, double seconds) {
 		PersonEntity who = to(speaker);
@@ -187,6 +209,8 @@ final class Cutter {
 		for (double d : new double[] {2.5 + far * 0.55, 2.0 + far * 0.45, 1.7 + far * 0.3}) for (double slide : new double[] {0.55, 0, -0.55}) for (double up : new double[] {0.05, 0.35, -0.3}) {
 			Vec3 at = mid.add(across.scale(d)).add(along.scale(slide * d * 0.5)).add(0, up, 0);
 			if (!free(at) || !open(at, a) || !open(at, b) || !clear(at, who) || !clear(at, to)) continue;
+			// two heads behind a counter are not worth a picture
+			if (!open(at, a.add(0, -0.6, 0)) && !open(at, b.add(0, -0.6, 0))) continue;
 			Vec3 look = mid.add(0, -0.22, 0);
 			double fov = Math.clamp(Math.toDegrees(2 * Math.atan((far * 0.34 + 0.72) / d)), 30, 52);
 			return Shot.of(Math.max(3, seconds + 1.5)).exact().steady().soft(0.8).key(at.add(along.scale(0.14)), look, fov).key(at.add(along.scale(-0.14)).add(across.scale(-0.12)), look, fov);

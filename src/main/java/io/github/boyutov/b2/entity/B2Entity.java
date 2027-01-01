@@ -786,6 +786,7 @@ public class B2Entity extends Entity implements Distant, Stand {
 	/** @param side -1 left wing, 1 right wing, 0 anywhere */
 	final void damage(ServerLevel level, float points, int side) {
 		if (points <= 0 || gone || !vulnerable()) return;
+		if (getFirstPassenger() instanceof ServerPlayer && Story.watching(level)) return;
 		points *= frailty() * tender;
 		if (hasLuckyCrew()) points *= 0.6F;
 		float before = hull();

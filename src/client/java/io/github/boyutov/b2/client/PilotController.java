@@ -10,6 +10,7 @@ import io.github.boyutov.b2.flight.FlightModel;
 import io.github.boyutov.b2.flight.LevelTerrain;
 import io.github.boyutov.b2.net.ActionPayload;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
 import net.minecraft.client.gui.screens.LevelLoadingScreen;
@@ -37,6 +38,8 @@ public final class PilotController {
 	private static final double CLEARANCE = 32;
 	/** The game still showed its loading screen in the last tick. */
 	private static boolean loading;
+	/** The course on which the aircraft flies by itself while the pilot watches a scene, degrees, or NaN. */
+	private static float course = Float.NaN;
 	/** Ground speed is held back because the world ahead is not loaded yet and may be in the way. */
 	public static boolean waiting;
 	/** -1 unknown, 0 rough, 1 flat: the ground where the aircraft would touch down. */
@@ -88,15 +91,17 @@ public final class PilotController {
 		}
 		ticks++;
 		Options o = game.options;
-		boolean ground = f.onGround;
+		boolean ground = f.onGround, alone = Stage.scene();
+		if (alone) lookAfter(a, player, ground);
+		else course = Float.NaN;
 
 		// wheels up and in the air nothing is forbidden
 		boolean clean = !ground && !gearDown && a.gear == 1 && !Sight.active() && !a.has(B2Entity.DYING);
 		// a short touch of both keys is only a hand that comes from the one to the other
-		both = o.keyUp.isDown() && o.keyDown.isDown() && !ground ? both + 1 : 0;
+		both = !alone && o.keyUp.isDown() && o.keyDown.isDown() && !ground ? both + 1 : 0;
 		boolean pull = both >= 5 && clean;
-		CONTROLS.brake = thrust(a, o, ground);
-		int roll = (o.keyRight.isDown() ? 1 : 0) - (o.keyLeft.isDown() ? 1 : 0);
+		CONTROLS.brake = thrust(a, o, ground, alone);
+		int roll = alone ? 0 : (o.keyRight.isDown() ? 1 : 0) - (o.keyLeft.isDown() ? 1 : 0);
 		still = roll == 0 ? still + 1 : 0;
 		eased = Mth.approach(eased, roll, roll * eased < 0 ? 0.2F : roll == 0 ? 0.12F : ground ? 0.16F : 0.055F);
 		CONTROLS.roll = eased * Math.abs(eased) * (3 - 2 * Math.abs(eased));
@@ -130,7 +135,7 @@ public final class PilotController {
 		if (tilted % 100 == 14) player.displayClientMessage(Component.translatable("b2.message.wheels_first", Keys.GEAR.getTranslatedKeyMessage()), true);
 		boolean nimble = f.frame.nimble();
 		if (nimble && clean) Stunts.save(a, player);
-		boolean stunts = Stunts.begin(a, player, clean, roll, pull, Keys.LOOK.isDown(), o.keyJump.isDown()), look = Keys.LOOK.isDown() && !stunts;
+		boolean stunts = Stunts.begin(a, player, clean, roll, pull, !alone && Keys.LOOK.isDown(), !alone && o.keyJump.isDown()), look = !alone && Keys.LOOK.isDown() && !stunts;
 		if (look) lookAround(player);
 		else if (looking && !Sight.active()) Sight.turn(player, lookYaw, lookPitch);
 		looking = look;
@@ -173,7 +178,7 @@ public final class PilotController {
 		if (ground || clear(a, f, 0)) f.tick(CONTROLS, a.terrain);
 		else waiting = true;
 		takeAlong(a, f, course, !stunts && !Sight.active());
-		boolean trigger = o.keyAttack.isDown() && a.maxRounds() > 0 && !bayOpen && !f.onGround && !a.has(B2Entity.DYING);
+		boolean trigger = !alone && o.keyAttack.isDown() && a.maxRounds() > 0 && !bayOpen && !f.onGround && !a.has(B2Entity.DYING);
 		int flags = (gearDown ? B2Entity.GEAR : 0) | (bayOpen ? B2Entity.BAY : 0) | (CONTROLS.brake ? B2Entity.BRAKE : 0) | (f.power > 0.02 || throttle > 0 ? B2Entity.ENGINES : 0) | (f.onGround ? B2Entity.GROUND : 0) | (f.stalled ? B2Entity.STALL : 0) | (stunts ? B2Entity.STUNT : 0) | (trigger && a.rounds() > 0 ? B2Entity.FIRE : 0) | (f.chute > 0 ? B2Entity.CHUTE : 0) | (Cruise.beside() ? B2Entity.BESIDE : 0);
 		a.flown(flags);
 		Stunts.follow(a, player, roll != 0 || pull);
@@ -184,12 +189,12 @@ public final class PilotController {
 		if (f.wheelImpact > 3) Effects.addShake((float) f.wheelImpact * 0.09F);
 		if (f.hullImpact > 1) Effects.addShake((float) f.hullImpact * 0.06F);
 		if (f.stalled) Effects.addShake(0.05F);
-		leaving = player.isShiftKeyDown() || o.keyShift.isDown() ? leaving + 1 : 0;
+		leaving = !alone && (player.isShiftKeyDown() || o.keyShift.isDown()) ? leaving + 1 : 0;
 
 		if (dropPause > 0) dropPause--;
 		if (rocketPause > 0) rocketPause--;
 		if (decoyPause > 0) decoyPause--;
-		if (o.keyAttack.isDown() && dropPause == 0 && (bayOpen || a.maxRounds() == 0)) drop(a, player);
+		if (!alone && o.keyAttack.isDown() && dropPause == 0 && (bayOpen || a.maxRounds() == 0)) drop(a, player);
 		Sight.tick(player, a);
 		if (ticks % 10 == 0) surveyLanding(a, f);
 		warn(a, f);
@@ -208,6 +213,22 @@ public final class PilotController {
 		a.takenAlong = along;
 		lookYaw += along;
 		if (looking) aim = aim.yRot(-along * Mth.DEG_TO_RAD);
+	}
+
+	/** While its pilot watches a scene the aircraft flies on by itself: wings level, on its course, and up when it is low. What is pressed meanwhile counts for nothing. */
+	private static void lookAfter(B2Entity a, LocalPlayer player, boolean ground) {
+		for (KeyMapping key : new KeyMapping[] {Keys.GEAR, Keys.BAY, Keys.SIGHT, Keys.ROCKET, Keys.DECOYS}) while (key.consumeClick()) { }
+		if (ground) return;
+		if (Stunts.active()) {
+			if (!Stunts.levelling()) Stunts.finish(a);
+			course = Float.NaN;
+			return;
+		}
+		if (Float.isNaN(course)) {
+			course = a.getYRot();
+			looking = false;
+		}
+		Sight.turn(player, course, height(a) < 150 ? -12 : height(a) < 220 ? -4 : 0);
 	}
 
 	/** From now on the mouse only turns the head: the aircraft remembers where it was going. */
@@ -257,8 +278,8 @@ public final class PilotController {
 	 *
 	 * @return whether the brakes are on
 	 */
-	private static boolean thrust(B2Entity a, Options o, boolean ground) {
-		boolean faster = o.keyUp.isDown(), slower = o.keyJump.isDown() || o.keyDown.isDown() && !faster;
+	private static boolean thrust(B2Entity a, Options o, boolean ground, boolean alone) {
+		boolean faster = !alone && o.keyUp.isDown(), slower = !alone && (o.keyJump.isDown() || o.keyDown.isDown() && !faster);
 		if (ground || a.has(B2Entity.DYING)) {
 			Cruise.stop();
 			throttle = Mth.approach(throttle, faster ? 1 : 0, faster ? 0.03F : 0.05F);

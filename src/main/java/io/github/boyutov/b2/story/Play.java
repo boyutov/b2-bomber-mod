@@ -32,6 +32,7 @@ import java.util.UUID;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.FloatTag;
 import net.minecraft.nbt.ListTag;
@@ -39,6 +40,7 @@ import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.network.protocol.game.ClientboundGameEventPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTimePacket;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
@@ -741,11 +743,14 @@ public abstract class Play {
 		int n = game(() -> line(key, breath));
 		Fibre me = mine();
 		// somebody who speaks for a long time is not looked at all the time
-		if (who != null && long_ > 4.4) {
-			long end = game(level::getGameTime) + Math.round(long_ * 0.56 * 20);
-			me.pause(() -> skips(me) || talk.heard(n) || level.getGameTime() >= end);
-			Cutter c = cutter;
-			if (c != null && !skips(me) && !game(() -> talk.heard(n))) film(game(() -> c.hears(who, long_ * 0.5)));
+		Cutter c = cutter;
+		for (int at = 0; who != null && c != null && !skips(me); ) {
+			int from = at, next = game(() -> c.change(line, from));
+			if (next < 0) break;
+			me.pause(() -> skips(me) || talk.heard(n) || talk.since(n) >= next);
+			if (skips(me) || game(() -> talk.heard(n))) break;
+			film(game(() -> c.goesOn(who, (line.ticks() - next) / 20.0, line.mood())));
+			at = next;
 		}
 		me.pause(() -> skips(me) || talk.heard(n));
 	}
@@ -783,9 +788,13 @@ public abstract class Play {
 	/** A laugh, a sob, a breath, beside everything else that is heard; without a recording of it there is nothing. */
 	protected final void breathe(String key) {
 		if (skips() || !Lines.known(key)) return;
-		PersonEntity who = game(() -> find(Lines.of(key).who()));
-		if (who == null || game(() -> who.carrier() != null)) sound("story." + key, 1, 1);
-		else game(() -> level.playSound(null, who.getX(), who.getEyeY(), who.getZ(), B2Registry.sound("story." + key), SoundSource.VOICE, 1, 1));
+		game(() -> {
+			PersonEntity who = shown != null && shown.who() == Lines.of(key).who() ? shown : find(Lines.of(key).who());
+			CompoundTag t = new CompoundTag();
+			t.putString("key", key);
+			if (who != null && who.carrier() == null) t.putInt("person", who.getId());
+			cue("breath", t);
+		});
 	}
 
 	/** The same, and the script goes on when it is nearly over. @param least seconds without a recording of it */
@@ -1020,6 +1029,10 @@ public abstract class Play {
 		if (skipped) light(0.6);
 	}
 
+	final boolean watching() {
+		return scene;
+	}
+
 	protected final boolean skipped() {
 		return skips();
 	}
@@ -1148,7 +1161,11 @@ public abstract class Play {
 
 	protected final void sound(String name, Vec3 at, double volume, double pitch) {
 		if (skips()) return;
-		game(() -> level.playSound(null, at.x, at.y, at.z, B2Registry.sound(name), SoundSource.NEUTRAL, (float) volume, (float) pitch));
+		// to everybody: the camera may be there while the players themselves wait far away
+		game(() -> {
+			ClientboundSoundPacket packet = new ClientboundSoundPacket(BuiltInRegistries.SOUND_EVENT.wrapAsHolder(B2Registry.sound(name)), SoundSource.NEUTRAL, at.x, at.y, at.z, (float) volume, (float) pitch, level.getRandom().nextLong());
+			for (ServerPlayer p : level.players()) p.connection.send(packet);
+		});
 	}
 
 	/** Disturbs the instruments and the radio. @param k 0 to 1 */

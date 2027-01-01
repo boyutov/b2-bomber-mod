@@ -550,7 +550,7 @@ public final class Eleven extends Air {
 		});
 		sound("ping", 1, 0.7);
 		noise(0.25);
-		double gasp = takes("fx.marek.gasp") * 0.75, all = Math.max(SECONDS, 1.4 + gasp + lasts("night.marek4", "night.vera5", "night.ida3", "night.teo3", "night.captain3", "night.vera11", "night.marek5") + 4.6);
+		double gasp = takes("fx.marek.gasp") * 0.75, all = Math.max(SECONDS, lasts("night.vera4") / 3 + gasp + lasts("night.marek4", "night.vera5", "night.ida3", "night.teo3", "night.captain3", "night.vera11", "night.marek5") + 1.5);
 		show("clock", SECONDS + "/" + String.format(java.util.Locale.ROOT, "%.1f", all));
 		long start = game(level::getGameTime);
 		beside(() -> {
@@ -646,8 +646,8 @@ public final class Eleven extends Air {
 		film(eyes(marek, friend, 3).hand(1.6));
 		jolt(0.7);
 		flash(-260, 420);
-		until(5, () -> quiet() && level.getGameTime() - start >= (all - 0.3) * 20);
-		until(4, () -> level.getGameTime() - start >= all * 20);
+		// the last second comes while he is still speaking
+		until(8, () -> level.getGameTime() - start >= all * 20);
 		hush();
 		shown(null);
 		ink();

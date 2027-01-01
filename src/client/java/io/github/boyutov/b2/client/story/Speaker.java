@@ -30,9 +30,23 @@ final class Speaker {
 		// beside somebody who speaks into a microphone he is heard himself
 		SoundEvent voice = B2Registry.sound("story." + line.key() + (mouth != null && line.radio() && line.near() ? ".near" : ""));
 		speaking = mouth == null || line.radio()
-				? new SimpleSoundInstance(voice.location(), SoundSource.VOICE, 1, 1, SoundInstance.createUnseededRandom(), false, 0, SoundInstance.Attenuation.NONE, 0, 0, 0, true)
+				? alone(voice, 1, 1)
 				: new EntityBoundSoundInstance(voice, SoundSource.VOICE, 1, 1, mouth, 0);
 		game.getSoundManager().play(speaking);
+	}
+
+	/** A laugh, a sob or a sigh. Whoever speaks meanwhile goes on. @param person whose it is, or -1 when the camera is beside him in an aircraft */
+	static void breathe(String key, int person) {
+		if (!Lines.known(key)) return;
+		Minecraft game = Minecraft.getInstance();
+		Entity mouth = game.level == null || person < 0 ? null : game.level.getEntity(person);
+		SoundEvent voice = B2Registry.sound("story." + key);
+		game.getSoundManager().play(mouth == null ? alone(voice, 1, 1) : new EntityBoundSoundInstance(voice, SoundSource.VOICE, 1, 1, mouth, 0));
+	}
+
+	/** A voice that comes from nowhere: over the radio, or out of a memory. */
+	static SoundInstance alone(SoundEvent voice, float volume, float pitch) {
+		return new SimpleSoundInstance(voice.location(), SoundSource.VOICE, volume, pitch, SoundInstance.createUnseededRandom(), false, 0, SoundInstance.Attenuation.NONE, 0, 0, 0, true);
 	}
 
 	/** Everything else steps back while somebody speaks, and returns softly. */

@@ -1,6 +1,7 @@
 package io.github.boyutov.b2.client.audio;
 
 import io.github.boyutov.b2.B2Registry;
+import io.github.boyutov.b2.client.story.Stage;
 import java.util.ArrayDeque;
 import java.util.HashMap;
 import java.util.Map;
@@ -51,7 +52,7 @@ public final class Voice {
 
 	/** @param pause ticks before the same line may be spoken again */
 	public static void say(String id, int pause, Integer count) {
-		if (!LINES.containsKey(id)) return;
+		if (!LINES.containsKey(id) || Stage.scene()) return;
 		Long last = SAID.get(id);
 		if (last != null && now - last < pause) return;
 		SAID.put(id, now);
@@ -73,6 +74,14 @@ public final class Voice {
 
 	public static void tick() {
 		now++;
+		if (Stage.scene()) {
+			// the camera is somewhere else, and others are speaking
+			if (speaking != null) Minecraft.getInstance().getSoundManager().stop(speaking);
+			speaking = null;
+			shown = null;
+			QUEUE.clear();
+			return;
+		}
 		if (now < busyUntil || QUEUE.isEmpty()) return;
 		Line line = QUEUE.pollFirst();
 		// old news is not worth telling

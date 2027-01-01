@@ -96,6 +96,11 @@ public final class Story {
 		return now != null && now.level == level && now.play != null && now.play.held();
 	}
 
+	/** Everybody watches a scene and has no hand on the stick: nothing may happen to his aircraft meanwhile. */
+	public static boolean watching(Level level) {
+		return now != null && now.level == level && now.play != null && now.play.watching();
+	}
+
 	/** A player has done something that a script may be waiting for. */
 	public static void deed(ServerPlayer player, String what) {
 		if (now != null && now.play != null && player.level() == now.level) now.play.did(player, what);

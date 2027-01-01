@@ -4,6 +4,7 @@ import io.github.boyutov.b2.flight.Aerobatics;
 import io.github.boyutov.b2.flight.Aerobatics.Figure;
 import io.github.boyutov.b2.flight.FlightModel;
 import io.github.boyutov.b2.flight.LevelTerrain;
+import io.github.boyutov.b2.story.Story;
 import io.github.boyutov.b2.world.Land;
 import io.github.boyutov.b2.world.Watch;
 import net.minecraft.server.level.ServerLevel;
@@ -342,6 +343,12 @@ final class FighterPilot {
 			return;
 		}
 		lonely = 0;
+		if (Story.watching(level)) {
+			// nobody shoots at somebody who watches a scene, nor in the moment in which he takes the stick again
+			reload = Math.max(reload, 50);
+			rested = Math.max(rested, level.getGameTime() + 50);
+			burst = 0;
+		}
 		if (me.rockets() == 0 && reload == 0) {
 			spent = true;
 			goBack();

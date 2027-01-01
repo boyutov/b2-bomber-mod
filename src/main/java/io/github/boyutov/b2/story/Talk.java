@@ -33,6 +33,11 @@ final class Talk {
 		return over >= number;
 	}
 
+	/** For how many ticks a line has been spoken, or -1 while somebody else speaks before it. */
+	int since(int number) {
+		return now == null || now.number < number ? -1 : now.number > number ? Integer.MAX_VALUE : now.line.ticks() + now.breath - left;
+	}
+
 	boolean silent() {
 		return over >= count;
 	}

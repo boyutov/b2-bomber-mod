@@ -373,6 +373,7 @@ public final class Stage {
 				speech = new Speech(line, t.getIntOr("person", -1), now);
 				Speaker.say(line, speech.person);
 			}
+			case "breath" -> Speaker.breathe(t.getStringOr("key", ""), t.getIntOr("person", -1));
 			case "hush" -> {
 				speech = null;
 				Speaker.hush();
