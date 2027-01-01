@@ -3,6 +3,8 @@ package io.github.boyutov.b2;
 import io.github.boyutov.b2.entity.B2Entity;
 import io.github.boyutov.b2.entity.Cannon;
 import io.github.boyutov.b2.net.Net;
+import io.github.boyutov.b2.story.Story;
+import io.github.boyutov.b2.story.land.StraitGenerator;
 import io.github.boyutov.b2.world.Blasts;
 import io.github.boyutov.b2.world.Course;
 import io.github.boyutov.b2.world.Grace;
@@ -32,6 +34,8 @@ public final class B2Mod implements ModInitializer {
 	public void onInitialize() {
 		B2Registry.init();
 		Net.init();
+		StraitGenerator.init();
+		Story.init();
 		Course.init();
 		Land.init();
 		Watch.init();

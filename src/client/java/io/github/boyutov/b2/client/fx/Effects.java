@@ -6,6 +6,7 @@ import io.github.boyutov.b2.entity.B2Entity;
 import io.github.boyutov.b2.entity.DebrisEntity;
 import io.github.boyutov.b2.entity.DecoyEntity;
 import io.github.boyutov.b2.entity.FighterEntity;
+import io.github.boyutov.b2.entity.HeavyEntity;
 import io.github.boyutov.b2.entity.JetEntity;
 import io.github.boyutov.b2.entity.ParachuteEntity;
 import io.github.boyutov.b2.entity.RocketEntity;
@@ -148,6 +149,12 @@ public final class Effects {
 	// ---- the aircraft -------------------------------------------------------------------------------------------------------
 
 	private static void aircraft(ClientLevel level, B2Entity a) {
+		HeavyEntity.Kind heavy = a instanceof HeavyEntity h ? h.kind() : null;
+		// that one leaves no trace
+		if (heavy == HeavyEntity.Kind.NEMO && !a.has(B2Entity.DYING)) return;
+		boolean liner = heavy == HeavyEntity.Kind.LINER;
+		// the end of the right engine and the tip of the right wing
+		double ex = heavy == null ? 4.04 : liner ? 5.5 : 1.86, ey = heavy == null ? 3.35 : liner ? 1.65 : 3, ez = heavy == null ? 8.4 : liner ? 0.6 : 6.2, tx = heavy == null ? 26 : liner ? 16.6 : 14, ty = heavy == null ? 3.2 : liner ? 5.3 : 2.75, tz = heavy == null ? 8.5 : liner ? 6.4 : 7.6;
 		RandomSource r = level.random;
 		Wake w = WAKES.computeIfAbsent(a.getId(), id -> new Wake());
 		w.seen = time;
@@ -164,8 +171,8 @@ public final class Effects {
 				w.left = new Trails.Ribbon(460, 0.45F, 0.011F, 0.72F);
 				w.right = new Trails.Ribbon(460, 0.45F, 0.011F, 0.72F);
 			}
-			if (a.engine(true) > 0.62F && !dying) w.left.add(a.toWorld(-4.04, 3.3, 10), cold);
-			if (a.engine(false) > 0.62F && !dying) w.right.add(a.toWorld(4.04, 3.3, 10), cold);
+			if (a.engine(true) > 0.62F && !dying) w.left.add(a.toWorld(-ex, ey, ez + 1.6), cold);
+			if (a.engine(false) > 0.62F && !dying) w.right.add(a.toWorld(ex, ey, ez + 1.6), cold);
 		}
 		// a white line from each wing tip draws the figure into the sky; a moment without it does not tear the line
 		if (a.has(B2Entity.STUNT) && !ground && !dying) {
@@ -186,9 +193,9 @@ public final class Effects {
 				w.tipLeft = new Trails.Ribbon(34, 0.10F, 0.006F, 0.65F);
 				w.tipRight = new Trails.Ribbon(34, 0.10F, 0.006F, 0.65F);
 			}
-			w.tipLeft.add(a.toWorld(-26.1, 3.2, 8.4), pull);
-			w.tipRight.add(a.toWorld(26.1, 3.2, 8.4), pull);
-			if (a.load() > 1.75F) {
+			w.tipLeft.add(a.toWorld(-tx, ty, tz), pull);
+			w.tipRight.add(a.toWorld(tx, ty, tz), pull);
+			if (a.load() > 1.75F && heavy == null) {
 				// the harder the pull, the more of the wing disappears in a cloud
 				float hard = Mth.clamp((a.load() - 1.75F) / 2.5F, 0, 1);
 				for (int i = 0; i < 4 + 10 * hard; i++) {
@@ -201,9 +208,9 @@ public final class Effects {
 		// smoke and fire of damaged engines; healthy ones leave nothing but the glow in the nozzles
 		for (int side = -1; side <= 1; side += 2) {
 			float health = a.engine(side < 0);
-			Vec3 nozzle = a.toWorld(side * 4.04, 3.35, 8.4), back = nozzle.subtract(a.toWorld(side * 4.04, 3.35, 4.4)).normalize();
+			Vec3 nozzle = a.toWorld(side * ex, ey, ez), back = nozzle.subtract(a.toWorld(side * ex, ey, ez - 4)).normalize();
 			boolean fire = a.has(side < 0 ? B2Entity.FIRE_LEFT : B2Entity.FIRE_RIGHT) || dying;
-			Vec3 intake = a.toWorld(side * 4.04, 4.3, 1.5);
+			Vec3 intake = a.toWorld(side * ex, ey + 0.9, heavy == null ? 1.5 : ez - 5);
 			if (fire) {
 				for (int i = 0; i < 3; i++) add(level, new Puff.Builder(fireball).flipbook().glow().size(0.9, 1.7).life(12).velocity(v.scale(0.72).add(scatter(r, 2)).add(0, 1.5, 0)), intake.add(scatter(r, 0.7)));
 				for (int i = 0; i < 2; i++) add(level, new Puff.Builder(smoke).size(1.0, dying ? 6.5 : 4.5).life(dying ? 130 : 75).delay(i).alpha(0.85).colour(0x1C1A19).rise(2.2).velocity(v.scale(0.3).add(scatter(r, 1.4))), nozzle.add(scatter(r, 0.6)));

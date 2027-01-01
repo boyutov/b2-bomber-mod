@@ -49,6 +49,8 @@ final class Draw {
 	private static int quads = 512;
 	/** Everything is turned around this point by an angle of which the sine and the cosine are known. */
 	private static float aroundX, aroundY, turnSin, turnCos = 1;
+	/** How bright everything is that follows, 0 to 1, and how far it has slipped to the side: instruments that are disturbed. */
+	private static float bright = 1, slipX, slipY;
 
 	/** Something painted, and its shadow. */
 	private record Stamp(Sheet.Spot ink, Sheet.Spot shade) {
@@ -86,6 +88,12 @@ final class Draw {
 		flush();
 		batch = null;
 		turn(0, 0, 0);
+		disturb(1, 0, 0);
+	}
+
+	/** Pixels for one unit of a window with 1080 lines. */
+	static float scale() {
+		return s;
 	}
 
 	/** Turns all that follows around a point, until it is called again. */
@@ -94,6 +102,13 @@ final class Draw {
 		aroundY = y;
 		turnSin = Mth.sin(degrees * Mth.DEG_TO_RAD);
 		turnCos = degrees == 0 ? 1 : Mth.cos(degrees * Mth.DEG_TO_RAD);
+	}
+
+	/** Everything that follows is less bright and out of its place, until this is called again. */
+	static void disturb(float light, float x, float y) {
+		bright = light;
+		slipX = x;
+		slipY = y;
 	}
 
 	/** Hands over what has been drawn so far, so that something else can come on top of it. */
@@ -134,6 +149,11 @@ final class Draw {
 				float a = x - aroundX, b = y - aroundY;
 				x = aroundX + a * turnCos - b * turnSin;
 				y = aroundY + a * turnSin + b * turnCos;
+			}
+			if (bright < 1) {
+				colour = alpha(colour, bright);
+				x += slipX;
+				y += slipY;
 			}
 			at[n * 4] = x;
 			at[n * 4 + 1] = y;

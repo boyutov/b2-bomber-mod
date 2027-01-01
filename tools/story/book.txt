@@ -1,0 +1,312 @@
+# Everything that is said in the story. key | who | how | Russian | English | how it is pronounced, when that differs from the text
+# how: live = beside the player, radio, tv = out of a loudspeaker, hall = loudspeakers of the base, breath = a sound without words and without a subtitle
+
+# ---- the morning of the last peaceful day -------------------------------------------------------------------------------------
+dawn.1 | news | tv | Доброе утро, Норвель. Сегодня двенадцатое октября. | Good morning, Norvel. Today is the twelfth of October. | Доброе утро, Норве́ль. Сегодня двенадцатое октября.
+dawn.2 | news | tv | Завтра ночью делегации двух стран полетят подписывать договор «Тихое небо». | Tomorrow night the delegations of both countries will fly out to sign the Quiet Sky treaty.
+dawn.3 | news | tv | Восемь лет спора о газе на дне Серого пролива закончатся одной подписью. | Eight years of quarrel over the gas beneath the Grey Strait will end with one signature.
+dawn.4 | south_news | tv | Газ поделят поровну. Порты откроют. Меридан ждёт этого дня не меньше, чем север. | The gas will be shared equally. The ports will open. Meridan has waited for this day as long as the north has.
+dawn.5 | south_news | tv | И по девятой статье в небе пролива больше не будет боевых машин без человека за управлением. | And under article nine, no combat machine will fly over the strait without a human at the controls.
+dawn.6 | news | tv | А теперь о погоде. Ясно, ветер слабый. Хороший день, чтобы летать. | And now the weather. Clear, light wind. A good day for flying.
+dawn.guard1 | guard | live | Тихий! Мне отпуск подписали! В субботу женюсь! | Quiet! They've signed my leave! I'm getting married on Saturday!
+
+# ---- in the hangar ---------------------------------------------------------------------------------------------------------------
+hangar.yuna1 | yuna | live | О, проснулся! Тихий, твоя машина готова. Почти. Ладно, совсем готова, просто я каждый раз волнуюсь. | Oh, you're up! Quiet, your bird is ready. Almost. Okay, completely ready, I just get nervous every time.
+hangar.yuna2 | yuna | live | Левый двигатель вчера свистел. Я с ним поговорила, больше не свистит. | The left engine was whistling yesterday. I had a talk with it. No more whistling.
+hangar.yuna3 | yuna | live | Обещай одно: вернёшь её целой. Царапины я ещё прощу. | Promise me one thing: bring her back in one piece. Scratches I can forgive.
+hangar.yuna4a | yuna | live | Записала. Дату и время тоже. | Written down. Date and time as well.
+hangar.yuna4b | yuna | live | Не шути так! Войны нет. Завтра вообще мир подпишут. | Don't joke like that! There's no war. They're signing the peace tomorrow.
+hangar.yuna4c | yuna | live | Вот за это тебе и дали позывной. Ни слова, а всё понятно. | That's how you got your call sign. Not a word, and yet it's all clear.
+hangar.marek1 | marek | live | Юна, он тебя опять заболтал? Шучу. Он же два слова в неделю говорит. | Yuna, has he been talking your ear off again? Kidding. He says two words a week.
+hangar.marek2 | marek | live | Командир велел проверить тебя после отпуска. Две недели без неба, пальцы всё забыли. | The colonel wants you checked out after your leave. Two weeks without the sky, your fingers have forgotten everything.
+hangar.marek3 | marek | live | Ну что, вся программа? Или только главное, чтобы поставить галочку? | So, the full programme? Or just the essentials, to tick the box?
+hangar.marek4a | marek | live | Вот это разговор! Взлёт, фигуры, стрельба, посадка. К обеду будешь как новый. | That's what I like to hear! Take-off, figures, shooting, landing. By lunch you'll be good as new.
+hangar.marek4b | marek | live | Самоуверенный. Уважаю. Но стрельбу и посадку проверю, Холт с меня спросит. | Cocky. I respect that. But shooting and landing I'm checking, or Holt will have my head.
+hangar.marek5 | marek | live | Я пошёл к своей. Кто последний на полосе, тот моет обе машины! | I'm off to mine. Last one to the runway washes both jets!
+hangar.yuna5 | yuna | live | Фонарь открыт. Садись, пока он не взлетел без тебя. | Canopy's open. Get in before he takes off without you.
+hangar.yuna6 | yuna | live | Это не та машина. Твоя вот, с открытым фонарём. | Wrong jet. Yours is this one, with the canopy open.
+
+# ---- on the runway -----------------------------------------------------------------------------------------------------------------
+start.vera1 | vera | radio | Тихий, здесь Маяк. С возвращением. Как слышно? | Quiet, this is Lighthouse. Welcome back. How do you read?
+start.vera2 | vera | radio | Два щелчка. Значит, на связи. Полоса один восемь свободна, ветер слабый, с моря. | Two clicks. So you're there. Runway one eight is clear, light wind from the sea.
+start.marek1 | marek | radio | Газ до упора и держи прямо. Нос поднимешь, когда скажу. Смотри, как это делают мастера. | Full throttle and keep her straight. Nose up when I say so. Watch how the masters do it.
+start.marek2 | marek | radio | Теперь ты. Давай, полоса твоя! | Now you. Go on, the runway is yours!
+start.marek3 | marek | radio | Пора! Поднимай нос, плавно. | Now! Raise the nose, gently.
+start.marek4 | marek | radio | Оторвался! Теперь убери шасси, а то машина злится. | You're off! Now get the gear up, she hates it hanging out.
+start.marek5 | marek | radio | Красиво. Будто и не уходил в отпуск. | Lovely. As if you'd never left.
+start.vera3 | vera | radio | Тихий, Рыжий, вижу обоих. Набирайте четыреста метров и идите к архипелагу. | Quiet, Ginger, I see you both. Climb to four hundred metres and head for the archipelago.
+start.marek6 | marek | radio | Тихий, газ. Самолёт сам не взлетит, я проверял. | Quiet, throttle. She won't take off by herself, I've checked.
+
+# ---- how to steer --------------------------------------------------------------------------------------------------------------------
+steer.marek1 | marek | radio | Самолёт летит туда, куда ты смотришь. Веди взглядом, он сам накренится. | She flies where you look. Lead with your eyes, she'll bank by herself.
+steer.marek2 | marek | radio | Видишь кольца? Маяк развесила их специально для тебя. Пройди все. | See the rings? Lighthouse hung them up just for you. Fly through all of them.
+steer.marek3 | marek | radio | Не дёргай. Нос пусть плывёт. | Don't jerk. Let the nose float.
+steer.marek4 | marek | radio | Чисто! Даже завидно. | Clean! I'm almost jealous.
+steer.marek5 | marek | radio | Мимо, но красиво. Заходи ещё раз, они никуда не денутся. | Missed, but in style. Come round again, they're not going anywhere.
+steer.marek6 | marek | radio | Эй, ты куда? Полигон в другой стороне! | Hey, where are you going? The range is the other way!
+
+# ---- figures ---------------------------------------------------------------------------------------------------------------------------
+tricks.marek1 | marek | radio | Теперь разомнёмся. Сначала бочка. Смотри на меня. | Now let's warm up. First a barrel roll. Watch me.
+tricks.marek2 | marek | radio | Теперь ты. Повтори! | Now you. Your turn!
+tricks.marek3 | marek | radio | Есть! Желудок на месте? | Got it! Is your stomach still there?
+tricks.marek4 | marek | radio | Теперь петля. Набери скорость, тяни и не бойся неба под ногами. | Now a loop. Pick up speed, pull, and don't be afraid of the sky under your feet.
+tricks.marek5 | marek | radio | Вот это петля! Холт сейчас делает вид, что ничего не видел. | Now that's a loop! Holt is pretending he saw nothing.
+tricks.holt1 | holt | radio | Холт всё видел. Продолжайте. | Holt saw everything. Carry on.
+tricks.marek6 | marek | radio | Вот так всегда. | Every single time.
+tricks.marek7 | marek | radio | Высоты маловато. Поднимись повыше, пролив твёрдый. | You're too low. Get higher, the strait is hard.
+
+# ---- signs of the wings -------------------------------------------------------------------------------------------------------------------
+signs.marek1 | marek | radio | Есть язык, который не глушат никакие помехи. Крылья. Качни ими, и любой поймёт: вижу тебя, иду с тобой. | There's a language no jammer can silence. Wings. Rock them and anyone will understand: I see you, I'm with you.
+signs.marek2 | marek | radio | Принято. Запомни: если меня не слышно, смотри на крылья. | Copy. Remember this: if you can't hear me, look at my wings.
+signs.marek3 | marek | radio | А теперь встань рядом. Ближе. Ещё ближе. Я не кусаюсь. | And now come alongside. Closer. Closer still. I don't bite.
+signs.marek4 | marek | radio | Держись так. Знаешь, что я сделаю послезавтра? Уйду в отпуск. На море. На тёплое, а не на это, серое. | Stay like that. You know what I'll do the day after tomorrow? Take leave. At the sea. A warm one, not this grey thing.
+signs.marek5 | marek | radio | И вас всех позову. Даже Холта. Представь: Холт в плавках. | And I'll bring you all along. Even Holt. Picture it: Holt in swimming trunks.
+signs.holt1 | holt | radio | Рыжий. Это общая частота. | Ginger. This is an open channel.
+signs.marek6 | marek | radio | Виноват. Прекрасные плавки, командир. | Sorry. Splendid trunks, sir.
+
+# ---- the radar -------------------------------------------------------------------------------------------------------------------------------
+radar.vera1 | vera | radio | Тихий, проверим приборы. Сколько отметок у тебя на радаре? | Quiet, instrument check. How many marks on your radar?
+radar.vera2 | vera | radio | Верно, две. Рыжий и Спица. Запомни, как выглядит чистое небо. | Correct, two. Ginger and Spoke. Remember what a clean sky looks like.
+radar.vera3 | vera | radio | Посмотри ещё раз. Круг слева внизу. Каждая светлая точка это самолёт. | Look again. The circle at the lower left. Every bright dot is an aircraft.
+radar.nora1 | nora | radio | Спица на связи. С возвращением, Тихий. Не сломай Рыжего, он у нас один. | Spoke here. Welcome back, Quiet. Don't break Ginger, we've only got one.
+radar.marek1 | marek | radio | И слава богу, скажи! | And thank God for that, right?
+
+# ---- the range ---------------------------------------------------------------------------------------------------------------------------------
+range.marek1 | marek | radio | Теперь то, за что нам платят. Впереди мишень. Старый истребитель, внутри никого, только радио. | Now for what they pay us for. Target ahead. An old fighter, nobody inside, only a radio.
+range.marek2 | marek | radio | Догони его и бей из пушки. Целься туда, где он будет, а не туда, где он есть. | Catch it and use the cannon. Aim where it will be, not where it is.
+range.marek3 | marek | radio | Попал! Он, конечно, не отвечал, но всё равно приятно. | You hit it! It wasn't shooting back, of course, but still.
+range.marek4 | marek | radio | Второй дальше, пушкой не достать. Захвати его и пускай ракету. | The second one is farther, out of gun range. Lock it and fire a missile.
+range.marek5 | marek | radio | Прямо в сопло! Юна скажет, что это она настроила. | Right up the pipe! Yuna will say she tuned it.
+range.yuna1 | yuna | radio | Это я настроила! | I tuned it!
+range.marek6 | marek | radio | Осталась баржа на отмели. Её надо сверху. Переключись на бомбы. | That leaves the barge on the sandbank. That one's from above. Switch to bombs.
+range.marek7 | marek | radio | Баржа больше никому не мешает. | The barge won't be bothering anyone again.
+range.marek8 | marek | radio | Мимо. Рыба передаёт привет. Ещё раз, у тебя есть запас. | Missed. The fish say hello. Try again, you've got spares.
+range.vera1 | vera | radio | Тихий, внимание. По тебе пойдёт учебная ракета. Без заряда, но обидно. | Quiet, attention. A training missile is coming your way. No warhead, but it stings.
+range.vera2 | vera | radio | Внимание, пуск! | Attention, launch!
+range.marek9 | marek | radio | Ушёл! Вот так и в настоящем бою: ловушки и сразу в сторону. | You shook it off! Same in a real fight: decoys, then break away.
+range.marek10 | marek | radio | В настоящем бою ты бы уже купался. Давай ещё раз. | In a real fight you'd be swimming by now. One more time.
+range.friend1 | marek | radio | Эй! Это я! Смотри, куда целишься! | Hey! It's me! Watch where you're aiming!
+range.friend2 | marek | radio | Тихий, я запишу это в твой отпуск. | Quiet, that's coming out of your leave.
+range.marek11 | marek | radio | Кончились? Не жадничай. Юна подвесила ещё. | All out? Don't be shy. Yuna has hung you some more.
+
+# ---- the landing ----------------------------------------------------------------------------------------------------------------------------------
+land.vera1 | vera | radio | Хватит шуметь, рыбаки жалуются. Возвращайтесь. Полоса три шесть, заход с моря. | Enough noise, the fishermen are complaining. Come home. Runway three six, approach from the sea.
+land.marek1 | marek | radio | Сбрось скорость и выпусти шасси. Полоса никуда не денется. | Slow down and lower the gear. The runway isn't going anywhere.
+land.marek2 | marek | radio | Держи нос на начало полосы. Кольца покажут глиссаду. | Keep the nose on the threshold. The rings show the glide path. | Держи нос на начало полосы́. Кольца покажут глиссаду.
+land.marek3 | marek | radio | Над полосой убери газ и чуть подними нос. Она сядет сама. | Over the runway cut the throttle and lift the nose a little. She'll land herself.
+land.marek4 | marek | radio | Слишком быстро! Тормози! | Too fast! Slow down!
+land.marek5 | marek | radio | Шасси! Шасси, Тихий! | Gear! Gear, Quiet!
+land.vera2 | vera | radio | Касание. Хорошая посадка, Тихий. | Touchdown. Good landing, Quiet.
+land.yuna1 | yuna | radio | Я услышала этот удар в ангаре! В ангаре, Тихий! | I heard that bump in the hangar! In the hangar, Quiet!
+land.vera3 | vera | radio | Уходи на второй круг. Ничего, у нас весь день впереди. | Go around. It's all right, we've got all day.
+land.marek6 | marek | radio | Сел! Он сел! Юна, ни одной царапины! | He's down! He's down! Yuna, not a scratch!
+
+# ---- the evening in the canteen -----------------------------------------------------------------------------------------------------------------------
+canteen.news1 | news | tv | Самолёт делегации уже в Порт-Лейне. Завтра ночью на борт поднимутся двадцать два человека. | The delegation's aircraft is already in Port-Lane. Tomorrow night twenty-two people will board it.
+canteen.news2 | news | tv | Жители обеих столиц зажгут огни в окнах. Чтобы, как они говорят, самолёт не заблудился. | People in both capitals will light their windows. So that, as they say, the plane doesn't lose its way.
+canteen.cook1 | cook | live | Тихий, садись есть. Худой, как антенна. | Quiet, sit down and eat. You're thin as an antenna.
+canteen.guard1 | guard | live | Тихий, посмотри. Кольцо. Как думаешь, ей понравится? | Quiet, look. The ring. Do you think she'll like it?
+canteen.cook2 | cook | live | Он его сегодня всем показал. Даже чайнику. | He's shown it to everybody today. Even to the kettle.
+canteen.guard2a | guard | live | Вот и Марта говорит. Приходи в субботу! Торт будет вот такой! | That's what Marta says. Come on Saturday! There'll be a cake this big!
+canteen.guard2b | guard | live | Спасибо. Ты один не смеёшься. Приходи в субботу, ладно? | Thanks. You're the only one who doesn't laugh. Come on Saturday, all right?
+canteen.cook3 | cook | live | Торт испеку, если доживу. А это тебе, с яблоком. Только никому ни слова. Хотя кому я говорю. | I'll bake the cake if I live that long. And this is for you, with apple. Not a word to anyone. Though look who I'm telling.
+canteen.marek1 | marek | live | Сел как пёрышко. Ну, как большое пёрышко. С мотором. | You landed like a feather. Well, a big feather. With an engine.
+canteen.marek2 | marek | live | Я серьёзно. Лучше тебя со мной рядом никто не летал. Только никому не говори. А, точно. | I mean it. Nobody has ever flown beside me better than you. Just don't tell anyone. Oh, right.
+canteen.vera1 | vera | live | Приятно увидеть того, кого обычно только слышишь. То есть не слышишь. | Nice to see someone you usually only hear. Or don't hear.
+canteen.vera2 | vera | live | Завтра ночью веду вас я. Будет гроза, но окно для вас найдём. | Tomorrow night I'll be guiding you. There'll be a storm, but we'll find you a gap.
+canteen.vera3 | vera | live | И всё запишу. Каждую ночь пишу, на старый магнитофон. | And I'll record it all. I do it every night, on an old tape recorder.
+canteen.vera4a | vera | live | Цифру стирают одной кнопкой. А плёнку надо ещё найти. | Digital is wiped with one button. A tape you'd have to find first.
+canteen.vera4b | vera | live | Вот поэтому с тобой легко. | That's why it's easy with you.
+canteen.oskar1 | oskar | live | Садись, Тихий. Только с ней не играй, она жульничает. | Sit down, Quiet. Just don't play with her, she cheats.
+canteen.yuna1 | yuna | live | Я считаю карты. Это называется математика. | I count cards. It's called mathematics.
+canteen.oskar2 | oskar | live | Завтра подпишут, и нас спишут. Буду рыбу ловить. | They'll sign tomorrow and we'll be scrapped. I'll go fishing.
+canteen.yuna2 | yuna | live | А я открою мастерскую. Буду чинить пылесосы. Обычные, мирные, которые никуда не улетают. | And I'll open a workshop. I'll fix vacuum cleaners. Ordinary, peaceful ones that never fly off anywhere.
+canteen.holt1 | holt | live | Завтра в двадцать два ноль ноль. Сопровождение. Ты слева от борта, Рыжий справа. | Tomorrow at twenty-two hundred. Escort. You on the left of the aircraft, Ginger on the right.
+canteen.holt2 | holt | live | На борту двадцать два человека. Довези всех. Остальное бумага. | Twenty-two people on board. Bring them all through. The rest is paper.
+canteen.holt3 | holt | live | Летал сегодня хорошо. Отдыхай. | You flew well today. Get some rest.
+toast.holt1 | holt | live | Минуту внимания. Речей я не умею. | A minute of your time. I'm no good at speeches.
+toast.marek1 | marek | live | Подтверждаю! | Confirmed!
+toast.holt2 | holt | live | Восемь лет мы смотрели на тот берег через прицел. С завтрашнего дня не будем. | For eight years we have looked at that shore through a gunsight. From tomorrow on we won't.
+toast.holt3 | holt | live | За тихое небо. | To a quiet sky.
+toast.all | all | live | За тихое небо! | To a quiet sky!
+toast.yuna1 | yuna | live | Стойте, стойте! Общее фото! Я поставлю таймер. Десять секунд! | Wait, wait! A photo of all of us! I'll set the timer. Ten seconds!
+toast.nora1 | nora | live | Ближе. Ещё ближе. Оскар, борода не влезает. | Closer. Closer still. Oskar, your beard doesn't fit in.
+toast.oskar1 | oskar | live | Без бороды это буду не я. | Without the beard it won't be me.
+toast.yuna2 | yuna | live | Пять секунд! Ой! Подвиньтесь! | Five seconds! Oops! Make room!
+toast.marek2 | marek | live | Тихий, улыбнись. Хотя бы внутри. | Quiet, smile. At least on the inside.
+
+# ---- Ida ----------------------------------------------------------------------------------------------------------------------------------------------------
+ida.1 | ida | live | Здесь кормят только лётчиков или переводчиков тоже? | Do they feed only pilots here, or interpreters too?
+ida.2 | marek | live | Ида! Тихий, прячь тарелку, твоя сестра всё съест! | Ida! Quiet, hide your plate, your sister will eat everything! | И́да! Тихий, прячь тарелку, твоя сестра всё съест!
+ida.3 | ida | live | Я на минуту, внизу ждёт машина. Выйдем? | Just for a minute, there's a car waiting. Come outside?
+ida.4 | ida | live | Похудел. И опять сутулишься. | You've lost weight. And you're slouching again.
+ida.5 | ida | live | Знаешь, сколько слов в этом договоре? Одиннадцать тысяч четыреста. Я перевела каждое. Дважды. | Do you know how many words are in this treaty? Eleven thousand four hundred. I translated every one of them. Twice.
+ida.6 | ida | live | А самое трудное было «тихое». В Меридане это же слово значит ещё и «живое». | And the hardest one was "quiet". In Meridan the same word also means "alive".
+ida.7a | ida | live | Когда ты рядом? Нет. Ну, немного. Там будет темно и очень важно. | With you beside me? No. Well, a little. It'll be dark, and very important.
+ida.7b | ida | live | Очень. Только маме не говори, она заплачет. Она от всего плачет. | Very. Just don't tell Mum, she'll cry. She cries at everything.
+ida.7c | ida | live | Ой. Ну всё, всё. Раздавишь дипломатию. | Oh. All right, all right. You'll crush the diplomacy.
+ida.8 | ida | live | Держи. Это черновик, девятая страница. Её переписывали сорок раз. | Here. It's a draft, page nine. They rewrote it forty times.
+ida.9 | ida | live | Помнишь, ты запускал такие с крыши, а я бегала собирать? | Remember how you used to launch these from the roof, and I'd run and collect them?
+ida.10 | ida | live | Завтра махни мне крылом. Я буду сидеть у окна. | Tomorrow, wave a wing to me. I'll be sitting at the window.
+ida.11 | ida | live | И не сутулься! | And don't slouch!
+
+# ---- the night flight ------------------------------------------------------------------------------------------------------------------------------------------
+brief.holt1 | holt | live | Борт один взлетел из Порт-Лейна. Через десять минут он пройдёт над «Скалой» и повернёт на юг. | Flight One has taken off from Port-Lane. In ten minutes it passes over the Rock and turns south.
+brief.holt2 | holt | live | Тихий слева, Рыжий справа. На том берегу вас сменят мериданцы. | Quiet on the left, Ginger on the right. On the far shore the Meridans take over from you.
+brief.holt3 | holt | live | Сегодня никто ни в кого не стреляет. Вопросы? | Tonight nobody shoots at anybody. Questions?
+brief.marek1 | marek | live | Один. Чай на борту дают? | One. Do they serve tea on board?
+brief.holt4 | holt | live | По самолётам. | To your aircraft.
+rain.yuna1 | yuna | live | Молнии не бойся. Я заземлила всё, что заземляется. И тебя бы заземлила, будь моя воля. | Don't mind the lightning. I've grounded everything that can be grounded. I'd ground you too if it were up to me.
+rain.yuna2 | yuna | live | Самолётик? Поставь на приборы. На счастье. | A paper plane? Put it on the panel. For luck.
+night.captain1 | captain | radio | Сопровождение, вижу ваши огни. Спасибо, ребята. С вами спокойнее. | Escort, I see your lights. Thanks, lads. It feels safer with you.
+night.teo1 | teo | live | Вы весь вечер смотрите в окно. Там кто-то знакомый? | You've been looking out of the window all evening. Somebody you know?
+night.ida1 | ida | live | Вон тот, слева. Мой брат. Он сутулится даже в самолёте. | That one, on the left. My brother. He slouches even in an aircraft.
+night.teo2 | teo | live | Сорок лет пишу договоры. За этот мне впервые не стыдно. | Forty years I've been writing treaties. This is the first one I'm not ashamed of.
+night.vera1 | vera | radio | Борт один, вы над проливом. До смены сопровождения двенадцать минут. | Flight One, you're over the strait. Twelve minutes until the escort changes.
+night.marek1 | marek | radio | Тихий, ты там не уснул? Качни крыльями, а то я сам с собой разговариваю. | Quiet, you asleep over there? Rock your wings, I'm talking to myself here.
+night.marek2 | marek | radio | Живой. Маяк, у нас всё тихо. И один из нас особенно. | He's alive. Lighthouse, all quiet up here. And one of us especially.
+night.vera2 | vera | radio | Принято. Делегации подают чай. Завидуйте. | Copy. They're serving the delegation tea. Envy them.
+night.captain2 | captain | radio | Сопровождение, одна пассажирка просит передать левому: «Не сутулься». | Escort, a passenger asks me to tell the one on the left: "Don't slouch".
+night.marek3 | marek | radio | Это твоя сестра, что ли? Всё, теперь я знаю, как тебя доводить. | Is that your sister? That's it, now I know how to get to you.
+night.ida2 | ida | live | Видели? Это он мне! | Did you see? That was for me!
+night.ida3 | ida | live | Что со светом? | What's wrong with the lights?
+night.vera11 | vera | live | Откуда ты взялся? Откуда ты взялся? | Where did you come from? Where did you come from?
+night.captain3 | captain | radio | Маяк, у нас отказали приборы. Маяк, вы меня слышите? | Lighthouse, our instruments are dead. Lighthouse, do you hear me?
+night.teo3 | teo | live | Ида. Там, внизу. Что это? | Ida. Down there. What is that?
+night.vera3 | vera | radio | Тихий, подтверди. Сколько у тебя отметок? | Quiet, confirm. How many marks do you have?
+night.vera4 | vera | radio | У меня две. Подожди. Теперь три. Кто это? | I've got two. Wait. Now three. Who is that?
+night.marek4 | marek | radio | Вижу его. Глазами вижу, он подо мной. Маяк, у него нет кабины. | I see him. With my own eyes, he's below me. Lighthouse, he has no cockpit.
+night.vera5 | vera | radio | Повтори. | Say again.
+night.marek5 | marek | radio | Там никого нет! Он летит сам! Он | There's nobody in there! It's flying by itself! It
+night.vera6 | vera | radio | Рыжий, ответь. Борт один, ответьте. | Ginger, answer. Flight One, answer.
+night.vera7 | vera | radio | Тихий. У меня на экране только ты. | Quiet. You're the only one on my screen.
+night.staff1 | staff | radio | Тихий, немедленно возвращайтесь на базу. Это приказ. | Quiet, return to base immediately. That is an order.
+night.vera8 | vera | radio | Держи курс на северо-запад. Я тебя вижу. Только тебя. | Steer north-west. I see you. Only you.
+night.vera9 | vera | radio | Тихий, скажи что-нибудь. Пожалуйста. | Quiet, say something. Please.
+night.vera10 | vera | radio | Щелчки. Хорошо. Хорошо. Огни полосы включены, иди домой. | Clicks. Good. Good. The runway lights are on. Come home. | Щелчки. Хорошо. Хорошо. Огни полосы́ включены, иди домой.
+night.join1 | marek | radio | Тихий, твоё место слева. Слева это там, где не я. | Quiet, your place is on the left. Left is where I'm not.
+night.join2 | captain | radio | Левый, не отставайте. В такую ночь хочется видеть вас обоих. | Left escort, keep up. On a night like this I'd like to see both of you.
+# into the dark
+dark.staff1 | staff | radio | Тихий, вы нарушаете приказ. Разворачивайтесь! | Quiet, you are disobeying an order. Turn around!
+dark.vera1 | vera | radio | Я вижу, что ты делаешь. У тебя топлива на пять минут туда. Не больше. | I can see what you're doing. You have fuel for five minutes out there. No more.
+dark.vera2 | vera | radio | Я тебя теряю. Помехи. Если что-то увидишь | I'm losing you. Interference. If you see anything
+dark.vera3 | vera | radio | Тихий! Наконец-то. Ты вернулся на экран. Домой, слышишь? Топливо! | Quiet! At last. You're back on my screen. Home, do you hear? Your fuel!
+dark.captain1 | captain | radio | Борт один всем, кто слышит. Мы сели. Не знаю где. Все живы, все двадцать два. | Flight One to anyone who can hear. We're down. I don't know where. Everyone's alive, all twenty-two.
+dark.ida1 | ida | live | Я знала, что ты прилетишь. Ты всегда прилетал туда, где не надо. | I knew you'd come. You always flew where you weren't supposed to.
+dark.marek1 | marek | live | Тихий! Меня посадили в первый попавшийся сарай! Представляешь? В сарай! | Quiet! They stuck me in the first shed they found! Can you believe it? A shed!
+dark.ida2 | ida | live | Значит, так. Договор у меня в сумке. До утра успеем? | Right then. The treaty is in my bag. Can we make it by morning?
+dark.news1 | news | tv | В пять часов утра в Эльсаре подписан договор «Тихое небо». Самолёт опоздал из-за грозы. | At five in the morning the Quiet Sky treaty was signed in Elsara. The plane was late because of a thunderstorm.
+dark.marek2 | marek | live | Из-за грозы. Ну да. Ну да. | Because of a thunderstorm. Sure. Sure.
+
+# ---- after the flight --------------------------------------------------------------------------------------------------------------------------------------------------
+after.yuna1 | yuna | live | Ты сел. Ты живой. Тихий, а где Рыжий? | You're down. You're alive. Quiet, where's Ginger?
+after.yuna2 | yuna | live | Он же справа летел. Он всегда справа летит. | He was on your right. He's always on your right.
+after.yuna3 | yuna | live | Где он? Где он?! Ты же был рядом! | Where is he? Where is he?! You were right there!
+after.yuna4 | yuna | live | Прости. Прости. Я не на тебя кричу. | I'm sorry. I'm sorry. It's not you I'm shouting at.
+after.holt1 | holt | live | Отметок было две. Ты понял меня, лётчик? | There were two marks. Do you understand me, pilot?
+after.holt2 | holt | live | Утром тебя спросят. И ты скажешь: две. | They'll ask you in the morning. And you'll say: two.
+after.holt3a | holt | live | Я знаю, сколько их было. Поэтому и прошу. | I know how many there were. That's why I'm asking.
+after.holt3b | holt | live | Вот и хорошо. Иди спать. | Good. Go and get some sleep.
+after.news1 | news | tv | Самолёт с делегацией исчез с радаров в двадцать два сорок одну. На борту двадцать два человека. | The delegation's aircraft vanished from radar at twenty-two forty-one. Twenty-two people are on board.
+after.south1 | south_news | tv | У нашего берега найдены обломки истребителя Норвеля. Меридан считает это нападением. | Wreckage of a Norvel fighter has been found off our coast. Meridan regards this as an attack. | У нашего берега найдены обломки истребителя Норве́ля. Меридан считает это нападением.
+after.news2 | news | tv | Правительство Норвеля требует выдать виновных до рассвета. | The government of Norvel demands that those responsible be handed over by dawn. | Правительство Норве́ля требует выдать виновных до рассвета.
+after.south2 | south_news | tv | Меридан не выдаёт своих лётчиков. | Meridan does not hand over its pilots.
+
+# ---- the alarm --------------------------------------------------------------------------------------------------------------------------------------------------------------
+alarm.vera1 | vera | hall | Воздушная тревога! Бомбардировщики с юга. Это не учения. Повторяю, это не учения. | Air raid! Bombers from the south. This is not a drill. I repeat, this is not a drill.
+alarm.cook1 | cook | live | Мука, сахар, девять яиц. Будет тебе, Эмиль, торт. | Flour, sugar, nine eggs. You'll have your cake, Emil.
+alarm.guard1 | guard | live | Полосу разбили! Бегом к ангарам! | They've hit the runway! Run to the hangars!
+alarm.guard2 | guard | live | Ложись! | Get down!
+alarm.guard3 | guard | live | Тихий. Ты цел? Хорошо. А я ног не чувствую. | Quiet. Are you all right? Good. I can't feel my legs.
+alarm.guard4 | guard | live | Кольцо в кармане. Отдай ей. Скажи, я не опоздал. | The ring's in my pocket. Give it to her. Tell her I wasn't late.
+alarm.vera14 | vera | hall | Всем лётчикам к машинам! Бомбардировщики через пять минут! | All pilots to your aircraft! Bombers in five minutes!
+alarm.tech1 | tech | live | Марта! Там Марта! Она внутри! | Marta! Marta's in there! She's inside!
+alarm.yuna1 | yuna | live | Тихий! Полосы больше нет! Взлетай с рулёжки, она старая, но длинная! | Quiet! The runway's gone! Take off from the taxiway, it's old but it's long!
+alarm.yuna2 | yuna | live | Всё заправлено, всё подвешено. И вернись. Просто вернись. | Fuelled up, loaded up. And come back. Just come back.
+alarm.vera2 | vera | radio | Тихий, Маяк. Рулёжка перед тобой свободна. Полный газ и в воздух. Ста пятидесяти метров тебе хватит. | Quiet, Lighthouse. The taxiway ahead of you is clear. Full throttle and up you go. A hundred and fifty metres will do.
+alarm.oskar1 | oskar | radio | Кедр на связи. Их четверо больших и столько же мелких. Тихий, ты вовремя. | Cedar here. Four big ones and as many small ones. Quiet, you're just in time.
+alarm.nora1 | nora | radio | Спица. Беру правого истребителя. Не мешайте. | Spoke. I'm taking the fighter on the right. Stay out of my way.
+alarm.vera3 | vera | radio | Бомбардировщики идут прямо на базу. Две минуты. Не дай им долететь. | The bombers are heading straight for the base. Two minutes. Don't let them get here.
+alarm.vera4 | vera | radio | Первый горит! Падает в море. | The first one's burning! It's going into the sea.
+alarm.south1 | south | radio | Горим! Всем прыгать! Прыгайте! | We're on fire! Everybody jump! Jump! | Гори́м! Всем прыгать! Прыгайте!
+alarm.south2 | south | radio | Люк не открывается! Люк! Мама | The hatch won't open! The hatch! Mum
+alarm.vera15 | vera | radio | Они на открытой частоте. Не слушай, Тихий. Не слушай. | They're on the open channel. Don't listen, Quiet. Don't listen.
+alarm.oskar2 | oskar | radio | Купола. Вижу два. А было их там пятеро. | Chutes. I see two. There were five of them in there.
+alarm.vera5 | vera | radio | Ещё один! Осталось двое! | Another one! Two left!
+alarm.vera6 | vera | radio | Последний бомбардировщик. | Last bomber.
+alarm.vera7 | vera | radio | Попадание! Горит склад топлива! | We're hit! The fuel depot is burning! | Попадание! Гори́т склад топлива!
+alarm.vera8 | vera | radio | Ещё попадание. Штаб без стёкол. Мы держимся. | Another hit. No glass left in the headquarters. We're holding on.
+alarm.nora2 | nora | radio | Я подбита! Левый горит! | I'm hit! Left engine's on fire!
+alarm.oskar3 | oskar | radio | Прыгай, Спица! Прыгай! | Jump, Spoke! Jump!
+alarm.nora3 | nora | radio | Прыгаю. Чёрт. Хорошая была машина. | Jumping. Damn. She was a good jet.
+alarm.oskar4 | oskar | radio | Купол вижу. Она жива. Тихий, этот на твоей совести, снимай его. | I see her chute. She's alive. Quiet, that one's yours, take him down.
+alarm.vera9 | vera | radio | Истребители уходят. Все отметки уходят на юг. | The fighters are leaving. All marks are heading south.
+alarm.vera10 | vera | radio | Небо чистое. Чистое. | The sky is clean. Clean.
+alarm.oskar5 | oskar | radio | Тихий, если бы не ты, садиться было бы некуда. | Quiet, if it weren't for you there'd be nowhere to land.
+ram.vera1 | vera | radio | Подождите. Ещё одна отметка! С востока, у самой воды! Идёт на ангары! | Wait. One more mark! From the east, right above the water! It's heading for the hangars!
+ram.vera2 | vera | radio | Тихий, ты слишком далеко. Кто-нибудь! Хоть кто-нибудь! | Quiet, you're too far away. Somebody! Anybody!
+ram.oskar1 | oskar | radio | Я ближе. | I'm closer.
+ram.vera3 | vera | radio | Кедр, у тебя же пусто. Ни ракет, ни снарядов. | Cedar, you've got nothing left. No missiles, no shells.
+ram.oskar2 | oskar | radio | Знаю, дочка. | I know, girl.
+ram.oskar3 | oskar | radio | Тихий. В ангаре, за шкафом, моя удочка. Забери себе. | Quiet. In the hangar, behind the locker, there's my fishing rod. It's yours.
+ram.oskar4 | oskar | radio | Клюёт на рассвете. Главное, не шуметь. Ты умеешь. | They bite at dawn. The main thing is to be quiet. You know how.
+ram.vera4 | vera | radio | Кедр, прыгай! Ты ещё успеешь! Оскар! | Cedar, jump! There's still time! Oskar!
+ram.oskar5 | oskar | radio | Там внизу Юна. И Холт. И ты, Маяк. Куда мне прыгать. | Yuna's down there. And Holt. And you, Lighthouse. Where would I jump to.
+ram.south1 | south | live | Командир, справа! Он не отворачивает! | Captain, on the right! He isn't turning away!
+ram.flyer1 | flyer | live | Уходи! Уходи! | Break! Break!
+ram.vera5 | vera | radio | Кедр. Кедр, ответь. | Cedar. Cedar, answer.
+ram.vera6 | vera | radio | Оскар. Пожалуйста. | Oskar. Please.
+ram.vera7 | vera | radio | Небо чистое. | The sky is clean.
+alarm.oskar6 | oskar | radio | Держись, Тихий. Этого беру я. | Hang on, Quiet. This one's mine.
+alarm.vera11 | vera | radio | Садись на рулёжную дорожку. Полоса вся в воронках. Она узкая, держи середину. | Land on the taxiway. The runway is full of craters. It's narrow, keep to the middle.
+alarm.vera12 | vera | radio | Ты сел. Спасибо тебе. | You're down. Thank you.
+alarm.vera13 | vera | radio | Ракеты кончились? Работай пушкой. У тебя получается. | Out of missiles? Use the cannon. You're good at it.
+
+# ---- after the battle, and the recording --------------------------------------------------------------------------------------------------------------------------------------------------------------
+ash.nora1 | nora | live | Кедр сел? | Did Cedar land?
+ash.nora2 | nora | live | Почему вы молчите? Он сел?! | Why don't you say anything? Did he land?!
+ash.yuna1 | yuna | live | Я держала. Вот так, двумя руками. А оно всё равно текло. | I held it. Like this, with both hands. And it kept running anyway.
+ash.yuna2 | yuna | live | Она мне вчера пирожок дала. Он так и лежит в кармане. | She gave me a pie yesterday. It's still in my pocket.
+ash.tech1 | tech | live | Это было под столом. Вам, наверное, надо. | This was under the table. I thought you would want it.
+ash.holt1 | holt | live | Марта Хольм. Эмиль Берг. Оскар Лунд. | Marta Holm. Emil Berg. Oskar Lund. | Марта Хольм. Эми́ль Берг. Оскар Лунд.
+ash.holt2 | holt | live | Девять человек. За одно утро. | Nine people. In one morning.
+ash.holt2b | holt | live | Семнадцать человек. За одно утро. | Seventeen people. In one morning.
+tape.yuna1 | yuna | live | Целая. И ты целый. Стой так, дай я на вас посмотрю. | She's in one piece. And so are you. Stand still, let me look at you both.
+tape.yuna2 | yuna | live | Знаешь, а Рыжий ведь мою отвёртку не вернул. Значит, должен вернуться. Он всегда отдаёт. | You know, Ginger never gave my screwdriver back. So he has to come back. He always returns things.
+tape.holt1 | holt | live | Ты спас базу. Я это видел, и я это запомню. | You saved the base. I saw it, and I will remember it.
+tape.holt2 | holt | live | Теперь о той ночи. Мне нужна запись твоего самописца. Вся. | Now, about that night. I need the recording from your flight recorder. All of it.
+tape.holt3a | holt | live | Правильно. Так будет лучше. Для тебя в первую очередь. | Right. It's better this way. For you above all.
+tape.yuna3b | yuna | live | Полковник, кассету заело! Мне нужно десять минут! | Colonel, the cassette is stuck! I need ten minutes!
+tape.holt3b | holt | live | Пять минут. | Five minutes.
+tape.yuna4b | yuna | live | Держи. Копия. Я ничего не делала, ты ничего не видел. | Here. A copy. I did nothing, you saw nothing.
+tape.holt3c | holt | live | Я сделаю вид, что не слышал. Но те, кто спросит после меня, вид делать не станут. | I'll pretend I didn't hear that. But those who ask after me won't pretend.
+tape.vera1 | vera | live | Тихий. Моей записи той ночи больше нет. Кто-то стёр её ещё до рассвета. | Quiet. My recording of that night is gone. Someone erased it before dawn.
+tape.vera2 | vera | live | Скажи мне одно. Их же было три? | Tell me one thing. There were three, weren't there?
+tape.vera3a | vera | live | Значит, я не сошла с ума. Спасибо. | So I'm not losing my mind. Thank you.
+tape.vera3b | vera | live | Понимаю. Здесь и стены слышат. Но я найду его, Тихий. Кем бы он ни был. | I understand. The walls have ears here. But I'll find him, Quiet. Whoever he was.
+tape.vera3c | vera | live | Ты сказал это Холту. Прямо в лицо. Мне бы твою смелость. Их было три, я знаю. | You said it to Holt. To his face. I wish I had your courage. There were three, I know it.
+
+# ---- far away --------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+veil.voice1 | voice | live | Добрый вечер, Адриан. Потери за первый день: девять человек. Это меньше, чем в прогнозе. | Good evening, Adrian. Losses on the first day: nine people. That is fewer than predicted.
+veil.voice1b | voice | live | Добрый вечер, Адриан. Потери за первый день: семнадцать человек. Это больше, чем в прогнозе. | Good evening, Adrian. Losses on the first day: seventeen people. That is more than predicted.
+veil.veil1 | veil | live | А завтра? | And tomorrow?
+veil.voice2 | voice | live | Завтра больше. Если не вмешаться. | More tomorrow. Unless we intervene.
+veil.veil2 | veil | live | Они ещё не готовы. Через неделю сами попросят. | They're not ready yet. In a week they'll ask for it themselves.
+veil.voice3 | voice | live | Через неделю их будет сто сорок. | In a week it will be a hundred and forty.
+veil.veil3 | veil | live | Значит, через неделю они будут очень вежливы. | Then in a week they'll be very polite.
+
+# ---- laughs, sobs and breaths: no subtitles, and nothing at all is heard as long as nobody has recorded them
+fx.marek.laugh | marek | breath | Ха-ха-ха! | 
+fx.marek.gasp | marek | breath | А! | 
+fx.ida.laugh | ida | breath | Ха-ха. | 
+fx.yuna.laugh | yuna | breath | А-ха-ха! | 
+fx.yuna.sob | yuna | breath | А-а. | 
+fx.vera.breath | vera | breath | Ха-а. | 
+fx.vera.cry | vera | breath | М-м. | 
+fx.cook.hum | cook | breath | М-м-м. | 
+fx.guard.breath | guard | breath | Ха-а. | 
+fx.tech.cry | tech | breath | А-а. | 
+fx.nora.cry | nora | breath | М-м! | 
+fx.oskar.breath | oskar | breath | Хм. | 
+fx.south.scream | south | breath | А-а-а! | 
+fx.holt.sigh | holt | breath | Ох. | 

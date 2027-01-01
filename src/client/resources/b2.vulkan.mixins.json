@@ -1,0 +1,10 @@
+{
+	"required": false,
+	"package": "io.github.boyutov.b2.client.vulkan",
+	"plugin": "io.github.boyutov.b2.client.VulkanPlugin",
+	"compatibilityLevel": "JAVA_21",
+	"client": [],
+	"injectors": {
+		"defaultRequire": 0
+	}
+}

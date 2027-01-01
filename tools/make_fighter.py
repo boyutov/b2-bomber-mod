@@ -17,6 +17,7 @@ TOP, BOTTOM, LEFT, RIGHT = (8, 8), (980, 8), (8, 690), (980, 690)
 FIN = {(-1, 1): (8, 850), (-1, -1): (234, 850), (1, 1): (460, 850), (1, -1): (686, 850)}   # (side, outer or inner face)
 PIPE, INSIDE = (920, 850, 200, 74), (920, 932, 200, 84)
 NUMBER, NAME = (1520, 856, 230, 124), (1520, 988, 230, 32)     # what is written on the nose and on the fins
+SECOND = 240     # so far to the right of the number there is room for another
 OPEN = (-7.45, -4.8, 5, 10)        # the hole for the cockpit: from, to, first and last of the 32 corners of a ring that lie at its edge
 SWATCH = {n: (1150 + i % 8 * 44, 850 + i // 8 * 44) for i, n in enumerate(('dark', 'metal', 'tyre', 'leg', 'seat', 'suit', 'helmet', 'visor', 'tub', 'frame', 'glass', 'red', 'green', 'white', 'door', 'lip', 'mirror'))}
 
@@ -508,7 +509,9 @@ def tail(c, side, outside):
 
 
 LETTERS = {'5': [[(1, 0), (0, 0), (0, .7), (.75, .7), (1, .95), (1, 1.35), (.75, 1.6), (.25, 1.6), (0, 1.4)]], '2': [[(0, .25), (.25, 0), (.75, 0), (1, .25), (1, .55), (0, 1.6), (1, 1.6)]],
-           'Б': [[(.95, 0), (0, 0), (0, 1.6), (.7, 1.6), (1, 1.35), (1, .95), (.7, .7), (0, .7)]], 'К': [[(0, 0), (0, 1.6)], [(1, 0), (0, .88)], [(.32, .62), (1, 1.6)]], '-': [[(.1, .8), (.9, .8)]]}
+           'Б': [[(.95, 0), (0, 0), (0, 1.6), (.7, 1.6), (1, 1.35), (1, .95), (.7, .7), (0, .7)]], 'К': [[(0, 0), (0, 1.6)], [(1, 0), (0, .88)], [(.32, .62), (1, 1.6)]], '-': [[(.1, .8), (.9, .8)]],
+           '0': [[(0, .28), (.25, 0), (.75, 0), (1, .28), (1, 1.32), (.75, 1.6), (.25, 1.6), (0, 1.32), (0, .2)]], '7': [[(0, 0), (1, 0), (.38, 1.6)]], '1': [[(.12, .36), (.55, 0), (.55, 1.6)]],
+           '3': [[(0, .2), (.25, 0), (.75, 0), (1, .25), (1, .55), (.78, .77), (.42, .77)], [(.78, .77), (1, 1.0), (1, 1.35), (.75, 1.6), (.25, 1.6), (0, 1.4)]]}
 
 
 def write_on(text, w, h, strokes, gap=.62):
@@ -646,11 +649,8 @@ def reflection(im, x, y, size):
     im[y:y + size, x:x + size, :3] = (c * 255).astype(np.uint8)[:, None]
 
 
-def main():
-    near, far = build(1), build(.45)
-    write(near, 'fighter.obj')
-    write(far, 'fighter_far.obj')
-    seen = surface(near)
+def dressed(near, seen, number='52', second=None):
+    """The whole picture with weather, shadows, number and name. @param second: another number beside the first, for the aircraft of a friend"""
     im, rng = paint(seen[0]), np.random.default_rng(5)
     # weather: soft stains, streaks along the airflow, fine grain
     noise = lambda w, h: cv2.resize(rng.normal(0, 1, (h, w)).astype(np.float32), (W, H), interpolation=cv2.INTER_CUBIC)
@@ -663,11 +663,21 @@ def main():
     alpha[y:y + 42, x:x + 42] = 96
     im = np.concatenate([im, alpha], -1)
     x, y, w, h = NUMBER
-    im[y - 4:y + h + 4, x - 4:x + w + 4] = (238, 238, 232, 0)
-    im[y:y + h, x:x + w] = write_on('52', w, h, ((.50, (.93, .93, .91)), (.30, RED)))
+    for k, text in enumerate((number, second)):
+        if not text: continue
+        im[y - 4:y + h + 4, x + k * SECOND - 4:x + k * SECOND + w + 4] = (238, 238, 232, 0)
+        im[y:y + h, x + k * SECOND:x + k * SECOND + w] = write_on(text, w, h, ((.50, (.93, .93, .91)), (.30, RED)))
     x, y, w, h = NAME
     im[y - 4:y + h + 4, x - 4:x + w + 4] = (238, 238, 232, 0)
     im[y:y + h, x:x + w] = write_on('БК-52', w, h, ((.26, (.93, .93, .91)),))
+    return im
+
+
+def main():
+    near, far = build(1), build(.45)
+    write(near, 'fighter.obj')
+    write(far, 'fighter_far.obj')
+    im = dressed(near, surface(near))
     Image.fromarray(im).save(A + 'textures/entity/fighter.png')
     # its shadow on the ground, 20 blocks wide and 26 long
     m = np.zeros((512, 512), np.uint8)
@@ -683,7 +693,7 @@ def main():
     x, y = SWATCH['white'][0], SWATCH['white'][1] + 44
     glow[y:y + 41, x:x + 41] = (1, .80, .55)
     for name, colour in (('red', (1, .14, .10)), ('green', (.12, 1, .35)), ('white', (1, 1, .95))): x, y = SWATCH[name]; glow[y:y + 41, x:x + 41] = colour
-    Image.fromarray(np.concatenate([(glow.clip(0, 1) * 255).astype(np.uint8), alpha * 0 + 255], -1)).save(A + 'textures/entity/fighter_e.png')
+    Image.fromarray(np.concatenate([(glow.clip(0, 1) * 255).astype(np.uint8), np.full((H, W, 1), 255, np.uint8)], -1)).save(A + 'textures/entity/fighter_e.png')
 
 
 if __name__ == '__main__': main()

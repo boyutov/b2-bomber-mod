@@ -6,6 +6,12 @@ def put(path, data):
     path = os.path.join(ROOT, path); os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, 'w', encoding='utf-8') as f: json.dump(data, f, ensure_ascii=False, indent='\t'); f.write('\n')
 
+def join(path, own):
+    """The story has its own tools, and what they have written into the same file stays there."""
+    p = f'{ROOT}/{path}'; old = json.load(open(p, encoding='utf-8')) if os.path.exists(p) else {}
+    put(path, {**own, **{k: v for k, v in old.items() if k not in own}})
+
+
 # ---- sounds: name -> how many blocks away it can be heard
 REACH = dict(engine_near=130, engine_far=420, engine_cabin=16, wind=80, fire=70, gear_move=45, bay_move=45, bomb_release=60, bomb_fall=110, explosion_near=260, explosion_huge=460,
              explosion_far=900, crash=130, tyre=90, eject=110, ping=16, locked=16, beep=16, switch=16, alarm=16, rocket_launch=220, decoys=160, siren=560, flak=230,
@@ -36,7 +42,7 @@ for v in VOICE:
         assert os.path.exists(f'{ROOT}/assets/b2/sounds/voice/{v}_{lang}.ogg'), v
         sounds[f'voice.{v}.{lang}'] = {'sounds': [f'b2:voice/{v}_{lang}']}
 for n in REACH: assert os.path.exists(f'{ROOT}/assets/b2/sounds/{n}.ogg'), n
-put('assets/b2/sounds.json', sounds)
+join('assets/b2/sounds.json', sounds)
 
 # ---- items
 for name in ('b2', 'jet', 'su57', 'bomb', 'runway_kit', 'opponent', 'order'):
@@ -109,6 +115,7 @@ T = {
  'b2.settings.title': ('Strike Wing', 'Strike Wing'), 'b2.settings.open': ('Strike Wing...', 'Strike Wing...'),
  'b2.settings.distance': ('Дальность самолётов и ракет: %s км', 'Aircraft and missiles: %s km'), 'b2.settings.half': ('%s,5', '%s.5'),
  'b2.settings.distance.note': ('Так далеко видны и летают самолёты и ракеты, даже если земля под ними не загружена.', 'Aircraft and missiles are seen and keep flying up to this distance, even where the land is not loaded.'),
+ 'b2.settings.film': ('Кино в сценах', 'Film look'), 'b2.settings.blood': ('Кровь', 'Blood'),
  'b2.settings.state': ('%s FPS. Видно в воздухе: %s', '%s FPS. In the air: %s'),
  'b2.settings.own': ('Твой самолёт: %s, %s м на %s', 'Your aircraft: %s, %s m to the %s'),
  'b2.side0': ('север', 'north'), 'b2.side1': ('северо-восток', 'north-east'), 'b2.side2': ('восток', 'east'), 'b2.side3': ('юго-восток', 'south-east'),
@@ -135,6 +142,6 @@ T = {
  'b2.voice.hit.count': ('Цель поражена: %s', 'Targets destroyed: %s'), 'b2.voice.repaired.count': ('Ремонт завершён', 'Repair complete'),
 }
 for v, (ru, en) in VOICE.items(): T['b2.voice.' + v] = (ru, en)
-put('assets/b2/lang/ru_ru.json', {k: v[0] for k, v in T.items()})
-put('assets/b2/lang/en_us.json', {k: v[1] for k, v in T.items()})
+join('assets/b2/lang/ru_ru.json', {k: v[0] for k, v in T.items()})
+join('assets/b2/lang/en_us.json', {k: v[1] for k, v in T.items()})
 print(len(T), 'texts,', len(sounds), 'sounds')

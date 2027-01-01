@@ -42,6 +42,10 @@ void main() {
     if (FogEnvironmentalEnd >= 200.0) {
         haze *= 0.5;
     }
+    // the mist of a rainy night begins behind the eye, and would lie even on a face right in front of the camera
+    if (FogEnvironmentalEnd > 32.0) {
+        haze *= smoothstep(3.0, 56.0, sphericalVertexDistance);
+    }
 #ifdef EMISSIVE
     fragColor = vec4(color.rgb, color.a * (1.0 - haze * FogColor.a));
 #else

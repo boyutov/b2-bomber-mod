@@ -1,0 +1,311 @@
+# How a line is meant. key | direction for the actor | the line as he gets it, with breaths, pauses and cries in square brackets (understood by Eleven v4)
+# The direction also decides what the face shows. Neither of the two is ever shown in the game. Without the third part the direction is put in front of the line.
+
+# ---- the morning
+dawn.1 | warm, smiling |
+dawn.2 | bright, solemn |
+dawn.3 | serious, hopeful |
+dawn.4 | confident, warm |
+dawn.5 | grave, emphatic |
+dawn.6 | light, smiling |
+dawn.guard1 | shouting, overjoyed | [shouting, overjoyed] Тихий! Мне отпуск подписали! [laughing] В субботу женю-ю-юсь!
+
+# ---- the hangar
+hangar.yuna1 | cheerful, a little out of breath | [cheerful gasp] О, проснулся! Тихий, твоя машина готова! [hesitates] Почти. [exhales] Ладно, совсем готова... просто я каждый раз волнуюсь.
+hangar.yuna2 | proud, playful | [proud] Левый двигатель вчера свистел. [conspiratorial whisper] Я с ним поговорила... [snaps, pleased] больше не свистит!
+hangar.yuna3 | mock stern, then warm | [mock stern] Обещай одно: вернёшь её ЦЕЛОЙ! [softly] Царапины я ещё прощу.
+hangar.yuna4a | satisfied, playful | [satisfied hum] Записала! Дату и время тоже.
+hangar.yuna4b | startled, upset | [gasps] Не шути так! [upset] Войны нет. Завтра вообще мир подпишут...
+hangar.yuna4c | laughs softly | [laughs softly] Вот за это тебе и дали позывной. Ни слова... а всё понятно.
+hangar.marek1 | teasing, grinning | [calling from afar, teasing] Юна-а! Он тебя опять заболтал? [chuckles] Шучу. Он же два слова в неделю говорит!
+hangar.marek2 | playful | [mock serious] Командир велел проверить тебя после отпуска. [playful] Две недели без неба, пальцы всё забыли!
+hangar.marek3 | teasing | [rubbing his hands] Ну что-о... вся программа? [teasing] Или только главное, чтобы поставить галочку?
+hangar.marek4a | excited | [claps, excited] ВОТ это разговор! Взлёт, фигуры, стрельба, посадка! К обеду будешь как новый!
+hangar.marek4b | amused, respectful | [whistles] Самоуверенный. Уважаю. [amused] Но стрельбу и посадку проверю, Холт с меня спросит.
+hangar.marek5 | shouting over his shoulder, laughing | [running away] Я пошёл к своей! [shouting, laughing] Кто последний на полосе, тот моет обе машины-ы!
+hangar.yuna5 | hurrying him, smiling | [hurrying] Фонарь открыт! Садись, садись! [laughs] Пока он не взлетел без тебя!
+hangar.yuna6 | laughs | [laughs] Эй-эй! Это не та машина! Твоя вот, с открытым фонарём.
+
+# ---- the runway
+start.vera1 | calm, a hidden smile | [calm, smiling] Тихий, здесь Маяк. [warmly] С возвращением. Как слышно?
+start.vera2 | calm, warm | [soft chuckle] Два щелчка. Значит, на связи. [professional] Полоса один восемь свободна, ветер слабый, с моря.
+start.marek1 | confident, cheerful | [confident] Газ до упора и держи прямо! Нос поднимешь, когда скажу. [showing off] Смотри, как это делают мастера!
+start.marek2 | excited | [excited] Теперь ты! Давай-давай, полоса твоя!
+start.marek3 | quickly, excited | [urgent, excited] Пора! Поднимай нос... плавно-о!
+start.marek4 | excited, laughing | [whoops] Е-есть! Оторвался! [laughing] Теперь убери шасси, а то машина злится!
+start.marek5 | satisfied | [satisfied sigh] Краси-иво. Будто и не уходил в отпуск.
+start.vera3 | calm, professional |
+start.marek6 | sarcastic | [dry, teasing] Тихий... газ. Самолёт сам не взлетит, я проверял.
+
+# ---- how to steer
+steer.marek1 | patient, friendly |
+steer.marek2 | playful | [playful] Видишь кольца? Маяк развесила их СПЕЦИАЛЬНО для тебя. Пройди все!
+steer.marek3 | soothing | [soothing] Не дёргай, не дёргай... Нос пусть плывёт.
+steer.marek4 | impressed | [impressed whistle] Чисто! [grudging] Даже завидно.
+steer.marek5 | amused | [snorts] Мимо, но красиво! Заходи ещё раз, они никуда не денутся.
+steer.marek6 | surprised, laughing | [startled] Э-эй, ты куда?! [laughing] Полигон в другой стороне!
+
+# ---- figures
+tricks.marek1 | playful | [stretching] Теперь разомнёмся. Сначала бочка. [gleeful] Смотри на меня!
+tricks.marek2 | excited | [breathless] Теперь ты! Повтори!
+tricks.marek3 | laughing | [bursts out laughing] Е-ЕСТЬ! Желудок на месте?
+tricks.marek4 | confident, cheerful | [confident] Теперь петля. Набери скорость, тяни... и не бойся неба под ногами!
+tricks.marek5 | delighted | [shouting, delighted] ВОТ ЭТО ПЕТЛЯ! [whispering] Холт сейчас делает вид, что ничего не видел.
+tricks.holt1 | dry, deadpan | [clears throat] [deadpan] Холт всё видел. Продолжайте.
+tricks.marek6 | sighs | [long sigh] Вот так всегда...
+tricks.marek7 | amused, warning |
+
+# ---- signs of the wings
+signs.marek1 | thoughtful, sincere | [thoughtful, quiet] Есть язык, который не глушат никакие помехи. Крылья. [sincere] Качни ими, и любой поймёт: вижу тебя... иду с тобой.
+signs.marek2 | warm, serious | [warm laugh] Принято! [suddenly serious] Запомни: если меня не слышно... смотри на крылья.
+signs.marek3 | teasing | [teasing] А теперь встань рядом. Ближе. [pause] Ещё ближе. [laughs] Я не кусаюсь!
+signs.marek4 | dreamy | [dreamy sigh] Держись так... Знаешь, что я сделаю послезавтра? Уйду в отпуск. На море! На тёплое, а не на это... серое.
+signs.marek5 | giggling | [excited] И вас всех позову. Даже Холта! [holding back laughter] Представь: Холт... в плавках! [giggles]
+signs.holt1 | dry, deadpan | [deadpan] Рыжий. [pause] Это общая частота.
+signs.marek6 | trying not to laugh | [chokes on his laughter] Виноват! [trying to be serious] Прекрасные плавки, командир.
+
+# ---- the radar
+radar.vera1 | calm, professional |
+radar.vera2 | calm, meaningful | [gently] Верно, две. Рыжий и Спица. [softer, meaningful] Запомни, как выглядит чистое небо.
+radar.vera3 | patient, warm |
+radar.nora1 | dry, ironic | [dry] Спица на связи. С возвращением, Тихий. [ironic] Не сломай Рыжего... он у нас один.
+radar.marek1 | laughing | [laughing] И слава богу, скажи!
+
+# ---- the range
+range.marek1 | businesslike, cheerful |
+range.marek2 | focused, energetic | [energetic] Догони его и бей из пушки! Целься туда, где он БУДЕТ, а не туда, где он есть!
+range.marek3 | delighted | [whoops] ПОПАЛ! [catching his breath] Он, конечно, не отвечал... но всё равно приятно!
+range.marek4 | businesslike |
+range.marek5 | delighted | [delighted shout] ПРЯМО В СОПЛО! [grinning] Юна скажет, что это она настроила.
+range.yuna1 | shouting from afar, triumphant | [shouting from far away, triumphant] ЭТО Я НАСТРОИЛА-А!
+range.marek6 | businesslike |
+range.marek7 | satisfied | [satisfied] М-м... Баржа больше никому не мешает.
+range.marek8 | amused | [winces] Ми-имо. Рыба передаёт привет! Ещё раз, у тебя есть запас.
+range.vera1 | calm, warning |
+range.vera2 | sharp, urgent | [sharp, urgent] Внимание... ПУСК!
+range.marek9 | excited | [shouting, excited] УШЁЛ! Вот ТАК и в настоящем бою: ловушки и сразу в сторону!
+range.marek10 | teasing | [tuts] В настоящем бою ты бы уже купался. Давай ещё раз!
+range.friend1 | shouting, startled | [screams] ЭЙ! ЭТО Я! Смотри, куда целишься!
+range.friend2 | offended, joking | [offended] Тихий... я запишу это в твой отпуск!
+range.marek11 | amused |
+
+# ---- the landing
+land.vera1 | amused | [amused] Хватит шуметь, рыбаки жалуются. [warmly] Возвращайтесь. Полоса три шесть, заход с моря.
+land.marek1 | calm, friendly |
+land.marek2 | focused, calm |
+land.marek3 | quiet, soothing | [almost whispering] Над полосой убери газ... и чуть подними нос. [soothing] Она сядет сама...
+land.marek4 | shouting, alarmed | [shouting, alarmed] Слишком быстро! ТОРМОЗИ!
+land.marek5 | shouting, alarmed | [shouting, alarmed] ШАССИ! Шасси, Тихий!
+land.vera2 | calm, warm | [exhales] Касание. [warm] Хорошая посадка, Тихий.
+land.yuna1 | indignant, shouting | [furious shout] Я услышала этот удар В АНГАРЕ! [voice jumps higher] В АНГАРЕ, Тихий!
+land.vera3 | reassuring |
+land.marek6 | excited, shouting | [yelling with joy] Сел! ОН СЕЛ! [laughing] Юна-а, ни одной царапины!
+
+# ---- the canteen
+canteen.news1 | professional, warm |
+canteen.news2 | warm, moved |
+canteen.cook1 | motherly, hearty | [hearty] Тихий! Садись есть! [tuts] Худой, как антенна.
+canteen.guard1 | nervous, excited, half whispering | [nervous, half whispering] Тихий... Тихий, посмотри. [breathes in] Кольцо. [swallows] Как думаешь... ей понравится?
+canteen.cook2 | amused, motherly | [snorts] Он его сегодня ВСЕМ показал. [laughs] Даже чайнику!
+canteen.guard2a | overjoyed | [bursts out] Вот и Марта говорит! [overjoyed] Приходи в субботу! Торт будет во-о-от такой!
+canteen.guard2b | moved, shy | [relieved breath] Спасибо. [shy] Ты один не смеёшься. Приходи в субботу... ладно?
+canteen.cook3 | grumbling, tender | [grumbling] Торт испеку, если доживу. [tender] А это тебе, с яблоком. [whispers] Только никому ни слова. [chuckles] Хотя кому я говорю...
+canteen.marek1 | chuckling | [chuckles] Сел как пёрышко. [thinks] Ну... как большое пёрышко. С мотором.
+canteen.marek2 | quiet, sincere, then grinning | [quiet, sincere] Я серьёзно. Лучше тебя со мной рядом никто не летал. [embarrassed] Только никому не говори. [laughs] А, точно.
+canteen.vera1 | shy, smiling | [shy] Приятно увидеть того, кого обычно только слышишь... [soft laugh] То есть не слышишь.
+canteen.vera2 | calm, caring |
+canteen.vera3 | quiet, confiding | [lowers her voice] И всё запишу. Каждую ночь пишу... на старый магнитофон.
+canteen.vera4a | serious | [serious] Цифру стирают одной кнопкой. [quietly] А плёнку надо ещё найти.
+canteen.vera4b | laughs softly | [laughs softly] Вот поэтому с тобой легко.
+canteen.oskar1 | good-natured, slow | [rumbling chuckle] Садись, Тихий. Только с ней не играй... она жульничает.
+canteen.yuna1 | mock offended | [gasps, mock offended] Я СЧИТАЮ карты! Это называется ма-те-ма-ти-ка!
+canteen.oskar2 | dreamy, tired | [long breath] Завтра подпишут... и нас спишут. [dreamy] Буду рыбу ловить.
+canteen.yuna2 | dreamy, cheerful | [dreamy] А я открою мастерскую! Буду чинить пылесосы. [wistful] Обычные, мирные... которые никуда не улетают.
+canteen.holt1 | strict, calm |
+canteen.holt2 | quiet, grave | [grave] На борту двадцать два человека. [quietly] Довези всех. [pause] Остальное бумага.
+canteen.holt3 | dry, almost kind | [dry] Летал сегодня хорошо. [almost kind] Отдыхай.
+toast.holt1 | dry, embarrassed | [clears throat] Минуту внимания. [embarrassed] Речей я не умею.
+toast.marek1 | grinning, calling out | [calling out cheerfully] Подтверждаю!
+toast.holt2 | grave, moved | [slowly, moved] Восемь лет мы смотрели на тот берег через прицел. [pause] С завтрашнего дня... не будем.
+toast.holt3 | quiet, warm | [quiet, warm] За тихое небо.
+toast.all | overjoyed, all together | [joyful shout] За тихое небо!
+toast.yuna1 | excited, hurrying | [excited, hurrying] Стойте, стойте! Общее фото! Я поставлю таймер. Десять секунд!
+toast.nora1 | dry, ironic | [dry] Ближе. Ещё ближе. [sighs] Оскар... борода не влезает.
+toast.oskar1 | good-natured, mock offended | [mock offended] Без бороды это буду не я!
+toast.yuna2 | panicked, laughing | [running] Пять секунд! [yelps] Ой! [laughing] Подви-иньтесь!
+toast.marek2 | teasing, warm | [teasing whisper] Тихий, улыбнись. [warm] Хотя бы внутри.
+
+# ---- Ida
+ida.1 | bright, teasing | [bright, teasing] Здесь кормят только лётчиков? [mischievously] Или переводчиков тоже?
+ida.2 | delighted | [jumps up, delighted] И́ДА! [laughing] Тихий, прячь тарелку, твоя сестра ВСЁ съест!
+ida.3 | warm | [laughs, then softly] Я на минуту, внизу ждёт машина. [gently] Выйдем?
+ida.4 | tender, teasing | [looks at him for a while, tender] Похудел... [teasing] И опять сутулишься.
+ida.5 | proud, tired | [proud] Знаешь, сколько слов в этом договоре? Одиннадцать тысяч четыреста! Я перевела каждое. [tired laugh] Дважды.
+ida.6 | thoughtful, quiet | [thoughtful] А самое трудное было... «тихое». [quiet] В Меридане это же слово значит ещё и... «живое».
+ida.7a | brave, then honest, quiet | [brave] Когда ты рядом? Нет! [exhales, honest] Ну... немного. [quiet] Там будет темно. И очень важно.
+ida.7b | quiet, trembling a little | [trembling a little] Очень. [swallows] Только маме не говори, она заплачет. [laughs through tears] Она от всего плачет.
+ida.7c | laughing, moved | [surprised] Ой... [laughing, moved] Ну всё, всё! Раздавишь дипломатию.
+ida.8 | warm | [warm] Держи. Это черновик, девятая страница. Её переписывали сорок раз!
+ida.9 | smiling, remembering | [smiling, remembering] Помнишь... ты запускал такие с крыши, а я бегала собирать?
+ida.10 | tender | [tender] Завтра... махни мне крылом. [softly] Я буду сидеть у окна.
+ida.11 | calling back, laughing | [calling back from far away, laughing] И НЕ СУТУЛЬСЯ!
+
+# ---- the night flight
+brief.holt1 | strict, calm |
+brief.holt2 | strict, calm |
+brief.holt3 | strict | [strict] Сегодня НИКТО ни в кого не стреляет. [pause] Вопросы?
+brief.marek1 | innocent | [raises his hand, innocent] Один. [pause] Чай на борту дают?
+brief.holt4 | short, deadpan | [long silence, exhales] По самолётам.
+rain.yuna1 | caring, nervous | [nervous, fast] Молнии не бойся! Я заземлила всё, что заземляется. [softer] И тебя бы заземлила... будь моя воля.
+rain.yuna2 | soft | [surprised] Самолётик? [soft] Поставь на приборы. На счастье.
+night.captain1 | relieved, friendly | [relieved] Сопровождение, вижу ваши огни. Спасибо, ребята. [warm] С вами спокойнее.
+night.teo1 | kind, curious | [kind, gravelly] Вы весь вечер смотрите в окно. [curious] Там кто-то знакомый?
+night.ida1 | proud, tender, laughing | [proud] Вон тот, слева. Мой брат. [laughs quietly] Он сутулится... даже в самолёте!
+night.teo2 | thoughtful, moved | [slowly] Сорок лет пишу договоры. [moved] За этот... мне впервые не стыдно.
+night.vera1 | calm |
+night.marek1 | sleepy, teasing | [yawns] Ти-ихий... ты там не уснул? [teasing] Качни крыльями, а то я сам с собой разговариваю!
+night.marek2 | amused | [laughs] Живой! Маяк, у нас всё тихо. [amused] И один из нас особенно.
+night.vera2 | amused, warm | [amused] Принято. Делегации подают чай. [teasing] Завидуйте.
+night.captain2 | smiling | [smiling] Сопровождение, одна пассажирка просит передать левому: [imitating her] «Не сутулься»!
+night.marek3 | laughing | [bursts out laughing] Это твоя сестра, что ли?! Всё, теперь я ЗНАЮ, как тебя доводить!
+night.ida2 | overjoyed, like a child | [gasps, overjoyed] Видели?! [laughing like a child] Это он МНЕ!
+night.vera3 | calm, attentive | [attentive] Тихий, подтверди. [pause] Сколько у тебя отметок?
+night.vera4 | puzzled, then worried | [puzzled] У меня две. [catches her breath] Подожди... [alarmed] Теперь ТРИ. Кто это?!
+night.vera11 | whispers, frightened | [whispering, frightened] Откуда ты взялся?.. [breathing fast] Откуда ты ВЗЯЛСЯ?
+night.ida3 | worried | [worried] Что... что со светом?
+night.captain3 | tense, shouting over the noise | [tense, through the noise] Маяк, у нас отказали приборы! [louder] Маяк, вы меня слышите?!
+night.teo3 | frightened, hoarse whisper | [hoarse whisper] Ида... Там, внизу. [frightened] Что это?
+night.marek4 | tense, fast | [fast, tense] Вижу его! ГЛАЗАМИ вижу, он подо мной! [voice drops] Маяк... у него нет кабины.
+night.vera5 | sharp | [sharp] Повтори!
+night.marek5 | panicked, shouting | [panicked, shouting] Там НИКОГО НЕТ! Он летит САМ! [screaming] О-ОН...
+night.vera6 | frightened, holding herself together | [frightened, holding herself together] Рыжий, ответь. [voice trembles] Борт один... ответьте!
+night.vera7 | whispers, shocked | [stunned whisper] Тихий... [breath catches] У меня на экране... только ты.
+night.staff1 | cold, sharp | [cold, sharp] Тихий, НЕМЕДЛЕННО возвращайтесь на базу. Это ПРИКАЗ.
+night.vera8 | quiet, steady, caring | [forcing herself to be calm] Держи курс на северо-запад. Я тебя вижу. [voice almost breaks] Только тебя.
+night.vera9 | pleading, voice breaking | [pleading] Тихий... скажи что-нибудь. [voice breaks] Пожалуйста!
+night.vera10 | exhales, relieved, near tears | [sobs with relief] Щелчки... Хорошо. Хорошо... [near tears] Огни полосы включены. Иди домой.
+night.join1 | teasing |
+night.join2 | friendly, a little worried |
+dark.staff1 | furious, sharp | [shouting, furious] Тихий, вы НАРУШАЕТЕ приказ! РАЗВОРАЧИВАЙТЕСЬ!
+dark.vera1 | tense, quiet | [whispering, tense] Я вижу, что ты делаешь. [quickly] У тебя топлива на пять минут туда. Не больше!
+dark.vera2 | tense, hurried | [hurried, through interference] Я тебя теряю! Помехи! [shouting] Если что-то увидишь...
+dark.vera3 | relieved, near tears | [cries out] Тихий! Наконец-то! [near tears] Ты вернулся на экран. Домой, слышишь?! ТОПЛИВО!
+dark.captain1 | exhausted, calm | [exhausted] Борт один всем, кто слышит. Мы сели. [pants] Не знаю где. [voice trembles] Все живы... все двадцать два.
+dark.ida1 | crying, laughing | [sobbing and laughing] Я ЗНАЛА, что ты прилетишь! Ты всегда прилетал туда, где не надо!
+dark.marek1 | indignant, overjoyed | [running up, yelling] ТИХИЙ! [indignant] Меня посадили в первый попавшийся САРАЙ! Представляешь?! В САРАЙ!
+dark.ida2 | determined | [wipes her tears, determined] Значит, так. Договор у меня в сумке. [fierce] До утра успеем?
+dark.news1 | solemn, happy |
+dark.marek2 | sarcastic, quiet | [snorts] Из-за грозы. [pause] Ну да. [quietly] Ну да...
+
+# ---- after the flight
+after.yuna1 | frightened, out of breath | [panting] Ты сел... [half sob] Ты живой! [looks around, frightened] Тихий... а где Рыжий?
+after.yuna2 | lost, near tears | [lost, very quiet] Он же справа летел... [voice trembles] Он ВСЕГДА справа летит...
+after.yuna3 | screaming, crying | [grabs him, crying] Где он? [screaming] ГДЕ ОН?! [sobbing] Ты же был РЯДОМ!
+after.yuna4 | sobbing, ashamed | [sobbing] Прости... [gasps for air] Прости. Я не на тебя кричу...
+after.holt1 | low, threatening | [low] Отметок было две. [leans closer, threatening] Ты понял меня, лётчик?
+after.holt2 | low, slow | [slowly] Утром тебя спросят. [pause] И ты скажешь: ДВЕ.
+after.holt3a | tired, quiet | [long silence, tired] Я знаю, сколько их было. [almost a whisper] Поэтому и прошу.
+after.holt3b | tired | [tired] Вот и хорошо. Иди спать.
+after.news1 | grave, shaken | [grave, shaken] Самолёт с делегацией исчез с радаров в двадцать два сорок одну. [pause] На борту двадцать два человека.
+after.south1 | grave, cold |
+after.news2 | grave, hard |
+after.south2 | cold, final | [cold] Меридан... не выдаёт своих лётчиков.
+
+# ---- the alarm
+alarm.vera1 | shouting, alarmed, firm | [shouting into a loudspeaker] ВОЗДУШНАЯ ТРЕВОГА! Бомбардировщики с юга! Это НЕ учения! Повторяю: это НЕ УЧЕНИЯ!
+alarm.cook1 | humming, tender, smiling | [humming a tune] Мука... сахар... девять яиц. [smiling] Будет тебе, Эмиль, торт.
+alarm.guard1 | shouting, panicked | [screaming, out of breath] Полосу разбили! БЕГОМ К АНГАРАМ!
+alarm.guard2 | screaming, panicked | [screams at the top of his lungs] ЛОЖИ-И-ИСЬ!
+alarm.guard3 | pain, whispers, smiling through tears | [weak, gasping] Тихий... ты цел? [exhales] Хорошо... [trembling] А я... ног не чувствую.
+alarm.guard4 | crying, whispers, dying | [coughs, barely audible] Кольцо... в кармане. Отдай ей. [crying quietly] Скажи... я не опозда-а... [last breath]
+alarm.vera14 | shouting, desperate | [shouting into a loudspeaker, desperate] ВСЕМ ЛЁТЧИКАМ К МАШИНАМ! Бомбардировщики через ПЯТЬ МИНУТ!
+alarm.tech1 | screaming, desperate, crying | [screaming] МАРТА! Там Марта! [voice cracks] ОНА ВНУТРИ-И!
+alarm.yuna1 | shouting, out of breath | [shouting over explosions] ТИХИЙ! Полосы больше НЕТ! [coughs] Взлетай с рулёжки, она старая, но длинная!
+alarm.yuna2 | pleading, quiet | [quickly] Всё заправлено, всё подвешено. [voice breaks] И вернись. [whispers] Просто вернись.
+alarm.vera2 | urgent, firm | [urgent] Тихий, Маяк! Рулёжка перед тобой свободна. Полный газ и В ВОЗДУХ! Ста пятидесяти метров тебе хватит.
+alarm.oskar1 | tense, calm | [breathing heavily, calm] Кедр на связи. Их четверо больших и столько же мелких. [grim chuckle] Тихий, ты вовремя.
+alarm.nora1 | cold, focused | [cold, focused] Спица. Беру правого истребителя. [hard] НЕ МЕШАЙТЕ.
+alarm.vera3 | urgent | [urgent] Бомбардировщики идут прямо на базу! Две минуты! [desperate] Не дай им долететь!
+alarm.vera4 | excited | [cries out] Первый горит! Падает в море!
+alarm.south1 | screaming, panicked | [screaming] ГОРИМ! ГОРИМ! Всем прыгать! ПРЫГАЙТЕ!
+alarm.south2 | screaming, crying like a boy | [screaming, pounding on metal] Люк не открывается! ЛЮ-ЮК! [sobbing like a boy] Мама... МАМА-А...
+alarm.vera15 | shocked, whispers, crying | [shocked whisper] Они на открытой частоте... [holding back tears] Не слушай, Тихий. НЕ СЛУШАЙ.
+alarm.oskar2 | heavy, quiet | [heavy breath] Купола. Вижу два. [long pause, quiet] А было их там... пятеро.
+alarm.vera5 | excited, urgent | [excited] Ещё один! Осталось двое!
+alarm.vera6 | tense | [holding her breath] Последний бомбардировщик!
+alarm.vera7 | shouting, frightened | [screams] ПОПАДАНИЕ! Горит склад топлива!
+alarm.vera8 | shaken, firm | [coughing] Ещё попадание... Штаб без стёкол. [firm] Мы держимся!
+alarm.nora2 | shouting, strained | [shouting, strained] Я подбита! Левый ГОРИТ!
+alarm.oskar3 | shouting | [roaring] ПРЫГАЙ, СПИЦА! ПРЫГАЙ!
+alarm.nora3 | strained, angry | [through clenched teeth] Прыгаю! [angry, near tears] ЧЁРТ! [quietly] Хорошая была машина...
+alarm.oskar4 | relieved, then hard | [exhales] Купол вижу. Она жива. [hard] Тихий, этот на твоей совести. СНИМАЙ его!
+alarm.vera9 | disbelieving | [disbelieving] Истребители уходят... [louder] Все отметки уходят на юг!
+alarm.vera10 | whispers, exhausted | [whispers] Небо чистое. [laughs and cries at once] Чистое!
+alarm.oskar5 | tired, grateful | [tired laugh] Тихий... если бы не ты, садиться было бы некуда.
+ram.vera1 | alarmed, shouting | [catches her breath] Подождите... [alarmed] Ещё одна отметка! С востока, у самой воды! [screaming] ИДЁТ НА АНГАРЫ!
+ram.vera2 | desperate, crying | [desperate] Тихий, ты слишком далеко! [crying out] КТО-НИБУДЬ! ХОТЬ КТО-НИБУДЬ!
+ram.oskar1 | calm, quiet | [very calm, quiet] Я ближе.
+ram.vera3 | confused, frightened | [confused] Кедр... у тебя же пусто. [frightened] Ни ракет, ни снарядов...
+ram.oskar2 | tender, smiling | [smiling, tender] Знаю, дочка.
+ram.oskar3 | warm, unhurried | [unhurried, warm] Тихий. В ангаре, за шкафом... моя удочка. Забери себе.
+ram.oskar4 | dreamy, smiling | [dreamy] Клюёт на рассвете. Главное, не шуметь. [soft chuckle] Ты умеешь.
+ram.vera4 | screaming, crying | [screaming] КЕДР, ПРЫГАЙ! Ты ещё успеешь! [sobbing] ОСКАР!
+ram.oskar5 | calm, loving | [calm, loving] Там внизу Юна. И Холт. И ты, Маяк. [breathes in] Куда мне прыгать.
+ram.south1 | panicked, shouting | [panicked] Командир, СПРАВА! Он не отворачивает! ОН НЕ ОТВОРАЧИВАЕТ!
+ram.flyer1 | screaming, panicked | [screaming] УХОДИ! УХОДИ-И-И!
+ram.vera5 | whispers, lost | [whispers] Кедр... [louder, trembling] Кедр, ответь.
+ram.vera6 | sobbing, pleading | [sobbing] Оскар... [barely audible] Пожалуйста...
+ram.vera7 | crying, holding herself together | [long trembling breath, crying, official voice] Небо... чистое.
+alarm.oskar6 | firm | [firm] Держись, Тихий! Этого беру Я!
+alarm.vera11 | hoarse, calm | [hoarse] Садись на рулёжную дорожку. Полоса вся в воронках. [quietly] Она узкая, держи середину.
+alarm.vera12 | quiet, moved | [exhales] Ты сел. [very quiet, moved] Спасибо тебе.
+alarm.vera13 | encouraging | [encouraging] Ракеты кончились? Работай пушкой! У тебя получается!
+
+# ---- after the battle
+ash.nora1 | weak, hopeful | [weak, hopeful] Кедр сел?
+ash.nora2 | frightened, crying out | [frightened] Почему вы молчите?.. [crying out] ОН СЕЛ?!
+ash.yuna1 | empty, in shock, near tears | [empty, in shock] Я держала. Вот так... двумя руками. [voice breaks] А оно всё равно текло...
+ash.yuna2 | crying quietly | [sniffs] Она мне вчера пирожок дала. [crying quietly] Он так и лежит в кармане...
+ash.tech1 | hoarse, lost | [hoarse, lost] Это было под столом. [swallows] Вам... наверное, надо.
+ash.holt1 | grave, broken | [grave, pausing after each name] Марта Хольм. [pause] Эмиль Берг. [voice catches] Оскар... Лунд.
+ash.holt2 | grave, whispers | [barely audible] Девять человек. За одно утро.
+ash.holt2b | grave, whispers | [barely audible] Семнадцать человек. За одно утро.
+tape.yuna1 | near tears, smiling | [half laughing, half crying] Целая... И ты целый! [sniffs] Стой так... дай я на вас посмотрю.
+tape.yuna2 | quiet, stubborn hope | [stubborn, quiet] Знаешь, а Рыжий ведь мою отвёртку не вернул. [voice trembles] Значит, ДОЛЖЕН вернуться. Он всегда отдаёт.
+tape.holt1 | grave, respectful | [grave] Ты спас базу. Я это видел... и я это запомню.
+tape.holt2 | low, insistent | [low] Теперь о той ночи. [insistent] Мне нужна запись твоего самописца. Вся.
+tape.holt3a | low | [low] Правильно. Так будет лучше. [pause] Для тебя в первую очередь.
+tape.yuna3b | too loud, pretending | [too loud, pretending] Полковник, кассету ЗАЕЛО! Мне нужно десять минут!
+tape.holt3b | cold | [long stare, cold] Пять минут.
+tape.yuna4b | whispers, conspiratorial | [whispering fast] Держи. Копия. Я ничего не делала, ты ничего не видел!
+tape.holt3c | quiet, warning | [quiet] Я сделаю вид, что не слышал. [warning] Но те, кто спросит после меня, вид делать не станут.
+tape.vera1 | whispers, shaken | [whispering, shaken] Тихий. Моей записи той ночи больше нет. Кто-то стёр её... ещё до рассвета.
+tape.vera2 | whispers, pleading | [whispering, pleading] Скажи мне одно. [breath trembles] Их же было ТРИ?
+tape.vera3a | exhales, relieved | [exhales, close to tears] Значит... я не сошла с ума. [whispers] Спасибо.
+tape.vera3b | quiet, determined | [nods] Понимаю. Здесь и стены слышат. [determined] Но я найду его, Тихий. Кем бы он ни был.
+tape.vera3c | warm, admiring | [admiring] Ты сказал это Холту. Прямо в лицо! Мне бы твою смелость. [firm] Их было три, я ЗНАЮ.
+
+# ---- far away
+veil.voice1 | flat, quiet |
+veil.voice1b | flat, quiet |
+veil.veil1 | soft, bored | [bored, pours himself a drink] А завтра?
+veil.voice2 | flat |
+veil.veil2 | soft, patient | [soft, patient] Они ещё не готовы. [smiling] Через неделю сами попросят.
+veil.voice3 | flat |
+veil.veil3 | soft, smiling coldly | [smiling coldly] Значит, через неделю... они будут очень вежливы.
+
+# ---- laughs, sobs and breaths
+fx.marek.laugh | laughing | [laughs heartily] Ха-ха-ха!
+fx.marek.gasp | frightened | [sharp terrified gasp] А! [breathing fast, panicking]
+fx.ida.laugh | laughing softly | [soft happy laugh] Ха-ха...
+fx.yuna.laugh | laughing | [bursts out laughing] А-ха-ха-ха!
+fx.yuna.sob | crying | [sobbing uncontrollably, gasping for air] А-а-а... [sob] а-а...
+fx.vera.breath | relieved, near tears | [long shaky exhale of relief] Ха-а...
+fx.vera.cry | crying | [crying quietly, trying not to be heard] М-м... [sniffles] [shaky breath]
+fx.cook.hum | cheerful | [humming a cheerful little tune] М-м-м, м-м-м, м-м...
+fx.guard.breath | dying, weak | [weak broken breathing of a dying man] Ха-а... [last breath]
+fx.tech.cry | crying | [sobbing] А-а... [sob] а-а...
+fx.nora.cry | crying | [holds back a sob through clenched teeth] М-м-м! [sob]
+fx.oskar.breath | calm, smiling | [deep calm breath] [quiet chuckle] Хм...
+fx.south.scream | screaming in terror | [screams in terror] А-а-а-а-а!
+fx.holt.sigh | heavy sigh | [heavy tired sigh] Ох...

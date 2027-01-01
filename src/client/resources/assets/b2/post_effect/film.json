@@ -1,0 +1,377 @@
+{
+	"targets": {
+		"b2:glow_a": {
+			"width": 480,
+			"height": 270
+		},
+		"b2:glow_b": {
+			"width": 480,
+			"height": 270
+		},
+		"b2:half": {
+			"width": 960,
+			"height": 540
+		},
+		"b2:soft": {
+			"width": 960,
+			"height": 540
+		},
+		"b2:focus": {}
+	},
+	"passes": [
+		{
+			"vertex_shader": "minecraft:core/screenquad",
+			"fragment_shader": "b2:post/film_glow",
+			"inputs": [
+				{
+					"sampler_name": "In",
+					"target": "minecraft:main",
+					"bilinear": true
+				}
+			],
+			"output": "b2:glow_a",
+			"uniforms": {
+				"Spread": [
+					{
+						"name": "Step",
+						"type": "vec2",
+						"value": [
+							0,
+							0
+						]
+					}
+				]
+			}
+		},
+		{
+			"vertex_shader": "minecraft:core/screenquad",
+			"fragment_shader": "b2:post/film_glow",
+			"inputs": [
+				{
+					"sampler_name": "In",
+					"target": "b2:glow_a",
+					"bilinear": true
+				}
+			],
+			"output": "b2:glow_b",
+			"uniforms": {
+				"Spread": [
+					{
+						"name": "Step",
+						"type": "vec2",
+						"value": [
+							1,
+							0
+						]
+					}
+				]
+			}
+		},
+		{
+			"vertex_shader": "minecraft:core/screenquad",
+			"fragment_shader": "b2:post/film_glow",
+			"inputs": [
+				{
+					"sampler_name": "In",
+					"target": "b2:glow_b",
+					"bilinear": true
+				}
+			],
+			"output": "b2:glow_a",
+			"uniforms": {
+				"Spread": [
+					{
+						"name": "Step",
+						"type": "vec2",
+						"value": [
+							0,
+							1
+						]
+					}
+				]
+			}
+		},
+		{
+			"vertex_shader": "minecraft:core/screenquad",
+			"fragment_shader": "b2:post/film_half",
+			"inputs": [
+				{
+					"sampler_name": "In",
+					"target": "minecraft:main",
+					"bilinear": true
+				},
+				{
+					"sampler_name": "Depth",
+					"target": "minecraft:main",
+					"use_depth_buffer": true
+				}
+			],
+			"output": "b2:half",
+			"uniforms": {
+				"Film": [
+					{
+						"name": "Lens",
+						"type": "vec4",
+						"value": [
+							0,
+							0,
+							0,
+							0
+						]
+					},
+					{
+						"name": "Look",
+						"type": "vec4",
+						"value": [
+							0,
+							0,
+							0,
+							0
+						]
+					},
+					{
+						"name": "Shadow",
+						"type": "vec4",
+						"value": [
+							0,
+							0,
+							0,
+							0
+						]
+					},
+					{
+						"name": "Bright",
+						"type": "vec4",
+						"value": [
+							0,
+							0,
+							0,
+							0
+						]
+					},
+					{
+						"name": "Extra",
+						"type": "vec4",
+						"value": [
+							0,
+							0,
+							0,
+							0
+						]
+					}
+				]
+			}
+		},
+		{
+			"vertex_shader": "minecraft:core/screenquad",
+			"fragment_shader": "b2:post/film_soft",
+			"inputs": [
+				{
+					"sampler_name": "In",
+					"target": "b2:half",
+					"bilinear": true
+				}
+			],
+			"output": "b2:soft",
+			"uniforms": {
+				"Film": [
+					{
+						"name": "Lens",
+						"type": "vec4",
+						"value": [
+							0,
+							0,
+							0,
+							0
+						]
+					},
+					{
+						"name": "Look",
+						"type": "vec4",
+						"value": [
+							0,
+							0,
+							0,
+							0
+						]
+					},
+					{
+						"name": "Shadow",
+						"type": "vec4",
+						"value": [
+							0,
+							0,
+							0,
+							0
+						]
+					},
+					{
+						"name": "Bright",
+						"type": "vec4",
+						"value": [
+							0,
+							0,
+							0,
+							0
+						]
+					},
+					{
+						"name": "Extra",
+						"type": "vec4",
+						"value": [
+							0,
+							0,
+							0,
+							0
+						]
+					}
+				]
+			}
+		},
+		{
+			"vertex_shader": "minecraft:core/screenquad",
+			"fragment_shader": "b2:post/film_focus",
+			"inputs": [
+				{
+					"sampler_name": "In",
+					"target": "minecraft:main"
+				},
+				{
+					"sampler_name": "Depth",
+					"target": "minecraft:main",
+					"use_depth_buffer": true
+				},
+				{
+					"sampler_name": "Soft",
+					"target": "b2:soft",
+					"bilinear": true
+				}
+			],
+			"output": "b2:focus",
+			"uniforms": {
+				"Film": [
+					{
+						"name": "Lens",
+						"type": "vec4",
+						"value": [
+							0,
+							0,
+							0,
+							0
+						]
+					},
+					{
+						"name": "Look",
+						"type": "vec4",
+						"value": [
+							0,
+							0,
+							0,
+							0
+						]
+					},
+					{
+						"name": "Shadow",
+						"type": "vec4",
+						"value": [
+							0,
+							0,
+							0,
+							0
+						]
+					},
+					{
+						"name": "Bright",
+						"type": "vec4",
+						"value": [
+							0,
+							0,
+							0,
+							0
+						]
+					},
+					{
+						"name": "Extra",
+						"type": "vec4",
+						"value": [
+							0,
+							0,
+							0,
+							0
+						]
+					}
+				]
+			}
+		},
+		{
+			"vertex_shader": "minecraft:core/screenquad",
+			"fragment_shader": "b2:post/film_look",
+			"inputs": [
+				{
+					"sampler_name": "In",
+					"target": "b2:focus"
+				},
+				{
+					"sampler_name": "Glow",
+					"target": "b2:glow_a",
+					"bilinear": true
+				}
+			],
+			"output": "minecraft:main",
+			"uniforms": {
+				"Film": [
+					{
+						"name": "Lens",
+						"type": "vec4",
+						"value": [
+							0,
+							0,
+							0,
+							0
+						]
+					},
+					{
+						"name": "Look",
+						"type": "vec4",
+						"value": [
+							0,
+							0,
+							0,
+							0
+						]
+					},
+					{
+						"name": "Shadow",
+						"type": "vec4",
+						"value": [
+							0,
+							0,
+							0,
+							0
+						]
+					},
+					{
+						"name": "Bright",
+						"type": "vec4",
+						"value": [
+							0,
+							0,
+							0,
+							0
+						]
+					},
+					{
+						"name": "Extra",
+						"type": "vec4",
+						"value": [
+							0,
+							0,
+							0,
+							0
+						]
+					}
+				]
+			}
+		}
+	]
+}

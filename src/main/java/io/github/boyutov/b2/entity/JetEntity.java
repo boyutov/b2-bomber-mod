@@ -4,6 +4,9 @@ import io.github.boyutov.b2.B2Registry;
 import io.github.boyutov.b2.flight.Airframe;
 import io.github.boyutov.b2.flight.FlightModel;
 import io.github.boyutov.b2.world.Blasts;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -26,9 +29,27 @@ public class JetEntity extends B2Entity {
 	private static final double[] MUZZLE = {0.98, 3.0, -5.6}, TIP = {7.4, 2.66, 6.2}, NOZZLE = {0.82, 2.65, 9.7};
 	private static final double[] WATCH = {17, 4.1, 22};
 
+	/** Colours: the usual ones, and those of the two countries of the story. */
+	public static final int USUAL = 0, NORTH = 1, SOUTH = 2;
+	private static final EntityDataAccessor<Integer> PAINT = SynchedEntityData.defineId(JetEntity.class, EntityDataSerializers.INT);
+
 	public JetEntity(EntityType<? extends JetEntity> type, Level level) {
 		super(type, level);
 		flight.frame = Airframe.FIGHTER;
+	}
+
+	@Override
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+		super.defineSynchedData(builder);
+		builder.define(PAINT, USUAL);
+	}
+
+	public int paint() {
+		return entityData.get(PAINT);
+	}
+
+	public void paint(int paint) {
+		entityData.set(PAINT, paint);
 	}
 
 	@Override

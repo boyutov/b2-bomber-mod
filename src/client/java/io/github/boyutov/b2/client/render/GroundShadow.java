@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.boyutov.b2.B2Mod;
 import io.github.boyutov.b2.client.fx.Trails;
 import io.github.boyutov.b2.entity.B2Entity;
+import io.github.boyutov.b2.entity.HeavyEntity;
 import io.github.boyutov.b2.entity.JetEntity;
 import io.github.boyutov.b2.entity.SukhoiEntity;
 import io.github.boyutov.b2.flight.FlightModel;
@@ -15,7 +16,8 @@ import net.minecraft.world.phys.Vec3;
 
 /** The outline of the aircraft laid over the ground below it, softer and paler the higher it flies. */
 public final class GroundShadow {
-	private static final Identifier BOMBER = B2Mod.id("textures/effect/shadow.png"), FIGHTER = B2Mod.id("textures/effect/shadow_fighter.png"), SUKHOI = B2Mod.id("textures/effect/shadow_su57.png");
+	private static final Identifier BOMBER = B2Mod.id("textures/effect/shadow.png"), FIGHTER = B2Mod.id("textures/effect/shadow_fighter.png"), SUKHOI = B2Mod.id("textures/effect/shadow_su57.png"),
+			LINER = B2Mod.id("textures/effect/shadow_liner.png"), RAIDER = B2Mod.id("textures/effect/shadow_raider.png"), NEMO = B2Mod.id("textures/effect/shadow_nemo.png");
 	private static final int NX = 16, NZ = 8;
 	private static final float REACH = 46;
 	private final float[] points = new float[(NX + 1) * (NZ + 1) * 4];
@@ -31,9 +33,15 @@ public final class GroundShadow {
 		if (aircraft.terrain.surface(origin.x, origin.y + 1, origin.z, REACH) == FlightModel.Terrain.NONE) return null;
 		GroundShadow s = new GroundShadow();
 		boolean small = aircraft instanceof JetEntity;
-		s.texture = aircraft instanceof SukhoiEntity ? SUKHOI : small ? FIGHTER : BOMBER;
+		HeavyEntity.Kind heavy = aircraft instanceof HeavyEntity h ? h.kind() : null;
+		s.texture = aircraft instanceof SukhoiEntity ? SUKHOI : small ? FIGHTER : heavy == null ? BOMBER : heavy == HeavyEntity.Kind.LINER ? LINER : heavy == HeavyEntity.Kind.RAIDER ? RAIDER : NEMO;
 		// the part of the plan view that the picture shows
-		double half = small ? 10 : 28, front = small ? -13 : -13.6, length = small ? 26 : 28;
+		double[] part = heavy == null ? small ? new double[] {10, -13, 26} : new double[] {28, -13.6, 28} : switch (heavy) {
+			case LINER -> new double[] {19, -19, 38};
+			case RAIDER -> new double[] {16, -16, 34};
+			case NEMO -> new double[] {10, -7.5, 14};
+		};
+		double half = part[0], front = part[1], length = part[2];
 		float dark = 0.62F * (Trails.daylight(aircraft.level()) - 0.1F) / 0.9F;
 		int o = 0;
 		for (int j = 0; j <= NZ; j++) {

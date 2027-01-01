@@ -3,21 +3,27 @@ package io.github.boyutov.b2.client.render;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import io.github.boyutov.b2.B2Mod;
 import io.github.boyutov.b2.client.Compat;
 import io.github.boyutov.b2.client.Far;
 import io.github.boyutov.b2.client.Sight;
 import io.github.boyutov.b2.client.model.B2Model;
 import io.github.boyutov.b2.client.model.JetModel;
+import io.github.boyutov.b2.client.story.Stage;
 import io.github.boyutov.b2.entity.B2Entity;
 import io.github.boyutov.b2.entity.FighterEntity;
 import io.github.boyutov.b2.entity.JetEntity;
+import io.github.boyutov.b2.entity.WingmanEntity;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
@@ -27,6 +33,12 @@ import org.joml.Vector3fc;
 /** The fighters, flown by a player or by the enemy. */
 public final class FighterRenderer extends FarRenderer<JetEntity, B2RenderState> {
 	private static final Vector3fc SIZE = new Vector3f(14.5F, 2.4F, 21);
+	private static final Identifier PLAIN = B2Mod.id("textures/effect/plain.png");
+	/** Nose, tips of the wings, the two folds in the middle, the keel. */
+	private static final float[][] PAPER = {{0, 0, -0.10F}, {-0.075F, 0.016F, 0.075F}, {0.075F, 0.016F, 0.075F}, {-0.009F, 0.020F, 0.075F}, {0.009F, 0.020F, 0.075F}, {0, -0.030F, 0.070F}};
+	/** Its faces, each from both sides. */
+	private static final int[][] FOLDS = {{0, 1, 3, 3}, {3, 1, 0, 0}, {0, 4, 2, 2}, {2, 4, 0, 0}, {0, 3, 5, 5}, {5, 3, 0, 0}, {0, 5, 4, 4}, {4, 5, 0, 0}};
+	private static final int[] TINTS = {0xFFF7F6F0, 0xFFC9CCCE, 0xFFE4E6E6, 0xFFBFC3C6, 0xFFD2D5D6, 0xFFD2D5D6, 0xFFBABEC2, 0xFFBABEC2};
 	private static final int[] LAMPS = {0xFF3030, 0x30FF60, 0xFFFFFF};
 	/** The bombs of the bomber, a size smaller, and what fits into a bay; rockets with short fins fit there too. */
 	private static final float BOMB = 0.72F, INNER_BOMB = 0.52F, FINS = 0.62F;
@@ -68,6 +80,11 @@ public final class FighterRenderer extends FarRenderer<JetEntity, B2RenderState>
 		s.stores = e.stores();
 		s.rockets = e.rockets();
 		s.enemy = e instanceof FighterEntity;
+		s.skin = s.model.skin(e.paint());
+		s.second = e instanceof WingmanEntity;
+		s.paper = Stage.panel() && s.model == JetModel.fighter() && e.getFirstPassenger() instanceof Player;
+		// somebody from the story may sit there himself
+		s.pilot = (s.enemy || s.second && !((WingmanEntity) e).hostile() && e.manned()) && e.tickCount - e.crewed > 12;
 		s.rails = e.rails();
 		s.pylons = e.pylons();
 		s.internal = e.internal();
@@ -94,17 +111,18 @@ public final class FighterRenderer extends FarRenderer<JetEntity, B2RenderState>
 		stack.pushPose();
 		enter(s, stack, camera, SIZE);
 		if (s.distance > 190 && s.gear >= 1 || s.distance > 420) {
-			out.submitCustomGeometry(stack, Haze.solid(model.texture), (pose, buffer) -> B2Model.part(pose, buffer, model.far, null, model.far.quads, tint, light));
+			out.submitCustomGeometry(stack, Haze.solid(s.skin), (pose, buffer) -> B2Model.part(pose, buffer, model.far, null, model.far.quads, tint, light));
 		} else {
-			out.submitCustomGeometry(stack, Haze.solid(model.texture), (pose, buffer) -> model.draw(pose, buffer, s, tint, light));
+			out.submitCustomGeometry(stack, Haze.solid(s.skin), (pose, buffer) -> model.draw(pose, buffer, s, tint, light));
 			out.submitCustomGeometry(stack, Haze.solid(model.cockpitTexture), (pose, buffer) -> model.drawCockpit(pose, buffer, s, light));
 			out.order(B2Renderer.GLOW).submitCustomGeometry(stack, Haze.glow(model.glow), (pose, buffer) -> model.drawGlow(pose, buffer, s));
+			if (s.paper && s.distance < 40) out.submitCustomGeometry(stack, Haze.flat(PLAIN), (pose, buffer) -> paper(pose, buffer, light));
 			if (s.manned && s.distance < 90) {
 				out.order(B2Renderer.GLOW).submitCustomGeometry(stack, Haze.glow(model.cockpitGlow), (pose, buffer) -> model.drawCockpitGlow(pose, buffer, s));
-				out.order(B2Renderer.GLASS).submitCustomGeometry(stack, RenderTypes.entityTranslucent(model.cockpitTexture), (pose, buffer) -> model.drawPane(pose, buffer, light));
+				out.order(B2Renderer.GLASS).submitCustomGeometry(stack, Haze.glass(model.cockpitTexture), (pose, buffer) -> model.drawPane(pose, buffer, light));
 			}
-			out.order(B2Renderer.GLASS).submitCustomGeometry(stack, RenderTypes.entityTranslucent(model.texture), (pose, buffer) -> {
-				if (!s.enemy) model.drawMarks(pose, buffer, s, tint, light);
+			out.order(B2Renderer.GLASS).submitCustomGeometry(stack, Haze.glass(s.skin), (pose, buffer) -> {
+				if (!s.enemy && !s.second || s.pilot && s.second) model.drawMarks(pose, buffer, s, tint, light);
 				if (!s.inside) model.drawGlass(pose, buffer, s, light);
 			});
 			load(s, shared, stack, out, tint, light);
@@ -112,6 +130,18 @@ public final class FighterRenderer extends FarRenderer<JetEntity, B2RenderState>
 		if (s.chute > 0.02F) chute(s, stack, out, light);
 		if (s.manned && !s.inside) lights(s, stack, out, camera);
 		stack.popPose();
+	}
+
+	/** A plane folded out of a sheet of paper, on the hood to the right of the glass. */
+	private static void paper(PoseStack.Pose pose, VertexConsumer out, int light) {
+		// the instruments light it up a little even at night
+		int lit = LightTexture.pack(Math.max(LightTexture.block(light), 7), LightTexture.sky(light));
+		for (int f = 0; f < FOLDS.length; f++) for (int k = 0; k < 4; k++) {
+			float[] p = PAPER[FOLDS[f][k]];
+			// it looks a little to the side and leans on one wing
+			float x = p[0] * 0.94F + p[2] * 0.34F, z = p[2] * 0.94F - p[0] * 0.34F, y = p[1] + p[0] * 0.10F - p[2] * 0.12F;
+			out.addVertex(pose, 0.262F + x, 3.812F + y, -7.09F + z).setColor(TINTS[f]).setUv(0.5F, 0.5F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(lit).setNormal(pose, 0, 1, 0);
+		}
 	}
 
 	/** Rockets and bombs that are still there. */

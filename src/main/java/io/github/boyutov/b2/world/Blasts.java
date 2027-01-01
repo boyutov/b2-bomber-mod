@@ -5,13 +5,16 @@ import io.github.boyutov.b2.entity.B2Entity;
 import io.github.boyutov.b2.entity.DebrisEntity;
 import io.github.boyutov.b2.net.BlastPayload;
 import io.github.boyutov.b2.net.Net;
+import io.github.boyutov.b2.story.Story;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -150,7 +153,16 @@ public final class Blasts {
 	}
 
 	private static void explode(ServerLevel level, Entity source, Entity attacker, Vec3 at, float power, boolean fire) {
+		scar(level, at, power);
 		level.explode(source, level.damageSources().explosion(source, attacker), null, at.x, at.y, at.z, power, fire, Level.ExplosionInteraction.BLOCK);
+	}
+
+	/** In the story every crater is filled up again later. */
+	public static void scar(ServerLevel level, Vec3 at, double power) {
+		if (Story.of(level) == null) return;
+		Story.blast(level, at);
+		int r = Mth.ceil(power * 2.2) + 14;
+		for (int x = Mth.floor(at.x) - r >> 4; x <= Mth.floor(at.x) + r >> 4; x++) for (int z = Mth.floor(at.z) - r >> 4; z <= Mth.floor(at.z) + r >> 4; z++) Story.scarred(level, ChunkPos.asLong(x, z));
 	}
 
 	/** Secondary explosions and the crew belong on the ground, not inside it. */

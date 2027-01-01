@@ -1,0 +1,282 @@
+# Everything of the story that is only written. key | Russian | English
+
+# ---- who ----
+b2.who.you | Ты | You
+b2.who.you.radio | Тихий | Quiet
+b2.who.marek | Марек | Marek
+b2.who.marek.radio | Рыжий | Ginger
+b2.who.vera | Вера | Vera
+b2.who.vera.radio | Маяк | Lighthouse
+b2.who.ida | Ида | Ida
+b2.who.ida.radio | Ида | Ida
+b2.who.yuna | Юна | Yuna
+b2.who.yuna.radio | Юна, ангар | Yuna, hangar
+b2.who.holt | Полковник Холт | Colonel Holt
+b2.who.holt.radio | Скала | The Rock
+b2.who.oskar | Оскар | Oskar
+b2.who.oskar.radio | Кедр | Cedar
+b2.who.nora | Нора | Nora
+b2.who.nora.radio | Спица | Spoke
+b2.who.staff | Штаб | Headquarters
+b2.who.staff.radio | Штаб | Headquarters
+b2.who.captain | Командир борта один | Captain of Flight One
+b2.who.captain.radio | Борт один | Flight One
+b2.who.news | Новости Норвеля | Norvel News
+b2.who.news.radio | Новости Норвеля | Norvel News
+b2.who.south_news | Голос Меридана | Voice of Meridan
+b2.who.south_news.radio | Голос Меридана | Voice of Meridan
+b2.who.veil | Адриан Вейл | Adrian Veil
+b2.who.veil.radio | Адриан Вейл | Adrian Veil
+b2.who.voice | Голос | A voice
+b2.who.voice.radio | Голос | A voice
+b2.who.guard | Эмиль | Emil
+b2.who.guard.radio | Эмиль | Emil
+b2.who.flyer | Лётчик Меридана | Pilot of Meridan
+b2.who.flyer.radio | Лётчик Меридана | Pilot of Meridan
+b2.who.cook | Марта | Marta
+b2.who.cook.radio | Марта | Marta
+b2.who.tech | Йонас | Jonas
+b2.who.tech.radio | Йонас | Jonas
+b2.who.teo | Тео Маррано | Teo Marrano
+b2.who.teo.radio | Тео Маррано | Teo Marrano
+b2.who.south | Лётчик Меридана | Pilot of Meridan
+b2.who.south.radio | Открытая частота | Open channel
+b2.who.all | Все | Everybody
+b2.who.all.radio | Все | Everybody
+entity.b2.person | Человек с базы | Somebody from the base
+entity.b2.wingman | Истребитель БК-52 | BK-52 fighter
+entity.b2.liner | Самолёт делегации | The delegation's aircraft
+entity.b2.nemo | Неизвестный | Unknown
+entity.b2.raider | Бомбардировщик Меридана | Bomber of Meridan
+item.b2.paper_plane | Бумажный самолётик | Paper plane
+
+# ---- the menu ----
+b2.menu.open | Strike Wing: сюжет | Strike Wing: story
+b2.menu.title | Третья отметка | The Third Mark
+b2.menu.part | Пролог и первый бой | Prologue and the first battle
+b2.menu.continue | Продолжить | Continue
+b2.menu.new | Новая игра | New game
+b2.menu.episodes | Сцены | Scenes
+b2.menu.settings | Настройки | Settings
+b2.menu.again | Начать заново | Begin again
+b2.menu.sure | Прежнее прохождение будет стёрто | Your progress so far will be erased
+b2.menu.restart | С последней точки | From the last mark
+b2.episode.peace | Последний мирный день | The Last Peaceful Day
+b2.episode.eleven | Одиннадцать секунд | Eleven Seconds
+b2.episode.alarm | Подъём по тревоге | Scramble
+b2.part.dawn | Рассвет | Dawn
+b2.part.hangar | Ангар | The hangar
+b2.part.start | Взлёт | Take-off
+b2.part.steer | Кольца | The rings
+b2.part.tricks | Фигуры | Stunts
+b2.part.signs | Знаки крыльями | Signs with the wings
+b2.part.range | Полигон | The range
+b2.part.barge | Баржа | The barge
+b2.part.decoys | Ловушки | Flares
+b2.part.landing | Посадка | Landing
+b2.part.evening | Вечер в столовой | Evening in the canteen
+b2.part.ida | Ида | Ida
+b2.part.brief | Инструктаж | Briefing
+b2.part.rain | Дождь | Rain
+b2.part.night | Сопровождение | The escort
+b2.part.third | Третья отметка | The third mark
+b2.part.alone | Один | Alone
+b2.part.dark | В темноте | In the dark
+b2.part.nine | Девятый остров | The ninth island
+b2.part.home | Дорога домой | The way home
+b2.part.after | На земле | On the ground
+b2.part.siren | Сирена | The siren
+b2.part.scramble | К самолётам | To the aircraft
+b2.part.raid | Бомбардировщики | The bombers
+b2.part.fighters | Истребители | The fighters
+b2.part.ram | Оскар | Oskar
+b2.part.return | Возвращение | The return
+b2.part.ashes | Пепел | Ashes
+b2.part.tape | Запись | The tape
+b2.part.veil | Вуаль | The veil
+
+# ---- keys that have no name of their own ----
+b2.key.mouse | Мышь | Mouse
+b2.key.1 | 1 | 1
+b2.key.2 | 2 | 2
+b2.key.3 | 3 | 3
+b2.key.4 | 4 | 4
+b2.key.numbers | 1–3 | 1–3
+
+# ---- titles, captions, the black screen ----
+b2.title.third | Третья отметка | The Third Mark
+b2.title.third.below | За сутки до этого | One day earlier
+b2.title.peace.above | Пролог | Prologue
+b2.title.peace | Последний мирный день | The Last Peaceful Day
+b2.title.eleven.above | Пролог | Prologue
+b2.title.eleven | Одиннадцать секунд | Eleven Seconds
+b2.title.alarm.above | Глава первая. Первые сутки | Chapter One. The First Day
+b2.title.alarm | Подъём по тревоге | Scramble
+b2.title.six | Шесть часов спустя началась война | Six hours later the war began
+b2.title.noend.above | Концовка | Ending
+b2.title.noend | Война, которой не было | The War That Never Was
+b2.title.next | Продолжение следует | To be continued
+b2.title.next.below | Глава первая. Тёмный берег | Chapter One. The Dark Shore
+b2.caption.hangar | База «Скала», ангар 1\nНорвель, 06:40 | Rock Air Base, hangar 1\nNorvel, 06:40
+b2.caption.runway | Полоса 18\n07:35 | Runway 18\n07:35
+b2.caption.canteen | Столовая\n18:10 | The canteen\n18:10
+b2.caption.brief | Штаб\nСледующий день, 22:05 | Headquarters\nThe next day, 22:05
+b2.caption.night | Серый пролив\n22:36 | The Grey Strait\n22:36
+b2.caption.after | База «Скала»\n23:24 | Rock Air Base\n23:24
+b2.caption.alarm | База «Скала»\n04:41 | Rock Air Base\n04:41
+b2.caption.siren | Твоя комната\n04:38 | Your room\n04:38
+b2.caption.ash | База «Скала»\n06:40 | Rock Air Base\n06:40
+b2.caption.tape | Ангар 1\n06:55 | Hangar 1\n06:55
+b2.caption.veil | Порт-Лейн, сорок второй этаж\n19:00 | Port-Lane, forty-second floor\n19:00
+b2.caption.nine | Остров, которого нет на картах\n22:58 | An island that is on no map\n22:58
+b2.tv.harbour.1 | Договор «Тихое небо»: подписание завтра ночью | Quiet Sky treaty: signing tomorrow night
+b2.tv.harbour.2 | Самолёт делегации уже в Порт-Лейне | The delegation's plane is already in Port-Lane
+b2.tv.harbour.3 | Огни в окнах обеих столиц | Lights in the windows of both capitals
+b2.clock.third | Третья отметка | Third mark
+b2.failed.down | Связь потеряна | Contact lost
+b2.failed.ejected | Ты покинул самолёт | You left the aircraft
+b2.failed.lost | Ты улетел слишком далеко | You flew too far away
+b2.failed.liner | Борт один остался без сопровождения | Flight One was left without its escort
+b2.failed.base | «Скала» уничтожена | The Rock is destroyed
+b2.failed.wish | Ещё раз, с последней точки | Once more, from the last mark
+b2.failed.again | Ещё раз, с последней точки | Once more, from the last mark
+b2.story.skip | Пропустить сцену | Skip the scene
+
+# ---- what there is to do ----
+b2.goal.now | Задача | Objective
+b2.goal.done | Готово | Done
+b2.goal.yuna | Поговори с Юной | Talk to Yuna
+b2.goal.board | Сядь в самолёт | Get into the aircraft
+b2.goal.takeoff | Взлети с полосы | Take off from the runway
+b2.goal.rings | Пройди шесть колец | Fly through six rings
+b2.goal.roll | Сделай бочку | Do a barrel roll
+b2.goal.loop | Сделай мёртвую петлю | Fly a loop
+b2.goal.wings | Качни крыльями | Rock your wings
+b2.goal.beside | Держись рядом с Рыжим | Stay beside Ginger
+b2.goal.cannon | Попади в мишень из пушки | Hit the target with the cannon
+b2.goal.rocket | Сбей вторую мишень ракетой | Shoot the second target down with a missile
+b2.goal.bombs | Разбомби баржу | Bomb the barge
+b2.goal.decoys | Уйди от учебной ракеты | Shake off the training missile
+b2.goal.land | Посади самолёт на базе | Land at the base
+b2.goal.talk | Поговори со своими: %s из %s | Talk to your friends: %s of %s
+b2.goal.wave | Качни крыльями Иде | Rock your wings for Ida
+b2.goal.guard | Помоги Эмилю | Help Emil
+b2.goal.formation | Займи место слева от борта один | Take your place on the left of Flight One
+b2.goal.escort | Держись рядом с бортом один | Stay beside Flight One
+b2.goal.home | Возвращайся на базу | Return to the base
+b2.goal.dark | Лети туда, куда они исчезли | Fly where they vanished
+b2.goal.nine | Садись на полосу | Land on the runway
+b2.goal.hangar | Беги к ангару | Run to the hangar
+b2.goal.scramble | Взлети с рулёжной дорожки | Take off from the taxiway
+b2.goal.bombers | Останови бомбардировщики: осталось %s | Stop the bombers: %s left
+b2.goal.fighters | Отгони истребители: осталось %s | Drive off the fighters: %s left
+b2.goal.fifth | Останови пятый бомбардировщик | Stop the fifth bomber
+b2.goal.taxiway | Сядь на рулёжную дорожку | Land on the taxiway
+
+# ---- how it is done ----
+b2.hint.walk | Подойди к Юне. {use} поговорить | Walk up to Yuna. {use} to talk
+b2.hint.board | Подойди к самолёту и нажми {use} | Walk up to the aircraft and press {use}
+b2.hint.throttle | Держи {forward}: двигатели наберут тягу | Hold {forward}: the engines build up thrust
+b2.hint.straight | Держи прямо. {left} и {right} поворачивают на земле | Keep straight. {left} and {right} turn on the ground
+b2.hint.rotate | Подними нос: {mouse} вверх, плавно | Raise the nose: {mouse} up, gently
+b2.hint.gear_up | Убери шасси: {gear} | Raise the gear: {gear}
+b2.hint.steer | {mouse} ведёт самолёт, он летит туда, куда ты смотришь | {mouse} steers: the aircraft flies where you look
+b2.hint.speed | {forward} быстрее, {back} медленнее, без клавиш скорость держится | {forward} faster, {back} slower, no key keeps the speed
+b2.hint.roll | Держи {left} или {right}, пока самолёт не сделает полный оборот | Hold {left} or {right} until the aircraft has turned all the way round
+b2.hint.loop | Разгонись и держи {forward} + {back}, пока не замкнёшь петлю | Pick up speed and hold {forward} + {back} until the loop is closed
+b2.hint.climb | Поднимись выше: {mouse} вверх и {forward} | Get higher: {mouse} up and {forward}
+b2.hint.wings | Быстро по очереди: {left} {right} {left} {right} | Quickly, one after the other: {left} {right} {left} {right}
+b2.hint.beside | Догони Рыжего и держись не дальше шестидесяти метров | Catch up with Ginger and stay within sixty metres
+b2.hint.radar | Радар слева внизу. В середине ты, каждая точка это другой самолёт. Ответ: {numbers} | The radar is at the lower left. You are in the middle, every dot is another aircraft. Answer: {numbers}
+b2.hint.cannon | Догони мишень. Наведи прицел на жёлтый круг и держи {attack} | Catch the target. Put the sight on the yellow circle and hold {attack}
+b2.hint.lock | Поверни нос к мишени и захвати её: {lock} | Turn the nose to the target and lock it: {lock}
+b2.hint.rocket | Когда рамка станет красной, пускай ракету: {rocket} | When the frame turns red, fire a missile: {rocket}
+b2.hint.bombs | {bay} включает бомбы. Кружок на земле показывает, куда они упадут. {attack} сбросить | {bay} switches to bombs. The circle on the ground shows where they will fall. {attack} to drop
+b2.hint.decoys | Красный сигнал: ракета! {decoys} ловушки, и сразу резкий поворот или бочка | Red signal: missile! {decoys} for decoys, then turn hard or roll at once
+b2.hint.home | Лети к отметке «Полоса» и заходи со стороны моря | Fly to the mark "Runway" and come in from the sea
+b2.hint.approach | {back} сбрось скорость, {gear} выпусти шасси, целься в начало полосы | {back} slow down, {gear} lower the gear, aim at the threshold
+b2.hint.flare | Над полосой убери тягу {back} и чуть подними нос | Over the runway cut the thrust {back} and raise the nose a little
+b2.hint.brake | Держи {jump}: тормоза | Hold {jump}: brakes
+b2.hint.formation | Встань слева от большого самолёта и держись рядом | Get on the left of the large aircraft and stay beside it
+b2.hint.answer | Ответь: {numbers} | Answer: {numbers}
+b2.hint.blind | Приборы не работают. Ищи огни | The instruments are dead. Look for lights
+b2.hint.run | {forward} + {sprint} бежать | {forward} + {sprint} to run
+b2.hint.bombers | Сначала бомбардировщики! {lock} захват, {rocket} ракета, {attack} пушка | The bombers first! {lock} lock, {rocket} missile, {attack} cannon
+b2.hint.fighters | Истребитель сзади? {decoys} ловушки и резкий поворот | A fighter behind you? {decoys} for decoys and turn hard
+b2.hint.narrow | Дорожка узкая: держись середины, садись медленно | The taxiway is narrow: keep to the middle, land slowly
+b2.key.sprint | Ctrl | Ctrl
+
+# ---- marks and things to use ----
+b2.mark.jet | Твой самолёт | Your aircraft
+b2.mark.marek | Рыжий | Ginger
+b2.mark.drone | Мишень | Target
+b2.mark.barge | Баржа | Barge
+b2.mark.runway | Полоса | Runway
+b2.mark.liner | Борт один | Flight One
+b2.mark.home | «Скала» | The Rock
+b2.mark.hangar | Ангар 1 | Hangar 1
+b2.mark.taxiway | Рулёжная дорожка | Taxiway
+b2.mark.fifth | Бомбардировщик | Bomber
+b2.spot.talk | Поговорить | Talk
+b2.spot.map | Подойти к карте | Look at the map
+
+# ---- what somebody will not forget ----
+b2.remember.promise | Юна запомнила твоё обещание | Yuna will remember your promise
+b2.remember.ring | У тебя кольцо Эмиля | You have Emil's ring
+b2.remember.obeyed | Холт запомнит, что ты промолчал | Holt will remember that you kept silent
+b2.remember.spoke | Холт запомнит, что ты сказал «три» | Holt will remember that you said "three"
+b2.remember.vera_truth | Вера запомнит, что ты ей поверил | Vera will remember that you believed her
+b2.remember.gave | Штаб доверяет тебе | Headquarters trusts you
+b2.remember.copy | Улика: копия записи ночного полёта | Evidence: a copy of the night recording
+b2.remember.refused | За тобой будут следить | You will be watched
+b2.remember.saved | «Скала» запомнит этот бой | The Rock will remember this battle
+
+# ---- what the player says ----
+b2.story.hangar.a1 | Обещаю | I promise
+b2.story.hangar.a2 | А дыры от снарядов? | And holes from shells?
+b2.story.hangar.a3 | Молча кивнуть | Nod in silence
+b2.story.hangar.b1 | Вся программа (все фигуры, около 12 минут) | The full programme (all figures, about 12 minutes)
+b2.story.hangar.b2 | Только главное (около 7 минут) | Just the essentials (about 7 minutes)
+b2.story.radar.a1 | Одна | One
+b2.story.radar.a2 | Две | Two
+b2.story.radar.a3 | Три | Three
+b2.story.canteen.a1 | Зачем на магнитофон? | Why on tape?
+b2.story.canteen.a2 | Промолчать | Say nothing
+b2.story.canteen.g1 | Ещё как понравится | She'll love it
+b2.story.canteen.g2 | Кивнуть | Nod
+b2.story.ida.a1 | Страшно лететь? | Are you scared of the flight?
+b2.story.ida.a2 | Гордишься собой? | Are you proud of yourself?
+b2.story.ida.a3 | Обнять её | Hug her
+b2.story.rain.a1 | Поставить самолётик на приборы | Put the paper plane on the panel
+b2.story.rain.a2 | Оставить в кармане | Keep it in your pocket
+b2.story.night.a1 | Три | Three
+b2.story.night.a2 | Промолчать | Say nothing
+b2.story.night.b1 | Развернуться на базу | Turn back to the base
+b2.story.night.b2 | Лететь дальше, в темноту, без приборов | Fly on, into the dark, without instruments
+b2.story.night.c1 | Щёлкнуть два раза | Click twice
+b2.story.after.a1 | Их было три | There were three
+b2.story.after.a2 | Промолчать | Say nothing
+b2.story.tape.a1 | Отдать запись | Hand over the recording
+b2.story.tape.a2 | Отдать, но сначала сделать копию | Hand it over, but make a copy first
+b2.story.tape.a3 | Отказаться | Refuse
+b2.story.tape.b1 | Три | Three
+b2.story.tape.b2 | Промолчать и посмотреть на дверь | Say nothing and look at the door
+
+# ---- the end of this part ----
+b2.credits.title | Титры | Credits
+b2.credits.next | Продолжение следует | To be continued
+b2.credits.choices | Что решил ты | What you decided
+b2.choice.promise | Ты пообещал Юне вернуть самолёт целым | You promised Yuna to bring the aircraft back in one piece
+b2.choice.three | Ты сказал в эфир: «Три» | You said on the air: "Three"
+b2.choice.silent | Ты промолчал про третью отметку | You kept silent about the third mark
+b2.choice.home | Ты выполнил приказ и вернулся | You obeyed the order and returned
+b2.choice.late | Ты полетел в темноту, но никого не нашёл | You flew into the dark but found nobody
+b2.choice.told | Ты сказал Холту правду | You told Holt the truth
+b2.choice.obeyed | Ты промолчал перед Холтом | You kept silent before Holt
+b2.choice.gave | Ты отдал запись | You handed over the recording
+b2.choice.copy | Ты отдал запись, но копия осталась у тебя | You handed over the recording, but kept a copy
+b2.choice.refused | Ты отказался отдать запись | You refused to hand over the recording
+b2.choice.all4 | Ни один бомбардировщик не дошёл до «Скалы» | Not one bomber reached the Rock
+b2.choice.hit | Часть бомбардировщиков дошла до «Скалы» | Some of the bombers reached the Rock
+b2.choice.nowar | Ты нашёл девятый остров, и войны не случилось | You found the ninth island, and the war never happened
+b2.credits.text | Автор мода\nКуштарбек Боютов\n\nГолоса\nСозданы на компьютере: синтез речи Supertonic 3 и RHVoice\n\nМузыка\nИз самой игры Minecraft\n\nСпасибо, что летал с нами | Author of the mod\nKushtarbek Boyutov\n\nVoices\nMade by a computer: speech synthesis with Supertonic 3 and RHVoice\n\nMusic\nFrom the game Minecraft itself\n\nThank you for flying with us

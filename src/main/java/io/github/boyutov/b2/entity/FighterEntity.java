@@ -182,6 +182,11 @@ public final class FighterEntity extends JetEntity {
 		return skill == 0 ? 0.4F : skill == 1 ? 0.5F : 0.6F;
 	}
 
+	/** Hit so badly that it falls: the story wants it. */
+	public void doom() {
+		if (level() instanceof ServerLevel level && !wrecked()) damage(level, 100 / frailty(), 0);
+	}
+
 	/** One rocket is enough. */
 	@Override
 	protected float frailty() {
@@ -201,6 +206,11 @@ public final class FighterEntity extends JetEntity {
 	@Override
 	public boolean manned() {
 		return !has(DYING) && power() > 0.02F;
+	}
+
+	@Override
+	public boolean hostile() {
+		return true;
 	}
 
 	/** Nothing solid between the two aircraft. */

@@ -78,7 +78,7 @@ public final class Far {
 
 	/** Ours, or somebody who sits in something of ours. */
 	public static boolean ours(Entity entity) {
-		return entity instanceof Distant || entity.getVehicle() instanceof Distant;
+		return entity instanceof Distant it && it.farthest() > 0 || entity.getVehicle() instanceof Distant;
 	}
 
 	/** Somebody under a parachute, whom the game would leave out long before the canopy. */

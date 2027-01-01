@@ -1,6 +1,7 @@
 package io.github.boyutov.b2.client;
 
 import io.github.boyutov.b2.client.audio.Audio;
+import io.github.boyutov.b2.client.story.Stage;
 import io.github.boyutov.b2.client.audio.Voice;
 import io.github.boyutov.b2.client.hud.Hud;
 import io.github.boyutov.b2.entity.B2Entity;
@@ -324,6 +325,7 @@ public final class Stunts {
 			rolled += turn;
 			if (Math.abs(rolled) > (rolls + 1) * 2 * Math.PI - 0.3) {
 				rolls++;
+				Stage.deed("roll");
 				name(rolls == 1 ? Component.translatable("b2.figure.roll") : Component.translatable("b2.figure.rolls", rolls));
 			}
 		}
@@ -335,7 +337,9 @@ public final class Stunts {
 			steepest = Math.max(steepest, path[1]);
 			deepest = Math.min(deepest, path[1]);
 			if (circled > 2 * Math.PI - 0.45) {
-				name(Component.translatable(steepest > 0.8 && deepest < -0.8 ? "b2.figure.loop" : "b2.figure.circle"));
+				boolean loop = steepest > 0.8 && deepest < -0.8;
+				Stage.deed(loop ? "loop" : "circle");
+				name(Component.translatable(loop ? "b2.figure.loop" : "b2.figure.circle"));
 				circled = steepest = deepest = 0;
 			}
 		}

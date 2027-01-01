@@ -20,8 +20,9 @@ public final class SharpTextures {
 	private SharpTextures() {
 	}
 
+	/** The aircraft. People are made of large pixels like everybody else in the game. */
 	public static boolean wanted(Identifier id) {
-		return id.getNamespace().equals(B2Mod.ID) && (id.getPath().startsWith("textures/entity/") || id.getPath().equals("textures/effect/puffs.png"));
+		return id.getNamespace().equals(B2Mod.ID) && (id.getPath().startsWith("textures/entity/") && !id.getPath().startsWith("textures/entity/person/") || id.getPath().equals("textures/effect/puffs.png"));
 	}
 
 	public static GpuSampler sampler() {

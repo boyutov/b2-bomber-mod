@@ -2,6 +2,7 @@ package io.github.boyutov.b2.client.mixin;
 
 import io.github.boyutov.b2.client.CameraRig;
 import io.github.boyutov.b2.client.Sight;
+import io.github.boyutov.b2.client.story.Director;
 import net.minecraft.client.Camera;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -33,6 +34,8 @@ public abstract class CameraMixin {
 	private Vector3f left;
 
 	@Shadow
+	private boolean detached;
+	@Shadow
 	private float yRot;
 	@Shadow
 	private float xRot;
@@ -45,14 +48,16 @@ public abstract class CameraMixin {
 
 	@Inject(method = "setup", at = @At("TAIL"))
 	private void b2$fly(Level level, Entity entity, boolean detached, boolean mirrored, float partial, CallbackInfo info) {
-		CameraRig.Shot shot = CameraRig.shot(entity, detached, mirrored, yRot, xRot, partial, false);
+		CameraRig.Shot scene = Director.now(partial), shot = scene != null ? scene : CameraRig.shot(entity, detached, mirrored, yRot, xRot, partial, false);
+		// in a scene the player sees himself as well
+		if (scene != null) this.detached = true;
 		float yaw = CameraRig.tremble(0), pitch = CameraRig.tremble(1);
 		if (shot == null) {
 			// an explosion nearby shakes everyone, not only the crew
 			if (yaw != 0) setRotation(yRot + yaw * 0.6F, xRot + pitch * 0.6F);
 			return;
 		}
-		float calm = (Sight.active() ? 0.12F : 1) * Mth.DEG_TO_RAD;
+		float calm = (scene != null ? 0.3F : Sight.active() ? 0.12F : 1) * Mth.DEG_TO_RAD;
 		Quaternionf turn = shot.turn().rotateY(-yaw * calm).rotateX(-pitch * calm);
 		turn.transform(forwards.set(0, 0, -1));
 		// the two angles are only an approximation: they know nothing of bank

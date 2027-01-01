@@ -1,0 +1,1841 @@
+{
+	"dawn.1": {
+		"who": "news",
+		"radio": true,
+		"ticks": 74,
+		"mouth": "7889987588858651017898679658883869730",
+		"mood": "TENDER"
+	},
+	"dawn.2": {
+		"who": "news",
+		"radio": true,
+		"ticks": 89,
+		"mouth": "677299679997465618837676443459746716386874520",
+		"mood": "SMILE"
+	},
+	"dawn.3": {
+		"who": "news",
+		"radio": true,
+		"ticks": 88,
+		"mouth": "49499715988895876629784788576953768584443640",
+		"mood": "STERN"
+	},
+	"dawn.4": {
+		"who": "south_news",
+		"radio": true,
+		"ticks": 104,
+		"mouth": "6862886366442005938467641049999597989697676666737441",
+		"mood": "TENDER"
+	},
+	"dawn.5": {
+		"who": "south_news",
+		"radio": true,
+		"ticks": 117,
+		"mouth": "96599762949696777967596778679499774765546466685466475643320",
+		"mood": "STERN"
+	},
+	"dawn.6": {
+		"who": "news",
+		"radio": true,
+		"ticks": 96,
+		"mouth": "949887667947300687284958178452006996877738776620",
+		"mood": "SMILE"
+	},
+	"dawn.guard1": {
+		"who": "guard",
+		"radio": false,
+		"ticks": 57,
+		"mouth": "56561369794893976127999676320",
+		"mood": "SMILE"
+	},
+	"hangar.yuna1": {
+		"who": "yuna",
+		"radio": false,
+		"ticks": 134,
+		"mouth": "9920686939100039451099857966400009233000685308399599463776784676510",
+		"mood": "SMILE"
+	},
+	"hangar.yuna2": {
+		"who": "yuna",
+		"radio": false,
+		"ticks": 78,
+		"mouth": "599588352982432521766799987746834334140",
+		"mood": "SMILE"
+	},
+	"hangar.yuna3": {
+		"who": "yuna",
+		"radio": false,
+		"ticks": 67,
+		"mouth": "9839947367746648410008945784593510",
+		"mood": "STERN"
+	},
+	"hangar.yuna4a": {
+		"who": "yuna",
+		"radio": false,
+		"ticks": 33,
+		"mouth": "28588539686868530",
+		"mood": "SMILE"
+	},
+	"hangar.yuna4b": {
+		"who": "yuna",
+		"radio": false,
+		"ticks": 64,
+		"mouth": "75859500029777200049478478645340",
+		"mood": "FEAR"
+	},
+	"hangar.yuna4c": {
+		"who": "yuna",
+		"radio": false,
+		"ticks": 62,
+		"mouth": "4949855496844845207878948655230",
+		"mood": "LAUGH"
+	},
+	"hangar.marek1": {
+		"who": "marek",
+		"radio": false,
+		"ticks": 87,
+		"mouth": "29763729893893951013533100075678589559745320",
+		"mood": "GRIN"
+	},
+	"hangar.marek2": {
+		"who": "marek",
+		"radio": false,
+		"ticks": 99,
+		"mouth": "87789897879526773790413100139749873966178334795520",
+		"mood": "SMILE"
+	},
+	"hangar.marek3": {
+		"who": "marek",
+		"radio": false,
+		"ticks": 74,
+		"mouth": "6739398595300017894799545664774695421",
+		"mood": "GRIN"
+	},
+	"hangar.marek4a": {
+		"who": "marek",
+		"radio": false,
+		"ticks": 105,
+		"mouth": "59969496510128917487301669392933300002959927555649530",
+		"mood": "SMILE"
+	},
+	"hangar.marek4b": {
+		"who": "marek",
+		"radio": false,
+		"ticks": 94,
+		"mouth": "19969622000049584100837796959449596369136427320",
+		"mood": "SMILE"
+	},
+	"hangar.marek5": {
+		"who": "marek",
+		"radio": false,
+		"ticks": 79,
+		"mouth": "5994932644100039939586881410958479844310",
+		"mood": "LAUGH"
+	},
+	"hangar.yuna5": {
+		"who": "yuna",
+		"radio": false,
+		"ticks": 51,
+		"mouth": "98644600096299765695836810",
+		"mood": "SMILE"
+	},
+	"hangar.yuna6": {
+		"who": "yuna",
+		"radio": false,
+		"ticks": 53,
+		"mouth": "955588345100499945545788410",
+		"mood": "LAUGH"
+	},
+	"start.vera1": {
+		"who": "vera",
+		"radio": true,
+		"ticks": 72,
+		"mouth": "173695948886100077965977600974988500",
+		"mood": "STERN"
+	},
+	"start.vera2": {
+		"who": "vera",
+		"radio": true,
+		"ticks": 110,
+		"mouth": "2496795384000395474988300059769579655989869928892787610",
+		"mood": "STERN"
+	},
+	"start.marek1": {
+		"who": "marek",
+		"radio": true,
+		"ticks": 117,
+		"mouth": "16948729874496687421003929885858396500002948668949939447510",
+		"mood": "SMILE"
+	},
+	"start.marek2": {
+		"who": "marek",
+		"radio": true,
+		"ticks": 34,
+		"mouth": "17947257959476630",
+		"mood": "SMILE"
+	},
+	"start.marek3": {
+		"who": "marek",
+		"radio": true,
+		"ticks": 37,
+		"mouth": "4997308589791875520",
+		"mood": "SMILE"
+	},
+	"start.marek4": {
+		"who": "marek",
+		"radio": true,
+		"ticks": 73,
+		"mouth": "3896953500008698976816406499598662510",
+		"mood": "SMILE"
+	},
+	"start.marek5": {
+		"who": "marek",
+		"radio": true,
+		"ticks": 44,
+		"mouth": "1953873158678698683410",
+		"mood": "SMILE"
+	},
+	"start.vera3": {
+		"who": "vera",
+		"radio": true,
+		"ticks": 102,
+		"mouth": "163672398694968687430077998679288893485786644996600",
+		"mood": "STERN"
+	},
+	"start.marek6": {
+		"who": "marek",
+		"radio": true,
+		"ticks": 61,
+		"mouth": "2737872001108995778484676999410",
+		"mood": "GRIN"
+	},
+	"steer.marek1": {
+		"who": "marek",
+		"radio": true,
+		"ticks": 89,
+		"mouth": "048795772994794476442001649379868287958735610",
+		"mood": "SMILE"
+	},
+	"steer.marek2": {
+		"who": "marek",
+		"radio": true,
+		"ticks": 88,
+		"mouth": "35683926620059959494995449796679410188553920",
+		"mood": "SMILE"
+	},
+	"steer.marek3": {
+		"who": "marek",
+		"radio": true,
+		"ticks": 37,
+		"mouth": "2685968349194499510",
+		"mood": "TENDER"
+	},
+	"steer.marek4": {
+		"who": "marek",
+		"radio": true,
+		"ticks": 33,
+		"mouth": "26719202965996500",
+		"mood": "SMILE"
+	},
+	"steer.marek5": {
+		"who": "marek",
+		"radio": true,
+		"ticks": 74,
+		"mouth": "1698597638841001965779939778983981610",
+		"mood": "SMILE"
+	},
+	"steer.marek6": {
+		"who": "marek",
+		"radio": true,
+		"ticks": 45,
+		"mouth": "29644897109694994997500",
+		"mood": "SURPRISE"
+	},
+	"tricks.marek1": {
+		"who": "marek",
+		"radio": true,
+		"ticks": 63,
+		"mouth": "17989858142028797964306677656310",
+		"mood": "SMILE"
+	},
+	"tricks.marek2": {
+		"who": "marek",
+		"radio": true,
+		"ticks": 27,
+		"mouth": "17948309497300",
+		"mood": "SMILE"
+	},
+	"tricks.marek3": {
+		"who": "marek",
+		"radio": true,
+		"ticks": 32,
+		"mouth": "1691368858671520",
+		"mood": "LAUGH"
+	},
+	"tricks.marek4": {
+		"who": "marek",
+		"radio": true,
+		"ticks": 76,
+		"mouth": "17868484100097846845965796859955886310",
+		"mood": "SMILE"
+	},
+	"tricks.marek5": {
+		"who": "marek",
+		"radio": true,
+		"ticks": 84,
+		"mouth": "179598194943100396267729972736576696663820",
+		"mood": "SMILE"
+	},
+	"tricks.holt1": {
+		"who": "holt",
+		"radio": true,
+		"ticks": 35,
+		"mouth": "396259536146949310",
+		"mood": "STERN"
+	},
+	"tricks.marek6": {
+		"who": "marek",
+		"radio": true,
+		"ticks": 20,
+		"mouth": "2949485740",
+		"mood": "TIRED"
+	},
+	"tricks.marek7": {
+		"who": "marek",
+		"radio": true,
+		"ticks": 62,
+		"mouth": "2759989783410668819968787178430",
+		"mood": "SMILE"
+	},
+	"signs.marek1": {
+		"who": "marek",
+		"radio": true,
+		"ticks": 143,
+		"mouth": "179195939797576855748768434102877932005967777107959597916787883279298500",
+		"mood": "CALM"
+	},
+	"signs.marek2": {
+		"who": "marek",
+		"radio": true,
+		"ticks": 68,
+		"mouth": "3975730015997777789848783967585840",
+		"mood": "TENDER"
+	},
+	"signs.marek3": {
+		"who": "marek",
+		"radio": true,
+		"ticks": 74,
+		"mouth": "3965935979730005965105697641199749610",
+		"mood": "GRIN"
+	},
+	"signs.marek4": {
+		"who": "marek",
+		"radio": true,
+		"ticks": 135,
+		"mouth": "15965462200279579686588655100486594733101979731002969598789971988310",
+		"mood": "TIRED"
+	},
+	"signs.marek5": {
+		"who": "marek",
+		"radio": true,
+		"ticks": 77,
+		"mouth": "299248295762001967946300054596953946520",
+		"mood": "LAUGH"
+	},
+	"signs.holt1": {
+		"who": "holt",
+		"radio": true,
+		"ticks": 42,
+		"mouth": "387540002999596495710",
+		"mood": "STERN"
+	},
+	"signs.marek6": {
+		"who": "marek",
+		"radio": true,
+		"ticks": 42,
+		"mouth": "188851989395925884720",
+		"mood": "LAUGH"
+	},
+	"radar.vera1": {
+		"who": "vera",
+		"radio": true,
+		"ticks": 73,
+		"mouth": "1637497974959750018786688849775967100",
+		"mood": "STERN"
+	},
+	"radar.vera2": {
+		"who": "vera",
+		"radio": true,
+		"ticks": 85,
+		"mouth": "1978489500069794545841494975667993929777500",
+		"mood": "STERN"
+	},
+	"radar.vera3": {
+		"who": "vera",
+		"radio": true,
+		"ticks": 96,
+		"mouth": "487766688821028747996848506939558884978556889420",
+		"mood": "TENDER"
+	},
+	"radar.nora1": {
+		"who": "nora",
+		"radio": true,
+		"ticks": 90,
+		"mouth": "018576784710097959755678147878979977774976300",
+		"mood": "STERN"
+	},
+	"radar.marek1": {
+		"who": "marek",
+		"radio": true,
+		"ticks": 24,
+		"mouth": "283966964710",
+		"mood": "LAUGH"
+	},
+	"range.marek1": {
+		"who": "marek",
+		"radio": true,
+		"ticks": 118,
+		"mouth": "18692969498649481011978757200001987738847384776891878885730",
+		"mood": "SMILE"
+	},
+	"range.marek2": {
+		"who": "marek",
+		"radio": true,
+		"ticks": 98,
+		"mouth": "1777979974872663410003949996498498237776948858200",
+		"mood": "FOCUS"
+	},
+	"range.marek3": {
+		"who": "marek",
+		"radio": true,
+		"ticks": 73,
+		"mouth": "4998631004959878694669785587937871300",
+		"mood": "SMILE"
+	},
+	"range.marek4": {
+		"who": "marek",
+		"radio": true,
+		"ticks": 77,
+		"mouth": "499596638379917500000496947777298493300"
+	},
+	"range.marek5": {
+		"who": "marek",
+		"radio": true,
+		"ticks": 63,
+		"mouth": "29892756941167677458697753975300",
+		"mood": "SMILE"
+	},
+	"range.yuna1": {
+		"who": "yuna",
+		"radio": true,
+		"ticks": 20,
+		"mouth": "4687388800",
+		"mood": "SMILE"
+	},
+	"range.marek6": {
+		"who": "marek",
+		"radio": true,
+		"ticks": 82,
+		"mouth": "37498494974686403499935956105847639594610"
+	},
+	"range.marek7": {
+		"who": "marek",
+		"radio": true,
+		"ticks": 35,
+		"mouth": "097977579868497300",
+		"mood": "SMILE"
+	},
+	"range.marek8": {
+		"who": "marek",
+		"radio": true,
+		"ticks": 72,
+		"mouth": "267741017799795768100779865984996110",
+		"mood": "SMILE"
+	},
+	"range.vera1": {
+		"who": "vera",
+		"radio": true,
+		"ticks": 96,
+		"mouth": "072857776650009697996677765788200176989878757400",
+		"mood": "STERN"
+	},
+	"range.vera2": {
+		"who": "vera",
+		"radio": true,
+		"ticks": 19,
+		"mouth": "2979975100",
+		"mood": "FOCUS"
+	},
+	"range.marek9": {
+		"who": "marek",
+		"radio": true,
+		"ticks": 86,
+		"mouth": "4959610006697975995759730079962663967186420",
+		"mood": "SMILE"
+	},
+	"range.marek10": {
+		"who": "marek",
+		"radio": true,
+		"ticks": 60,
+		"mouth": "275996869788668872730188956740",
+		"mood": "GRIN"
+	},
+	"range.friend1": {
+		"who": "marek",
+		"radio": true,
+		"ticks": 58,
+		"mouth": "39951000958963004974895972710",
+		"mood": "FEAR"
+	},
+	"range.friend2": {
+		"who": "marek",
+		"radio": true,
+		"ticks": 39,
+		"mouth": "07479667597499382300",
+		"mood": "ANGRY"
+	},
+	"range.marek11": {
+		"who": "marek",
+		"radio": true,
+		"ticks": 59,
+		"mouth": "295561068968671016856849868300",
+		"mood": "SMILE"
+	},
+	"land.vera1": {
+		"who": "vera",
+		"radio": true,
+		"ticks": 111,
+		"mouth": "47986978117696697718500009684958000399958694036881778300",
+		"mood": "SMILE"
+	},
+	"land.marek1": {
+		"who": "marek",
+		"radio": true,
+		"ticks": 69,
+		"mouth": "25692298389648751520794987974971410",
+		"mood": "STERN"
+	},
+	"land.marek2": {
+		"who": "marek",
+		"radio": true,
+		"ticks": 66,
+		"mouth": "139599728968889384794996754728430",
+		"mood": "FOCUS"
+	},
+	"land.marek3": {
+		"who": "marek",
+		"radio": true,
+		"ticks": 75,
+		"mouth": "19499497575981567577765100886678277410",
+		"mood": "TENDER"
+	},
+	"land.marek4": {
+		"who": "marek",
+		"radio": true,
+		"ticks": 35,
+		"mouth": "038795927409595410",
+		"mood": "FEAR"
+	},
+	"land.marek5": {
+		"who": "marek",
+		"radio": true,
+		"ticks": 32,
+		"mouth": "2691842795583720",
+		"mood": "FEAR"
+	},
+	"land.vera2": {
+		"who": "vera",
+		"radio": true,
+		"ticks": 44,
+		"mouth": "2959662198756858558600",
+		"mood": "STERN"
+	},
+	"land.yuna1": {
+		"who": "yuna",
+		"radio": true,
+		"ticks": 64,
+		"mouth": "25993879558968988700595973726200",
+		"mood": "ANGRY"
+	},
+	"land.vera3": {
+		"who": "vera",
+		"radio": true,
+		"ticks": 63,
+		"mouth": "47957588858342877876493946848100"
+	},
+	"land.marek6": {
+		"who": "marek",
+		"radio": true,
+		"ticks": 57,
+		"mouth": "01950003929920168888948886200",
+		"mood": "SMILE"
+	},
+	"canteen.news1": {
+		"who": "news",
+		"radio": true,
+		"ticks": 121,
+		"mouth": "1799957775266660843989730059836886875962977555894559689774510",
+		"mood": "TENDER"
+	},
+	"canteen.news2": {
+		"who": "news",
+		"radio": true,
+		"ticks": 122,
+		"mouth": "6999797751997573956765727510002498694989877339895877575842740",
+		"mood": "TENDER"
+	},
+	"canteen.cook1": {
+		"who": "cook",
+		"radio": false,
+		"ticks": 52,
+		"mouth": "69665564731201899848498740",
+		"mood": "TENDER"
+	},
+	"canteen.guard1": {
+		"who": "guard",
+		"radio": false,
+		"ticks": 54,
+		"mouth": "585694542948309899797797260",
+		"mood": "WORRY"
+	},
+	"canteen.cook2": {
+		"who": "cook",
+		"radio": false,
+		"ticks": 57,
+		"mouth": "99775967386588630089848773510",
+		"mood": "SMILE"
+	},
+	"canteen.guard2a": {
+		"who": "guard",
+		"radio": false,
+		"ticks": 74,
+		"mouth": "5846846876200758646796920098684997930",
+		"mood": "SMILE"
+	},
+	"canteen.guard2b": {
+		"who": "guard",
+		"radio": false,
+		"ticks": 53,
+		"mouth": "394761096858773688679997710",
+		"mood": "TENDER"
+	},
+	"canteen.cook3": {
+		"who": "cook",
+		"radio": false,
+		"ticks": 125,
+		"mouth": "992519377645767630005966992976367300393986867254520458576466620",
+		"mood": "TENDER"
+	},
+	"canteen.marek1": {
+		"who": "marek",
+		"radio": false,
+		"ticks": 71,
+		"mouth": "179391794210002795939294320000497510",
+		"mood": "LAUGH"
+	},
+	"canteen.marek2": {
+		"who": "marek",
+		"radio": false,
+		"ticks": 114,
+		"mouth": "591869221001744493888967639667841006777967895100019649421",
+		"mood": "GRIN"
+	},
+	"canteen.vera1": {
+		"who": "vera",
+		"radio": false,
+		"ticks": 93,
+		"mouth": "88967669097959799583647363734220003953882964220",
+		"mood": "TENDER"
+	},
+	"canteen.vera2": {
+		"who": "vera",
+		"radio": false,
+		"ticks": 80,
+		"mouth": "4986774797681685101777686888678864658530",
+		"mood": "STERN"
+	},
+	"canteen.vera3": {
+		"who": "vera",
+		"radio": false,
+		"ticks": 70,
+		"mouth": "92889363510029897733846729774593740",
+		"mood": "TENDER"
+	},
+	"canteen.vera4a": {
+		"who": "vera",
+		"radio": false,
+		"ticks": 71,
+		"mouth": "397479997857726300009586787545524510",
+		"mood": "STERN"
+	},
+	"canteen.vera4b": {
+		"who": "vera",
+		"radio": false,
+		"ticks": 24,
+		"mouth": "949564675380",
+		"mood": "LAUGH"
+	},
+	"canteen.oskar1": {
+		"who": "oskar",
+		"radio": false,
+		"ticks": 72,
+		"mouth": "278672262410039573978698300696774741",
+		"mood": "SMILE"
+	},
+	"canteen.yuna1": {
+		"who": "yuna",
+		"radio": false,
+		"ticks": 47,
+		"mouth": "494594934133569243561220",
+		"mood": "ANGRY"
+	},
+	"canteen.oskar2": {
+		"who": "oskar",
+		"radio": false,
+		"ticks": 56,
+		"mouth": "3949926443771544100289967841",
+		"mood": "TIRED"
+	},
+	"canteen.yuna2": {
+		"who": "yuna",
+		"radio": false,
+		"ticks": 97,
+		"mouth": "7995986723630039759386645203893699655863994684740",
+		"mood": "TIRED"
+	},
+	"canteen.holt1": {
+		"who": "holt",
+		"radio": false,
+		"ticks": 110,
+		"mouth": "2966549443294754520001977727210003919694893711573307621",
+		"mood": "STERN"
+	},
+	"canteen.holt2": {
+		"who": "holt",
+		"radio": false,
+		"ticks": 83,
+		"mouth": "769849917194475320098552731000092956487420",
+		"mood": "STERN"
+	},
+	"canteen.holt3": {
+		"who": "holt",
+		"radio": false,
+		"ticks": 41,
+		"mouth": "669827735734001864910",
+		"mood": "STERN"
+	},
+	"toast.holt1": {
+		"who": "holt",
+		"radio": false,
+		"ticks": 45,
+		"mouth": "57695894210757958445410",
+		"mood": "STERN"
+	},
+	"toast.marek1": {
+		"who": "marek",
+		"radio": false,
+		"ticks": 13,
+		"mouth": "9283830",
+		"mood": "GRIN"
+	},
+	"toast.holt2": {
+		"who": "holt",
+		"radio": false,
+		"ticks": 108,
+		"mouth": "593649905374787739139834860545930000127936559565547410",
+		"mood": "STERN"
+	},
+	"toast.holt3": {
+		"who": "holt",
+		"radio": false,
+		"ticks": 18,
+		"mouth": "497594531",
+		"mood": "TENDER"
+	},
+	"toast.all": {
+		"who": "all",
+		"radio": false,
+		"ticks": 24,
+		"mouth": "179879887741",
+		"mood": "SMILE"
+	},
+	"toast.yuna1": {
+		"who": "yuna",
+		"radio": false,
+		"ticks": 94,
+		"mouth": "87627946400066492946100075669648563000568085980",
+		"mood": "SMILE"
+	},
+	"toast.nora1": {
+		"who": "nora",
+		"radio": false,
+		"ticks": 49,
+		"mouth": "5868658777359568775869631",
+		"mood": "STERN"
+	},
+	"toast.oskar1": {
+		"who": "oskar",
+		"radio": false,
+		"ticks": 28,
+		"mouth": "49299595544341",
+		"mood": "SMILE"
+	},
+	"toast.yuna2": {
+		"who": "yuna",
+		"radio": false,
+		"ticks": 40,
+		"mouth": "88067820029703957320",
+		"mood": "FEAR"
+	},
+	"toast.marek2": {
+		"who": "marek",
+		"radio": false,
+		"ticks": 40,
+		"mouth": "56343794311089958661",
+		"mood": "GRIN"
+	},
+	"ida.1": {
+		"who": "ida",
+		"radio": false,
+		"ticks": 56,
+		"mouth": "6956894969965447585954356330",
+		"mood": "SMILE"
+	},
+	"ida.2": {
+		"who": "marek",
+		"radio": false,
+		"ticks": 67,
+		"mouth": "6894200192529558914078751947538400",
+		"mood": "SMILE"
+	},
+	"ida.3": {
+		"who": "ida",
+		"radio": false,
+		"ticks": 50,
+		"mouth": "6889968677687964741694640",
+		"mood": "TENDER"
+	},
+	"ida.4": {
+		"who": "ida",
+		"radio": false,
+		"ticks": 37,
+		"mouth": "9499744969366772520",
+		"mood": "TENDER"
+	},
+	"ida.5": {
+		"who": "ida",
+		"radio": false,
+		"ticks": 134,
+		"mouth": "5976441956298588768776300055782719456587151097999949746410018864520",
+		"mood": "SMILE"
+	},
+	"ida.6": {
+		"who": "ida",
+		"radio": false,
+		"ticks": 97,
+		"mouth": "7299959687974658530017999895757985956447767796410",
+		"mood": "CALM"
+	},
+	"ida.7a": {
+		"who": "ida",
+		"radio": false,
+		"ticks": 94,
+		"mouth": "96957746300088410098998751000999819887957574730",
+		"mood": "CALM"
+	},
+	"ida.7b": {
+		"who": "ida",
+		"radio": false,
+		"ticks": 89,
+		"mouth": "985652009799877898897949564421028971566555310",
+		"mood": "CRY"
+	},
+	"ida.7c": {
+		"who": "ida",
+		"radio": false,
+		"ticks": 62,
+		"mouth": "9840000955924630395976957843430",
+		"mood": "LAUGH"
+	},
+	"ida.8": {
+		"who": "ida",
+		"radio": false,
+		"ticks": 89,
+		"mouth": "595541098499793998636733402696748376376864110",
+		"mood": "TENDER"
+	},
+	"ida.9": {
+		"who": "ida",
+		"radio": false,
+		"ticks": 69,
+		"mouth": "99763875749873854875577797864664110",
+		"mood": "SMILE"
+	},
+	"ida.10": {
+		"who": "ida",
+		"radio": false,
+		"ticks": 59,
+		"mouth": "594789587738877169972794966510",
+		"mood": "TENDER"
+	},
+	"ida.11": {
+		"who": "ida",
+		"radio": false,
+		"ticks": 19,
+		"mouth": "8966371420",
+		"mood": "LAUGH"
+	},
+	"brief.holt1": {
+		"who": "holt",
+		"radio": false,
+		"ticks": 123,
+		"mouth": "39757762629641943953100016748484785779593711995100239958464511",
+		"mood": "STERN"
+	},
+	"brief.holt2": {
+		"who": "holt",
+		"radio": false,
+		"ticks": 85,
+		"mouth": "7482694449561872100018695969592135936693230",
+		"mood": "STERN"
+	},
+	"brief.holt3": {
+		"who": "holt",
+		"radio": false,
+		"ticks": 50,
+		"mouth": "4965457398534783000679521",
+		"mood": "STERN"
+	},
+	"brief.marek1": {
+		"who": "marek",
+		"radio": false,
+		"ticks": 27,
+		"mouth": "74610688958751",
+		"mood": "GRIN"
+	},
+	"brief.holt4": {
+		"who": "holt",
+		"radio": false,
+		"ticks": 15,
+		"mouth": "94778220",
+		"mood": "STERN"
+	},
+	"rain.yuna1": {
+		"who": "yuna",
+		"radio": false,
+		"ticks": 108,
+		"mouth": "686555835400197689919274679722200025697759997353685851",
+		"mood": "TENDER"
+	},
+	"rain.yuna2": {
+		"who": "yuna",
+		"radio": false,
+		"ticks": 51,
+		"mouth": "39883105695578620067670410"
+	},
+	"night.captain1": {
+		"who": "captain",
+		"radio": true,
+		"ticks": 105,
+		"mouth": "16599859579769888456400038676998878300159665979678400",
+		"mood": "TENDER"
+	},
+	"night.teo1": {
+		"who": "teo",
+		"radio": false,
+		"ticks": 67,
+		"mouth": "6895493538555844410000962957749620"
+	},
+	"night.ida1": {
+		"who": "ida",
+		"radio": false,
+		"ticks": 78,
+		"mouth": "599691485620699862103949984897639784440",
+		"mood": "SMILE"
+	},
+	"night.teo2": {
+		"who": "teo",
+		"radio": false,
+		"ticks": 73,
+		"mouth": "4992990656767641000179445549573346210",
+		"mood": "TENDER"
+	},
+	"night.vera1": {
+		"who": "vera",
+		"radio": true,
+		"ticks": 86,
+		"mouth": "1594949778839967401927845996978498682777220",
+		"mood": "STERN"
+	},
+	"night.marek1": {
+		"who": "marek",
+		"radio": true,
+		"ticks": 94,
+		"mouth": "16472199687396100195657786765992962889869955620",
+		"near": true,
+		"mood": "TIRED"
+	},
+	"night.marek2": {
+		"who": "marek",
+		"radio": true,
+		"ticks": 72,
+		"mouth": "369971000796991927561069675847765510",
+		"mood": "SMILE"
+	},
+	"night.vera2": {
+		"who": "vera",
+		"radio": true,
+		"ticks": 64,
+		"mouth": "39776500586949999259710397673710",
+		"near": true,
+		"mood": "SMILE"
+	},
+	"night.captain2": {
+		"who": "captain",
+		"radio": true,
+		"ticks": 93,
+		"mouth": "16699849679598498864955678848688620026666647610",
+		"mood": "SMILE"
+	},
+	"night.marek3": {
+		"who": "marek",
+		"radio": true,
+		"ticks": 74,
+		"mouth": "3994968287396100031966969576835899310",
+		"mood": "LAUGH"
+	},
+	"night.ida2": {
+		"who": "ida",
+		"radio": false,
+		"ticks": 29,
+		"mouth": "594641399986410",
+		"mood": "SMILE"
+	},
+	"night.ida3": {
+		"who": "ida",
+		"radio": false,
+		"ticks": 18,
+		"mouth": "577819382",
+		"mood": "WORRY"
+	},
+	"night.vera11": {
+		"who": "vera",
+		"radio": false,
+		"ticks": 42,
+		"mouth": "928984972355798596341",
+		"mood": "FEAR"
+	},
+	"night.captain3": {
+		"who": "captain",
+		"radio": true,
+		"ticks": 69,
+		"mouth": "28996788599877499788945758567847500",
+		"mood": "FOCUS"
+	},
+	"night.teo3": {
+		"who": "teo",
+		"radio": false,
+		"ticks": 37,
+		"mouth": "5583005925231299540",
+		"mood": "FEAR"
+	},
+	"night.vera3": {
+		"who": "vera",
+		"radio": true,
+		"ticks": 54,
+		"mouth": "074857394741001888499686220",
+		"mood": "STERN"
+	},
+	"night.vera4": {
+		"who": "vera",
+		"radio": true,
+		"ticks": 60,
+		"mouth": "376948612893660053937515995700",
+		"near": true,
+		"mood": "SURPRISE"
+	},
+	"night.marek4": {
+		"who": "marek",
+		"radio": true,
+		"ticks": 85,
+		"mouth": "3588884000496984878799696100069977894776310",
+		"near": true,
+		"mood": "FOCUS"
+	},
+	"night.vera5": {
+		"who": "vera",
+		"radio": true,
+		"ticks": 16,
+		"mouth": "39397510",
+		"near": true,
+		"mood": "FOCUS"
+	},
+	"night.marek5": {
+		"who": "marek",
+		"radio": true,
+		"ticks": 55,
+		"mouth": "3976998810879554940000895200",
+		"near": true,
+		"mood": "FEAR"
+	},
+	"night.vera6": {
+		"who": "vera",
+		"radio": true,
+		"ticks": 46,
+		"mouth": "39889394100789587583600",
+		"near": true,
+		"mood": "FEAR"
+	},
+	"night.vera7": {
+		"who": "vera",
+		"radio": true,
+		"ticks": 46,
+		"mouth": "05385000467897999699710",
+		"near": true,
+		"mood": "FEAR"
+	},
+	"night.staff1": {
+		"who": "staff",
+		"radio": true,
+		"ticks": 58,
+		"mouth": "27465597968873897600997496300",
+		"mood": "STERN"
+	},
+	"night.vera8": {
+		"who": "vera",
+		"radio": true,
+		"ticks": 73,
+		"mouth": "2687586649989482139488767301947887200",
+		"mood": "TENDER"
+	},
+	"night.vera9": {
+		"who": "vera",
+		"radio": true,
+		"ticks": 50,
+		"mouth": "0747478969848213979818610",
+		"near": true,
+		"mood": "WORRY"
+	},
+	"night.vera10": {
+		"who": "vera",
+		"radio": true,
+		"ticks": 96,
+		"mouth": "249952820059659500197695000677693939678379778610",
+		"near": true,
+		"mood": "TENDER"
+	},
+	"night.join1": {
+		"who": "marek",
+		"radio": true,
+		"ticks": 63,
+		"mouth": "17455499874369840027897463978510",
+		"mood": "GRIN"
+	},
+	"night.join2": {
+		"who": "captain",
+		"radio": true,
+		"ticks": 85,
+		"mouth": "3799966943989375002678789986588879585997820",
+		"mood": "SMILE"
+	},
+	"dark.staff1": {
+		"who": "staff",
+		"radio": true,
+		"ticks": 51,
+		"mouth": "17567888868794186999944300",
+		"mood": "ANGRY"
+	},
+	"dark.vera1": {
+		"who": "vera",
+		"radio": true,
+		"ticks": 97,
+		"mouth": "1889768577977420008394977879577577720002779866400",
+		"mood": "FOCUS"
+	},
+	"dark.vera2": {
+		"who": "vera",
+		"radio": true,
+		"ticks": 65,
+		"mouth": "197794987710197727076948969655300",
+		"mood": "FOCUS"
+	},
+	"dark.vera3": {
+		"who": "vera",
+		"radio": true,
+		"ticks": 115,
+		"mouth": "0636740008688519610009697958849851003979559664000293987100",
+		"mood": "TENDER"
+	},
+	"dark.captain1": {
+		"who": "captain",
+		"radio": true,
+		"ticks": 115,
+		"mouth": "2697967568894895405748771000677886684000798988785947469500",
+		"mood": "TIRED"
+	},
+	"dark.ida1": {
+		"who": "ida",
+		"radio": false,
+		"ticks": 84,
+		"mouth": "696987789498374510058679589496787498986530",
+		"mood": "CRY"
+	},
+	"dark.marek1": {
+		"who": "marek",
+		"radio": false,
+		"ticks": 117,
+		"mouth": "45241000046959694690697479544718772000027266983320001499720",
+		"mood": "ANGRY"
+	},
+	"dark.ida2": {
+		"who": "ida",
+		"radio": false,
+		"ticks": 71,
+		"mouth": "394524120008889877518635179685196720",
+		"mood": "FOCUS"
+	},
+	"dark.news1": {
+		"who": "news",
+		"radio": true,
+		"ticks": 122,
+		"mouth": "2199566785969347755464895898274967846100179895967596765783740"
+	},
+	"dark.marek2": {
+		"who": "marek",
+		"radio": false,
+		"ticks": 32,
+		"mouth": "8669831668205561",
+		"mood": "GRIN"
+	},
+	"after.yuna1": {
+		"who": "yuna",
+		"radio": false,
+		"ticks": 44,
+		"mouth": "7398202897813466598561",
+		"mood": "FEAR"
+	},
+	"after.yuna2": {
+		"who": "yuna",
+		"radio": false,
+		"ticks": 46,
+		"mouth": "78549763730367674986240",
+		"mood": "WORRY"
+	},
+	"after.yuna3": {
+		"who": "yuna",
+		"radio": false,
+		"ticks": 39,
+		"mouth": "35932698500577996610",
+		"mood": "CRY"
+	},
+	"after.yuna4": {
+		"who": "yuna",
+		"radio": false,
+		"ticks": 44,
+		"mouth": "8802200851400989595350"
+	},
+	"after.holt1": {
+		"who": "holt",
+		"radio": false,
+		"ticks": 53,
+		"mouth": "848993984541000198954578441",
+		"mood": "STERN"
+	},
+	"after.holt2": {
+		"who": "holt",
+		"radio": false,
+		"ticks": 49,
+		"mouth": "8592691852000168296413820",
+		"mood": "STERN"
+	},
+	"after.holt3a": {
+		"who": "holt",
+		"radio": false,
+		"ticks": 53,
+		"mouth": "595971946348310009965478320",
+		"mood": "TIRED"
+	},
+	"after.holt3b": {
+		"who": "holt",
+		"radio": false,
+		"ticks": 30,
+		"mouth": "864983510573780",
+		"mood": "TIRED"
+	},
+	"after.news1": {
+		"who": "news",
+		"radio": true,
+		"ticks": 119,
+		"mouth": "178692799964765937678259373945766478200058939596859657684520",
+		"mood": "STERN"
+	},
+	"after.south1": {
+		"who": "south_news",
+		"radio": true,
+		"ticks": 108,
+		"mouth": "887787878889859839449959777976410879977648637678494430",
+		"mood": "STERN"
+	},
+	"after.news2": {
+		"who": "news",
+		"radio": true,
+		"ticks": 70,
+		"mouth": "89946156658739692994877746961372430",
+		"mood": "STERN"
+	},
+	"after.south2": {
+		"who": "south_news",
+		"radio": true,
+		"ticks": 39,
+		"mouth": "66797689945958844521",
+		"mood": "STERN"
+	},
+	"alarm.vera1": {
+		"who": "vera",
+		"radio": true,
+		"ticks": 140,
+		"mouth": "",
+		"mood": "FEAR"
+	},
+	"alarm.cook1": {
+		"who": "cook",
+		"radio": false,
+		"ticks": 62,
+		"mouth": "9855196738938641128544799729611",
+		"mood": "TENDER"
+	},
+	"alarm.guard1": {
+		"who": "guard",
+		"radio": false,
+		"ticks": 32,
+		"mouth": "9967596589579620",
+		"mood": "FEAR"
+	},
+	"alarm.guard2": {
+		"who": "guard",
+		"radio": false,
+		"ticks": 11,
+		"mouth": "898520",
+		"mood": "FEAR"
+	},
+	"alarm.guard3": {
+		"who": "guard",
+		"radio": false,
+		"ticks": 53,
+		"mouth": "677610018694097859846865610",
+		"mood": "SMILE"
+	},
+	"alarm.guard4": {
+		"who": "guard",
+		"radio": false,
+		"ticks": 52,
+		"mouth": "96939764048996549887695960",
+		"mood": "CRY"
+	},
+	"alarm.vera14": {
+		"who": "vera",
+		"radio": true,
+		"ticks": 97,
+		"mouth": ""
+	},
+	"alarm.tech1": {
+		"who": "tech",
+		"radio": false,
+		"ticks": 44,
+		"mouth": "7956406989472379672540",
+		"mood": "CRY"
+	},
+	"alarm.yuna1": {
+		"who": "yuna",
+		"radio": false,
+		"ticks": 103,
+		"mouth": "3219641000008895997256500148694779535657661795877410"
+	},
+	"alarm.yuna2": {
+		"who": "yuna",
+		"radio": false,
+		"ticks": 65,
+		"mouth": "299795646966231017933100493574300",
+		"mood": "WORRY"
+	},
+	"alarm.vera2": {
+		"who": "vera",
+		"radio": true,
+		"ticks": 140,
+		"mouth": "0637777833007895979569195967300069679917479386300039644477696379785900",
+		"mood": "FOCUS"
+	},
+	"alarm.oskar1": {
+		"who": "oskar",
+		"radio": true,
+		"ticks": 102,
+		"mouth": "296591984210003757586976772947997333100726287976720",
+		"mood": "FOCUS"
+	},
+	"alarm.nora1": {
+		"who": "nora",
+		"radio": true,
+		"ticks": 51,
+		"mouth": "01756509958895678776957300",
+		"mood": "STERN"
+	},
+	"alarm.vera3": {
+		"who": "vera",
+		"radio": true,
+		"ticks": 90,
+		"mouth": "176939965599937878584831497775711679879928210",
+		"mood": "FOCUS"
+	},
+	"alarm.vera4": {
+		"who": "vera",
+		"radio": true,
+		"ticks": 35,
+		"mouth": "296897414894677300",
+		"mood": "SMILE"
+	},
+	"alarm.south1": {
+		"who": "south",
+		"radio": true,
+		"ticks": 47,
+		"mouth": "168974014939481029864300",
+		"near": true,
+		"mood": "FEAR"
+	},
+	"alarm.south2": {
+		"who": "south",
+		"radio": true,
+		"ticks": 43,
+		"mouth": "2876758991820285766200",
+		"near": true,
+		"mood": "CRY"
+	},
+	"alarm.vera15": {
+		"who": "vera",
+		"radio": true,
+		"ticks": 87,
+		"mouth": "39769687967492940002958875574720003958778200",
+		"mood": "FEAR"
+	},
+	"alarm.oskar2": {
+		"who": "oskar",
+		"radio": true,
+		"ticks": 55,
+		"mouth": "1969820027787951758776847400",
+		"mood": "TIRED"
+	},
+	"alarm.vera5": {
+		"who": "vera",
+		"radio": true,
+		"ticks": 40,
+		"mouth": "25696861474982698500",
+		"mood": "SMILE"
+	},
+	"alarm.vera6": {
+		"who": "vera",
+		"radio": true,
+		"ticks": 31,
+		"mouth": "4877997699663300",
+		"mood": "FOCUS"
+	},
+	"alarm.vera7": {
+		"who": "vera",
+		"radio": true,
+		"ticks": 43,
+		"mouth": "4699777119727857767100",
+		"mood": "FEAR"
+	},
+	"alarm.vera8": {
+		"who": "vera",
+		"radio": true,
+		"ticks": 65,
+		"mouth": "277999786650639291597818596738300",
+		"mood": "WORRY"
+	},
+	"alarm.nora2": {
+		"who": "nora",
+		"radio": true,
+		"ticks": 30,
+		"mouth": "184785899868210",
+		"mood": "FOCUS"
+	},
+	"alarm.oskar3": {
+		"who": "oskar",
+		"radio": true,
+		"ticks": 29,
+		"mouth": "399383830396810"
+	},
+	"alarm.nora3": {
+		"who": "nora",
+		"radio": true,
+		"ticks": 48,
+		"mouth": "396971002874959988496500",
+		"mood": "FOCUS"
+	},
+	"alarm.oskar4": {
+		"who": "oskar",
+		"radio": true,
+		"ticks": 96,
+		"mouth": "296956662000399678511017569549697297144199866820",
+		"mood": "TENDER"
+	},
+	"alarm.vera9": {
+		"who": "vera",
+		"radio": true,
+		"ticks": 60,
+		"mouth": "354965796679110394856799479610",
+		"mood": "SURPRISE"
+	},
+	"alarm.vera10": {
+		"who": "vera",
+		"radio": true,
+		"ticks": 31,
+		"mouth": "2699591977667400",
+		"mood": "TIRED"
+	},
+	"alarm.oskar5": {
+		"who": "oskar",
+		"radio": true,
+		"ticks": 55,
+		"mouth": "1756494899385296556968955640",
+		"mood": "TIRED"
+	},
+	"ram.vera1": {
+		"who": "vera",
+		"radio": true,
+		"ticks": 124,
+		"mouth": "47925476100025599793783830000855977164968987100273967777898300",
+		"near": true,
+		"mood": "FEAR"
+	},
+	"ram.vera2": {
+		"who": "vera",
+		"radio": true,
+		"ticks": 89,
+		"mouth": "074454009398779929600007978931000594598593100",
+		"near": true,
+		"mood": "CRY"
+	},
+	"ram.oskar1": {
+		"who": "oskar",
+		"radio": true,
+		"ticks": 15,
+		"mouth": "29597720",
+		"near": true,
+		"mood": "STERN"
+	},
+	"ram.vera3": {
+		"who": "vera",
+		"radio": true,
+		"ticks": 56,
+		"mouth": "1968959648447217777774889820",
+		"near": true,
+		"mood": "FEAR"
+	},
+	"ram.oskar2": {
+		"who": "oskar",
+		"radio": true,
+		"ticks": 18,
+		"mouth": "459999740",
+		"near": true,
+		"mood": "TENDER"
+	},
+	"ram.oskar3": {
+		"who": "oskar",
+		"radio": true,
+		"ticks": 79,
+		"mouth": "1744210006789997995689696430001568368510",
+		"near": true,
+		"mood": "TENDER"
+	},
+	"ram.oskar4": {
+		"who": "oskar",
+		"radio": true,
+		"ticks": 69,
+		"mouth": "28792992783410169896876711387856500",
+		"near": true,
+		"mood": "TIRED"
+	},
+	"ram.vera4": {
+		"who": "vera",
+		"radio": true,
+		"ticks": 65,
+		"mouth": "189937798100089697498630008838300",
+		"near": true,
+		"mood": "CRY"
+	},
+	"ram.oskar5": {
+		"who": "oskar",
+		"radio": true,
+		"ticks": 76,
+		"mouth": "49576858841178992100045878831697979910",
+		"near": true,
+		"mood": "STERN"
+	},
+	"ram.south1": {
+		"who": "south",
+		"radio": false,
+		"ticks": 49,
+		"mouth": "6775943997301777399844420",
+		"mood": "FEAR"
+	},
+	"ram.flyer1": {
+		"who": "flyer",
+		"radio": false,
+		"ticks": 13,
+		"mouth": "9884520",
+		"mood": "FEAR"
+	},
+	"ram.vera5": {
+		"who": "vera",
+		"radio": true,
+		"ticks": 33,
+		"mouth": "19660000978296000",
+		"near": true,
+		"mood": "WORRY"
+	},
+	"ram.vera6": {
+		"who": "vera",
+		"radio": true,
+		"ticks": 26,
+		"mouth": "3938648982700",
+		"near": true,
+		"mood": "WORRY"
+	},
+	"ram.vera7": {
+		"who": "vera",
+		"radio": true,
+		"ticks": 19,
+		"mouth": "2876748500",
+		"near": true,
+		"mood": "CRY"
+	},
+	"alarm.oskar6": {
+		"who": "oskar",
+		"radio": true,
+		"ticks": 43,
+		"mouth": "1977346320004986969510",
+		"mood": "STERN"
+	},
+	"alarm.vera11": {
+		"who": "vera",
+		"radio": true,
+		"ticks": 106,
+		"mouth": "04956489895887975710199495967838650978539695947696500",
+		"mood": "STERN"
+	},
+	"alarm.vera12": {
+		"who": "vera",
+		"radio": true,
+		"ticks": 33,
+		"mouth": "37197218499478200",
+		"mood": "TENDER"
+	},
+	"alarm.vera13": {
+		"who": "vera",
+		"radio": true,
+		"ticks": 78,
+		"mouth": "385966966930018599487582005595857845710",
+		"mood": "SMILE"
+	},
+	"ash.nora1": {
+		"who": "nora",
+		"radio": false,
+		"ticks": 13,
+		"mouth": "3993830"
+	},
+	"ash.nora2": {
+		"who": "nora",
+		"radio": false,
+		"ticks": 28,
+		"mouth": "73878968875950",
+		"mood": "FEAR"
+	},
+	"ash.yuna1": {
+		"who": "yuna",
+		"radio": false,
+		"ticks": 62,
+		"mouth": "6994975669438884732678596633661",
+		"mood": "FEAR"
+	},
+	"ash.yuna2": {
+		"who": "yuna",
+		"radio": false,
+		"ticks": 56,
+		"mouth": "7879196759476000685676298530",
+		"mood": "CRY"
+	},
+	"ash.tech1": {
+		"who": "tech",
+		"radio": false,
+		"ticks": 44,
+		"mouth": "7569956297559557534330",
+		"mood": "WORRY"
+	},
+	"ash.holt1": {
+		"who": "holt",
+		"radio": false,
+		"ticks": 54,
+		"mouth": "687576100036639410039193521",
+		"mood": "STERN"
+	},
+	"ash.holt2": {
+		"who": "holt",
+		"radio": false,
+		"ticks": 34,
+		"mouth": "48936952149566560",
+		"mood": "STERN"
+	},
+	"ash.holt2b": {
+		"who": "holt",
+		"radio": false,
+		"ticks": 44,
+		"mouth": "4795635744100299674240",
+		"mood": "STERN"
+	},
+	"tape.yuna1": {
+		"who": "yuna",
+		"radio": false,
+		"ticks": 61,
+		"mouth": "3965108939530009792976782373620",
+		"mood": "CRY"
+	},
+	"tape.yuna2": {
+		"who": "yuna",
+		"radio": false,
+		"ticks": 103,
+		"mouth": "3888276887568929567776400013858694595514055349958610",
+		"mood": "CALM"
+	},
+	"tape.holt1": {
+		"who": "holt",
+		"radio": false,
+		"ticks": 53,
+		"mouth": "929919721007945464855938220",
+		"mood": "STERN"
+	},
+	"tape.holt2": {
+		"who": "holt",
+		"radio": false,
+		"ticks": 75,
+		"mouth": "76995966520002654797518666814120003951",
+		"mood": "STERN"
+	},
+	"tape.holt3a": {
+		"who": "holt",
+		"radio": false,
+		"ticks": 73,
+		"mouth": "8943200009656443330000293891978763321",
+		"mood": "STERN"
+	},
+	"tape.yuna3b": {
+		"who": "yuna",
+		"radio": false,
+		"ticks": 57,
+		"mouth": "96966829767972000588586449850"
+	},
+	"tape.holt3b": {
+		"who": "holt",
+		"radio": false,
+		"ticks": 11,
+		"mouth": "863320",
+		"mood": "STERN"
+	},
+	"tape.yuna4b": {
+		"who": "yuna",
+		"radio": false,
+		"ticks": 62,
+		"mouth": "6957100996620198498799243649530",
+		"mood": "TENDER"
+	},
+	"tape.holt3c": {
+		"who": "holt",
+		"radio": false,
+		"ticks": 109,
+		"mouth": "3964988371229434632000067392952976092745521572993529520",
+		"mood": "CALM"
+	},
+	"tape.vera1": {
+		"who": "vera",
+		"radio": false,
+		"ticks": 101,
+		"mouth": "451740005987945969876594666200029838966976685294410",
+		"mood": "WORRY"
+	},
+	"tape.vera2": {
+		"who": "vera",
+		"radio": false,
+		"ticks": 40,
+		"mouth": "19888976500877984840",
+		"mood": "WORRY"
+	},
+	"tape.vera3a": {
+		"who": "vera",
+		"radio": false,
+		"ticks": 43,
+		"mouth": "6965895849267401857820",
+		"mood": "TENDER"
+	},
+	"tape.vera3b": {
+		"who": "vera",
+		"radio": false,
+		"ticks": 98,
+		"mouth": "9999540002599527973856100399997778355611998897850",
+		"mood": "FOCUS"
+	},
+	"tape.vera3c": {
+		"who": "vera",
+		"radio": false,
+		"ticks": 110,
+		"mouth": "9498946792610008995918710006989683766200074973669577540",
+		"mood": "TENDER"
+	},
+	"veil.voice1": {
+		"who": "voice",
+		"radio": false,
+		"ticks": 124,
+		"mouth": "49978985786664100093987689767630287946978200499665747449675330",
+		"mood": "STERN"
+	},
+	"veil.voice1b": {
+		"who": "voice",
+		"radio": false,
+		"ticks": 129,
+		"mouth": "49695966766630000848859398849520188929369993100659694635439585310",
+		"mood": "STERN"
+	},
+	"veil.veil1": {
+		"who": "veil",
+		"radio": false,
+		"ticks": 15,
+		"mouth": "95938810",
+		"mood": "TENDER"
+	},
+	"veil.voice2": {
+		"who": "voice",
+		"radio": false,
+		"ticks": 44,
+		"mouth": "3967897431394666581420",
+		"mood": "STERN"
+	},
+	"veil.veil2": {
+		"who": "veil",
+		"radio": false,
+		"ticks": 56,
+		"mouth": "7676879686100796698596649540",
+		"mood": "TENDER"
+	},
+	"veil.voice3": {
+		"who": "voice",
+		"radio": false,
+		"ticks": 35,
+		"mouth": "487749956925498310",
+		"mood": "STERN"
+	},
+	"veil.veil3": {
+		"who": "veil",
+		"radio": false,
+		"ticks": 49,
+		"mouth": "3854785799977748669587730",
+		"mood": "TENDER"
+	}
+}

@@ -2,6 +2,7 @@ package io.github.boyutov.b2.client;
 
 import io.github.boyutov.b2.client.audio.Audio;
 import io.github.boyutov.b2.client.audio.Voice;
+import io.github.boyutov.b2.client.story.Stage;
 import io.github.boyutov.b2.entity.B2Entity;
 import io.github.boyutov.b2.entity.BombEntity;
 import io.github.boyutov.b2.entity.RocketEntity;
@@ -183,6 +184,7 @@ public final class Sight {
 		inRange = false;
 		rocketReady = rocketSure = rocketReaches = false;
 		if (lockedAircraft()) ClientPlayNetworking.send(new ActionPayload(ActionPayload.AIMED, id, 0, 0, 0));
+		Stage.deed(lockedAircraft() ? "lock" : "lock_ground");
 		Audio.play("locked", Minecraft.getInstance().player.position(), 1, 1, 0);
 		Voice.say("lock", 30, null);
 	}

@@ -57,6 +57,12 @@ public class ParachuteEntity extends Entity implements Distant {
 		Net.blast(level, new BlastPayload(BlastPayload.EJECT, at, 1, speed));
 	}
 
+	/** Comes down with somebody who has just got out. */
+	public void drift(Vec3 at, Vec3 speed) {
+		velocity = speed.scale(0.4).add(0, 9, 0);
+		snapTo(at.x, at.y, at.z, random.nextFloat() * 360, 0);
+	}
+
 	public boolean open() {
 		return entityData.get(OPEN);
 	}

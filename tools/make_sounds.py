@@ -110,5 +110,76 @@ def mission():
     # a shell from the ground bursts in the air
     t = T(1.5); ogg('flak', hall((lp(noise(1.5), 420) * np.exp(-t * 11) * 9 + bp(noise(1.5), 500, 4200) * np.exp(-t * 24) * 3 + np.sin(2 * np.pi * (70 + 60 * np.exp(-t * 20)) * t) * np.exp(-t * 9) * 1.6), 1.1, .25, 1800))
 
+def story():
+    # small signs for the player: soft bells and a felt hammer
+    def bell(hz, sec, k=1.): t = T(sec); return k * (np.sin(2 * np.pi * hz * t) + .32 * np.sin(2 * np.pi * hz * 2.76 * t) * np.exp(-t * 9) + .12 * np.sin(2 * np.pi * hz * 5.4 * t) * np.exp(-t * 18)) * np.exp(-t * 5.2) * np.clip(t / .004, 0, 1)
+    ogg('ui_goal', hall(at(1.1, (0, bell(587, .9, .7)), (.11, bell(880, .9))), .9, .3, 3000), peak=.5)
+    ogg('ui_done', hall(at(1.5, (0, bell(659, .9, .7)), (.09, bell(880, .9, .8)), (.18, bell(1318, 1.2))), 1.1, .3, 3600), peak=.55)
+    ogg('ui_ring', hall(at(1.0, (0, bell(784, .9)), (.02, bell(1175, .8, .5))), .9, .35, 3600), peak=.55)
+    ogg('ui_ask', hall(at(.5, (0, lp(noise(.08), 900) * np.exp(-T(.08) * 60) * 3), (0, bell(440, .4, .35))), .4, .25, 2400), peak=.4)
+    ogg('ui_choice', at(.3, (0, bp(noise(.05), 900, 5200) * np.exp(-T(.05) * 110) * 2), (.004, modes(.22, (740, 1510), (24, 40), (.9, .4)))), peak=.45)
+    ogg('ui_remember', hall(at(1.6, (0, bell(392, 1.4, .8)), (.16, bell(466, 1.3, .6)), (.0, lp(noise(.5), 300) * np.exp(-T(.5) * 9) * 1.4)), 1.4, .4, 2400), peak=.5)
+    # the key of a radio, pressed without a word
+    key = lambda k: at(.16, (0, bp(noise(.03), 700, 3400) * np.exp(-T(.03) * 160) * 3 * k), (.0, bp(noise(.14), 500, 3200) * .16 * np.exp(-T(.14) * 14)), (.1, bp(noise(.03), 900, 3600) * np.exp(-T(.03) * 190) * 1.7 * k))
+    ogg('click', key(1.), peak=.5)
+    # nothing but interference
+    s = 4.; f = loop_noise(s, band(500, 3400, .2), 61) * (.55 + .45 * np.clip(loop_noise(s, band(3, 30, .2), 62), -1, 1)); w = loop_tone(s, 1130, 9., .7) * np.clip(loop_noise(s, band(1, 6, .3), 63), 0, 1) * .5
+    ogg('static', np.tanh((f * .5 + w) * 1.2), peak=.6)
+    # the clock of eleven seconds
+    ogg('tick', at(.2, (0, modes(.18, (1900, 3300, 5200), (55, 70, 90), (1., .6, .4))), (0, lp(noise(.05), 600) * np.exp(-T(.05) * 90) * 2)), peak=.5)
+    # the heart of somebody who is afraid
+    beat = lambda k: lp(noise(.3), 90) * np.exp(-T(.3) * 17) * 8 * k + np.sin(2 * np.pi * 52 * T(.3)) * np.exp(-T(.3) * 15) * 1.6 * k
+    ogg('heart', at(1.2, (0, beat(1.)), (.26, beat(.7))), peak=.8)
+    # a low blow for a title, and a shock for the moment when something ends
+    t = T(5.); ogg('hit_low', hall((np.sin(2 * np.pi * np.cumsum(34 + 40 * np.exp(-t * 9)) / SR) * np.exp(-t * 1.1) * 2.2 + lp(noise(5.), 160) * np.exp(-t * 1.6) * 5 + bp(noise(5.), 300, 1800) * np.exp(-t * 7) * .8), 3., .45, 900), peak=.85)
+    t = T(3.2); rise = np.clip(t / 3., 0, 1) ** 2.2
+    ogg('riser', (bp(noise(3.2), 300, 4200) * .5 + sum(np.sin(2 * np.pi * np.cumsum(h * (1 + .9 * rise)) / SR) for h in (110, 164.8, 220.7)) * .5) * rise * np.clip((3.2 - t) / .03, 0, 1), peak=.6)
+    # a cassette goes into its box and starts
+    ogg('tape', hall(at(1.8, (0, bp(noise(.2), 500, 3800) * np.exp(-T(.2) * 40) * 2.4), (.24, modes(.3, (330, 910, 1710), (26, 34, 48), (1.4, .8, .5))), (.62, bp(noise(.06), 700, 4200) * np.exp(-T(.06) * 90) * 3), (.7, bp(noise(1.05), 1800, 6200) * .10 * np.clip(T(1.05) / .1, 0, 1))), .5, .22), peak=.6)
+    # paper that is folded
+    r = np.zeros(int(.9 * SR))
+    for _ in range(46): i = R.integers(r.size - 1200); k = R.integers(80, 900); r[i:i + k] += R.standard_normal(k) * np.exp(-np.arange(k) / k * 5) * R.random() ** 1.6
+    ogg('paper', hp(r, 1700) * np.clip(np.sin(np.pi * T(.9) / .9) * 1.6, 0, 1), peak=.45)
+
+def war():
+    """What belongs to the scenes after the bombs, and a few small things."""
+    global R
+    R = np.random.default_rng(77)
+    # ears that ring after an explosion: everything else is far away
+    t = T(7.); ring = sum(a * np.sin(2 * np.pi * h * t + .6 * np.sin(2 * np.pi * .7 * t)) for h, a in ((3950, 1.), (5230, .45), (6080, .22))) * np.clip(t / .03, 0, 1) * np.exp(-t * .55)
+    ogg('ringing', ring * .5 + lp(noise(7.), 210) * np.exp(-t * .7) * 1.5 + lp(noise(7.), 75) * np.exp(-t * 2.5) * 7, peak=.5)
+    # a camera: two clicks and the spring between them
+    ogg('shutter', hall(at(.5, (0, bp(noise(.03), 1200, 7000) * np.exp(-T(.03) * 190) * 3), (.012, modes(.12, (1300, 2700), (60, 80), (.7, .5))), (.09, bp(noise(.03), 900, 6000) * np.exp(-T(.03) * 170) * 2.4), (.1, modes(.12, (980, 2100), (70, 90), (.6, .4)))), .3, .2), peak=.6)
+    # somebody falls; a wrench falls on concrete
+    ogg('fall', hall(at(.9, (0, lp(noise(.4), 260) * np.exp(-T(.4) * 20) * 8), (.13, lp(noise(.4), 420) * np.exp(-T(.4) * 26) * 4), (.05, bp(noise(.5), 700, 2600) * np.exp(-T(.5) * 12) * .5)), .4, .2, 1500), peak=.75)
+    ogg('clang', hall(at(1.9, (0, modes(1.4, (1180, 2310, 3480, 5160, 6900), (7, 9, 12, 16, 22), (1., .8, .6, .4, .3))), (.27, modes(.9, (1260, 2440, 3600, 5300), (10, 13, 17, 22), (.5, .45, .3, .2))), (.43, modes(.6, (1210, 2380, 3550), (14, 18, 24), (.3, .25, .15))), (.53, modes(.5, (1240, 2420), (18, 24), (.18, .12)))), 1.6, .4, 5200), peak=.6)
+    # bombs that fall somewhere else, through walls
+    parts = [(x, lp(noise(1.6), 70) * np.exp(-T(1.6) * 3.4) * k * 9) for x, k in ((.1, 1.), (1.25, .6), (1.7, .85), (3.1, .5), (4.2, .9), (4.55, .55))]
+    ogg('rumble', hall(at(6.4, *parts), 2.2, .45, 260), peak=.8)
+    # gulls over the harbour
+    def gull(f0, sec):
+        t = T(sec); f = f0 * (1 + .34 * np.sin(np.pi * np.clip(t / sec, 0, 1)) ** .7 - .18 * t / sec) * (1 + .012 * np.sin(2 * np.pi * 27 * t)); ph = 2 * np.pi * np.cumsum(f) / SR
+        return (np.sin(ph) + .55 * np.sin(2 * ph) + .3 * np.sin(3 * ph)) * np.sin(np.pi * t / sec) ** .6
+    ogg('gulls', hp(hall(at(6., (.1, gull(1150, .5)), (.72, gull(1190, .42) * .9), (1.2, gull(1160, .38) * .8), (1.66, gull(1120, .36) * .6), (3.3, gull(980, .55) * .35), (3.95, gull(1010, .5) * .3), (4.9, gull(1240, .34) * .22)), 2.2, .4, 4200), 500), peak=.45)
+    # wood and plaster that come down
+    r = np.zeros(int(2.6 * SR))
+    for _ in range(150):
+        i = int(min(.999, R.beta(1.5, 3.6)) * (r.size - 5000)); k = R.integers(300, 4800); r[i:i + k] += bp(R.standard_normal(k), 120, 400 + 3200 * R.random()) * np.exp(-np.arange(k) / k * 6) * R.random() ** 1.5 * 2
+    ogg('rubble', hall(r + lp(noise(2.6), 120) * np.exp(-T(2.6) * 1.8) * 5, .9, .25, 2600), peak=.75)
+    # the last breath of an engine that burns
+    t = T(4.5); f = np.interp(t, (0, 3.2, 4.5), (300, 120, 60)); ph = 2 * np.pi * np.cumsum(f * (1 + .03 * np.sign(np.sin(2 * np.pi * 9 * t)))) / SR
+    ogg('dying', np.tanh(bp(sum(np.sin(k * ph) / k for k in range(1, 7)), 90, 2600) * 1.4 + lp(noise(4.5), 800) * .9) * np.interp(t, (0, .2, 3.5, 4.5), (0, 1, .7, 0)), peak=.6)
+    # a window that bursts, and its pieces on the floor
+    g = np.zeros(int(1.9 * SR)); n = bp(noise(.5), 1800, 9000) * np.exp(-T(.5) * 16) * 2.2; g[:n.size] += n
+    for _ in range(85):
+        i = int((R.random() ** 2.1) * (g.size - 9000)); m = modes(.18, 2400 + 6200 * R.random(3), 26 + 40 * R.random(3), (.5, .35, .25)) * R.random() ** 1.4; g[i:i + m.size] += m * (1 - .6 * i / g.size)
+    ogg('glass', hall(g, .5, .22, 6500), peak=.7)
+    # two of them very low overhead: first nearly nothing, then everything at once
+    t = T(5.); k = np.exp(-np.clip(1.5 - t, 0, None) * 3.2) * np.exp(-np.clip(t - 1.5, 0, None) * 1.15); hum = np.interp(t, (0, 1.35, 1.75, 5), (420, 400, 250, 190)); ph = 2 * np.pi * np.cumsum(hum) / SR
+    ogg('jet_low', np.tanh((lp(noise(5.), 900) * 2.2 + bp(noise(5.), 700, 4200) * np.interp(t, (0, 1.5, 2.2, 5), (.9, 1., .35, .1)) + lp(noise(5.), 110) * 7 + .25 * np.sin(ph) + .15 * np.sin(2.02 * ph)) * k * 1.3), peak=.85)
+
+
 if __name__ == '__main__':
-    main(); fs = [f for f in os.listdir(OUT) if f.endswith('.ogg')]; print(len(fs), 'sounds', sum(os.path.getsize(f'{OUT}/{f}') for f in fs) // 1024, 'KB')
+    if sys.argv[1:] == ['story']: story(); sys.exit()
+    if sys.argv[1:] == ['war']: war(); sys.exit()
+    main(); story(); war(); fs = [f for f in os.listdir(OUT) if f.endswith('.ogg')]; print(len(fs), 'sounds', sum(os.path.getsize(f'{OUT}/{f}') for f in fs) // 1024, 'KB')

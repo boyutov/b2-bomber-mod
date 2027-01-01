@@ -2,7 +2,7 @@
 
 [На русском](README.ru.md)
 
-A mod for Minecraft 1.21.11 (Fabric) with aircraft you can fly: the B-2 bomber and two fighters, the BK-52 and the Su-57. Take off, drop bombs, fight other aircraft, fly missions and land again.
+A mod for Minecraft 1.21.11 (Fabric) with aircraft you can fly: the B-2 bomber and two fighters, the BK-52 and the Su-57. Take off, drop bombs, fight other aircraft, fly missions and land again. Or play the story, which begins with a flying lesson and ends in a war.
 
 | | |
 | --- | --- |
@@ -18,6 +18,7 @@ A mod for Minecraft 1.21.11 (Fabric) with aircraft you can fly: the B-2 bomber a
 
 ## What the mod can do
 
+- **Story.** Two invented countries on both shores of a strait, a peace treaty and a mark on the radar that nobody wants to have seen. With cutscenes, people who speak, decisions and a lesson that teaches you to fly. See [The story](#the-story).
 - **Flight.** Thrust, lift, stalls, banking in turns, landing gear with shock absorbers. The aircraft flies where the player looks.
 - **Fighters.** The BK-52 and the Su-57 have a cannon, missiles and bombs, cockpits of their own and a brake parachute. The Su-57 hides its weapons in bays and can do the cobra.
 - **Stunts.** Barrel roll, loop, vertical climb, knife-edge and inverted flight. There are no special keys, just throttle, nose up and bank. The wings leave a white trail.
@@ -33,13 +34,44 @@ A mod for Minecraft 1.21.11 (Fabric) with aircraft you can fly: the B-2 bomber a
 
 ## Installation
 
-1. Download `strike-wing-1.9.0.jar` from the [Releases](../../releases) page and put it into the `mods` folder of your game version.
+1. Download `strike-wing-2.0.0.jar` from the [Releases](../../releases) page and put it into the `mods` folder of your game version.
 2. Put [Fabric API](https://modrinth.com/mod/fabric-api) for 1.21.11 into the same folder.
 3. Fabric Loader has to be version 0.17.3 or newer.
 
 To play together, both players need the mod and Fabric API, and so does a dedicated server. Everybody needs the same version of the mod.
 
 Up to version 1.6.1 the mod was called B-2 Bomber. Worlds, keys and commands have stayed the same, and the old `b2-bomber` file in the `mods` folder can be deleted.
+
+## The story
+
+"The Third Mark" is about Norvel in the north, Meridan in the south and the Grey Strait between them. After eight years of quarrel both are about to sign a peace treaty. You are a pilot with the call sign Quiet, because you say about two words a week, and tomorrow night you escort the aircraft of the delegation. Your sister is on board.
+
+Press **Strike Wing: story** on the title screen. The story has a world of its own, so nothing happens to your other worlds, and it goes on where you stopped. This version holds the prologue and the first battle, about an hour:
+
+1. **The last day of peace.** A flying lesson with your friend Marek: take-off, steering, stunts, signals with the wings, the radar, cannon, missile, bombs, flares and landing. If you know all that already, choose the short lesson. In the evening everybody meets in the canteen.
+2. **Eleven seconds.** A night flight in a thunderstorm beside the aircraft of the delegation.
+3. **Air raid.** Bombers from the south, a runway full of craters, the first losses, and a recording that somebody wants to have.
+
+The war is shown as in a war film: people are wounded, people die, and there is blood. The blood can be switched off in the settings of the mod (`F10`), and so can the film look of the scenes.
+
+| | |
+| --- | --- |
+| ![The morning in the hangar](docs/story_hangar.jpg) | ![A talk at the window](docs/story_canteen.jpg) |
+| ![The photo of all of them](docs/story_photo.jpg) | ![On the terrace at sunset](docs/story_ida.jpg) |
+| ![Rings over the bay](docs/story_rings.jpg) | ![Before the night flight](docs/story_brief.jpg) |
+| ![Take-off in the thunderstorm](docs/story_night.jpg) | ![Air raid](docs/story_raid.jpg) |
+
+**What you say and do counts.** People remember it, and later parts of the story will build on it. Answer with the keys `1` to `3`, or with the mouse wheel and a click. Some questions have a time limit, and then silence is an answer too. The prologue has an ending that most players will not find.
+
+**When something goes wrong**, the story goes back to the last mark, and a place at which you fail several times becomes a little easier. You can also go back yourself: `Esc`, "From the last mark". The button "Scenes" beside it, which is in the menu of the story too, takes you to any part that you have reached before. Hold `Space` to skip a scene.
+
+**The photo** of the last evening is a real one: the game takes it in the scene itself, with your own skin in it, and keeps it in `config/b2_photo.png`.
+
+**Together.** Open the world to the network in the `Esc` menu, and a friend can join and fly beside you. Whoever opened the world makes the decisions, and the others see their own choice beside the answers.
+
+**Voices.** Everybody speaks Russian, with subtitles in Russian or English. The voices are computer-generated and belong to no real person. Their volume is the slider "Narrator/Voice" in the sound options.
+
+The map of the strait is about 14 by 7 kilometres and always the same: two shores, eight islands, three towns, the airbase and the port. Without other mods you see all of it, from the first ring to the mountains on the horizon.
 
 ## First flight
 
@@ -73,9 +105,10 @@ You can do without a runway. A level area of 55 by 25 blocks is enough to place 
 | `F5` | outside view |
 | `Shift` | on the ground, get out; in the air, hold for half a second to eject; under the parachute, hold to come down faster |
 | `H` | help on the screen |
+| `1` to `3`, `Space` | in the story: answers; hold to skip a scene |
 | `F10` | menu of the mod: how far you see aircraft and missiles, and where your own aircraft stands |
 
-You can change the keys in the options of the game, under "Strike Wing".
+You can change the keys in the options of the game, under "Strike Wing". In an aircraft they come first: if another mod uses the same key, it has to wait until you get out.
 
 ## Speed
 
@@ -286,13 +319,15 @@ bash build.sh "/path/to/mods"      # into another folder
 | `src/main/java/.../flight` | flight physics: thrust, lift, landing gear, aerobatics |
 | `src/main/java/.../entity` | bomber, fighters, enemy pilot, cannon, bomb, missile, flare, wreckage, parachute, the enemy base for those who see it from afar |
 | `src/main/java/.../world` | building the runway, explosions, the enemy base and the course of a mission, the land ahead of a fast aircraft, who sees aircraft from how far away |
-| `src/client/java/.../client` | graphics, camera, sight, instruments, sound and voice |
+| `src/main/java/.../story` | the story: its engine, the episodes, and in `land` the map with the base, the port and the towns |
+| `src/client/java/.../client` | graphics, camera, sight, instruments, sound and voice; in `story` scenes, subtitles and questions, in `land` the view to the horizon |
 | `src/client/resources/assets/b2/shaders` | the haze through which distant aircraft are seen |
 | `src/main/resources/assets/b2/meshes` | the model `b2.obj`, its joints `b2_rig.json`, the fighters `fighter.obj` and `su57.obj`, their cockpits `*_cockpit.obj`, the missile `rocket.obj` |
 | `src/main/resources/assets/b2/textures` | textures of the aircraft, smoke and fire |
 | `src/main/resources/assets/b2/font` | the thin font of the instruments |
 | `src/main/resources/assets/b2/sounds` | sounds and the voice |
 | `tools` | the scripts that made the fighters with their cockpits, the missile, sounds, smoke and fire, icons, the font and the texts |
+| `tools/story` | everything that is said and written in the story (`book.txt`, `texts.txt`), and the scripts for the voices, the people, the large aircraft and the television |
 
 Inside, the mod is still called `b2`, so that older worlds open without losses.
 
@@ -306,10 +341,12 @@ java -cp out FighterTest
 java -cp out FighterTest su57
 ```
 
-Texts and recipes are changed in `tools/make_data.py`: after editing, run `python3 tools/make_data.py` and build the mod again.
+Texts and recipes are changed in `tools/make_data.py`: after editing, run `python3 tools/make_data.py` and build the mod again. The texts of the story are in `tools/story/texts.txt`, run `python3 tools/story/make_texts.py` for them.
+
+The lines are in `tools/story/book.txt`, and the directions for the actors in `tools/story/acting.txt`. `make_voices.py` speaks them and works out how the lips move. The voices can also be recorded with ElevenLabs: `python3 tools/story/studio.py` opens a small studio in the browser, `studio.py --phone studio.html` writes the same studio as a page for a phone, and `make_voices.py --raw folder` puts the recordings into the mod.
 
 ## License
 
 All rights reserved, see the [LICENSE](LICENSE) file for details.
 
-The instruments use the [Exo 2](https://github.com/googlefonts/Exo-2.0) font (SIL Open Font License, its text lies next to the font). The voice was made with [RHVoice](https://github.com/RHVoice/RHVoice) (GPL-3.0): the Russian voice Elena (GPL-3.0) and the English voice SLT (CMU). The build files are based on the official Fabric example (CC0).
+The instruments use the [Exo 2](https://github.com/googlefonts/Exo-2.0) font (SIL Open Font License, its text lies next to the font). The voice was made with [RHVoice](https://github.com/RHVoice/RHVoice) (GPL-3.0): the Russian voice Elena (GPL-3.0) and the English voice SLT (CMU). The people of the story speak with computer-generated voices from [Supertonic 3](https://github.com/supertone-inc/supertonic) (model: OpenRAIL-M). The music of the story is the game's own. The build files are based on the official Fabric example (CC0).

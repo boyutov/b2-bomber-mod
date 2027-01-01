@@ -25,6 +25,9 @@ import org.joml.Vector3f;
 public abstract class JetModel {
 	/** Size of the cockpit's picture, and how many of its pixels the ball of the artificial horizon turns for one degree. */
 	private static final float SHEET = 1024, DEGREE = 1.12F;
+	private static final Identifier NORTH = B2Mod.id("textures/entity/fighter_north.png"), SOUTH = B2Mod.id("textures/entity/fighter_south.png");
+	/** The picture of the first number, and how far to the right of it there is another one; see make_fighter.py. */
+	private static final float NUMBER = 1 - 984 / 1024F, SECOND = 240 / 2048F;
 	private static JetModel fighter, sukhoi;
 
 	/** The paint, what shines by itself, and the same for the cockpit. */
@@ -137,10 +140,15 @@ public abstract class JetModel {
 		});
 	}
 
-	/** The cockpit without its glass; the enemy brings a pilot of his own. */
+	/** The colours of a country of the story. @param paint as in {@link io.github.boyutov.b2.entity.JetEntity} */
+	public Identifier skin(int paint) {
+		return this != fighter || paint == 0 ? texture : paint == 1 ? NORTH : SOUTH;
+	}
+
+	/** The cockpit without its glass; whoever is not a player is a part of the model. */
 	public void drawCockpit(PoseStack.Pose pose, VertexConsumer out, B2RenderState s, int light) {
 		cockpit.forEach((name, part) -> {
-			if (name.equals("hud") || name.equals("pilot") && !s.enemy) return;
+			if (name.equals("hud") || name.equals("pilot") && !s.pilot) return;
 			if (name.equals("ball")) ball(pose, out, part, s, 0xFFFFFFFF, light);
 			else B2Model.part(pose, out, part, hands(name, s), part.quads, 0xFFFFFFFF, light);
 		});
@@ -170,7 +178,16 @@ public abstract class JetModel {
 	/** The number on the nose and the name on the fins. */
 	public void drawMarks(PoseStack.Pose pose, VertexConsumer out, B2RenderState s, int colour, int light) {
 		ObjMesh.Part marks = parts.get("marks");
-		if (marks != null) B2Model.part(pose, out, marks, null, marks.quads, colour, light);
+		if (marks == null) return;
+		if (!s.second) {
+			B2Model.part(pose, out, marks, null, marks.quads, colour, light);
+			return;
+		}
+		for (int c : marks.quads) {
+			float u = marks.uv[c * 2], v = marks.uv[c * 2 + 1];
+			out.addVertex(pose, marks.position[c * 3], marks.position[c * 3 + 1], marks.position[c * 3 + 2]).setColor(colour).setUv(1 - v > NUMBER ? u + SECOND : u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light)
+					.setNormal(pose, marks.normal[c * 3], marks.normal[c * 3 + 1], marks.normal[c * 3 + 2]);
+		}
 	}
 
 	public void drawGlass(PoseStack.Pose pose, VertexConsumer out, B2RenderState s, int light) {

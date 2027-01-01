@@ -9,6 +9,7 @@ import io.github.boyutov.b2.net.ControlPayload;
 import io.github.boyutov.b2.net.Net;
 import io.github.boyutov.b2.net.RadarPayload;
 import io.github.boyutov.b2.net.VoicePayload;
+import io.github.boyutov.b2.story.Story;
 import io.github.boyutov.b2.world.Blasts;
 import io.github.boyutov.b2.world.Course;
 import io.github.boyutov.b2.world.Land;
@@ -49,6 +50,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.storage.ValueInput;
@@ -62,7 +64,7 @@ import org.joml.Vector3f;
  * The aircraft. The pilot's client flies it and reports every tick; the server owns everything that matters to others:
  * damage, bombs, the radar and the crash. Without a pilot the server lets it glide.
  */
-public class B2Entity extends Entity implements Distant {
+public class B2Entity extends Entity implements Distant, Stand {
 	public static final float CG = (float) FlightModel.CG_HEIGHT;
 
 	/** Set by the pilot's client. */
@@ -112,6 +114,7 @@ public class B2Entity extends Entity implements Distant {
 	/** Runs the local pilot's controls; set by the client part of the mod. */
 	public static Consumer<B2Entity> localPilot = aircraft -> { };
 
+	private static final double DT = 0.05;
 	public final FlightModel flight = new FlightModel();
 	public final LevelTerrain terrain;
 	private final FlightModel.Controls idle = new FlightModel.Controls();
@@ -123,6 +126,8 @@ public class B2Entity extends Entity implements Distant {
 
 	private final Quaternionf attitude = new Quaternionf(), attitudeOld = new Quaternionf(), attitudeTarget = new Quaternionf();
 	private boolean attitudeKnown;
+	/** When somebody from the story was last seen in it; only the client knows. */
+	public int crewed = -1000;
 
 	/** Moving parts, 0..1, now and one tick ago. {@code gear} is 0 when the wheels are down. */
 	public float chute, chuteOld, gear, gearOld, bay, bayOld, aft, aftOld, flank, flankOld, hatch, hatchOld, aux = 1, auxOld = 1, brake, brakeOld, wheels, wheelsOld, launcherLeft, launcherLeftOld, launcherRight, launcherRightOld;
@@ -142,6 +147,8 @@ public class B2Entity extends Entity implements Distant {
 	/** The next sign to other pilots may be given from this tick on. */
 	private int signed;
 	private float worstImpact;
+	/** How much of a knock or a hit reaches it, 1 as usual. The story spares somebody who fails at the same place again and again. */
+	public float tender = 1;
 	private Entity attacker;
 	/** Who has flown it last, or has put it there. */
 	private UUID owner;
@@ -248,11 +255,13 @@ public class B2Entity extends Entity implements Distant {
 		return isLocalPilot() || !level().isClientSide() ? new Vec3(flight.vx, flight.vy, flight.vz) : getDeltaMovement().scale(20);
 	}
 
+	@Override
 	public Quaternionf attitude(float partial) {
 		return new Quaternionf(attitudeOld).slerp(attitude, partial);
 	}
 
 	/** A point of the airframe (body axes, origin on the ground under the centre of gravity) in the world. */
+	@Override
 	public Vec3 toWorld(double x, double y, double z, float partial) {
 		Vector3f v = attitude(partial).transform(new Vector3f((float) x, (float) y - CG, (float) z));
 		return new Vec3(Mth.lerp(partial, xo, getX()) + v.x, Mth.lerp(partial, yo, getY()) + CG + v.y, Mth.lerp(partial, zo, getZ()) + v.z);
@@ -596,7 +605,7 @@ public class B2Entity extends Entity implements Distant {
 		entityData.set(STICKS, sticks());
 
 		double speed = velocity().length();
-		set(HATCH, pilot == null && has(GROUND) && speed < 0.3 && !has(DYING));
+		set(HATCH, pilot == null && has(GROUND) && speed < 0.3 && !has(DYING) && opens());
 		if (dropPause > 0) dropPause--;
 		if (rocketPause > 0) rocketPause--;
 		if (decoyPause > 0) decoyPause--;
@@ -654,7 +663,7 @@ public class B2Entity extends Entity implements Distant {
 		set(STUNT, stunt);
 		set(FIRE, false);
 		set(CHUTE, false);
-		set(BESIDE, false);
+		set(BESIDE, follows());
 		set(GROUND, flight.onGround);
 		set(STALL, flight.stalled);
 		setPos(flight.x, flight.y - CG, flight.z);
@@ -711,6 +720,9 @@ public class B2Entity extends Entity implements Distant {
 
 	/** Touching the ground or something solid. */
 	final void impact(ServerLevel level, float wheel, float hull, int point) {
+		float felt = 0.5F + tender / 2;
+		wheel *= felt;
+		hull *= felt;
 		if (tickCount < 20 || impactPause > 0 && Math.max(wheel, hull) < worstImpact + 1) return;
 		boolean bad = false;
 		if (wheel > 5 && !has(GEAR_BROKEN)) {
@@ -749,7 +761,7 @@ public class B2Entity extends Entity implements Distant {
 			for (int i = 0; i < 2; i++) {
 				BlockPos p = at.below(i);
 				BlockState state = level.getBlockState(p);
-				if (!state.isAir() && state.getFluidState().isEmpty() && LevelTerrain.yields(state)) level.destroyBlock(p, false, this);
+				if (!state.isAir() && !state.is(Blocks.LIGHT) && state.getFluidState().isEmpty() && LevelTerrain.yields(state)) level.destroyBlock(p, false, this);
 			}
 		}
 	}
@@ -773,8 +785,8 @@ public class B2Entity extends Entity implements Distant {
 
 	/** @param side -1 left wing, 1 right wing, 0 anywhere */
 	final void damage(ServerLevel level, float points, int side) {
-		if (points <= 0 || gone) return;
-		points *= frailty();
+		if (points <= 0 || gone || !vulnerable()) return;
+		points *= frailty() * tender;
 		if (hasLuckyCrew()) points *= 0.6F;
 		float before = hull();
 		if (points > 1.5F && !has(DYING)) {
@@ -794,6 +806,31 @@ public class B2Entity extends Entity implements Distant {
 		hitEngine(level, true, 1);
 		hitEngine(level, false, 1);
 		Net.blast(level, new BlastPayload(BlastPayload.BURST, toWorld((has(SPIN_LEFT) ? -6 : 6) * size(), 3.6, 2), 1.6F, velocity()));
+	}
+
+	/** False when nothing can harm it. */
+	protected boolean vulnerable() {
+		return true;
+	}
+
+	/** It keeps a place beside somebody else: nobody can be led by it. */
+	protected boolean follows() {
+		return false;
+	}
+
+	/** Whether the hatch opens while nobody is aboard. */
+	protected boolean opens() {
+		return true;
+	}
+
+	/** The radar does not show it at all. */
+	public boolean unseen() {
+		return false;
+	}
+
+	/** An enemy on every radar. */
+	public boolean hostile() {
+		return false;
 	}
 
 	/** Whether the last hit tears the aircraft apart at once; otherwise it falls burning. */
@@ -878,7 +915,7 @@ public class B2Entity extends Entity implements Distant {
 	private void scan(ServerLevel level, ServerPlayer pilot) {
 		double wide = flight.frame.nimble() ? 800 : 520, far = Math.max(FAR, Watch.reach(pilot));
 		// aircraft are seen from very far, unless they stand somewhere on the ground
-		List<Entity> seen = new ArrayList<>(Land.aloft(level, B2Entity.class, AABB.ofSize(position(), far * 2, far, far * 2), a -> a != this && a.isAlive() && a.position().subtract(position()).horizontalDistance() < (a.has(GROUND) ? wide / 2 : far)));
+		List<Entity> seen = new ArrayList<>(Land.aloft(level, B2Entity.class, AABB.ofSize(position(), far * 2, far, far * 2), a -> a != this && a.isAlive() && !a.unseen() && a.position().subtract(position()).horizontalDistance() < (a.has(GROUND) ? wide / 2 : far)));
 		List<LivingEntity> creatures = level.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(position(), wide, 700, wide), e -> e.isAlive() && !e.isSpectator() && !(e.getRootVehicle() instanceof B2Entity)
 				&& e.getY() > level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, e.getBlockX(), e.getBlockZ()) - 3);
 		creatures.sort(Comparator.comparingDouble(e -> e.distanceToSqr(this)));
@@ -886,7 +923,7 @@ public class B2Entity extends Entity implements Distant {
 		List<RadarPayload.Contact> contacts = new ArrayList<>();
 		for (Entity e : seen) {
 			if (contacts.size() == RadarPayload.LIMIT) break;
-			int kind = e instanceof FighterEntity ? RadarPayload.FIGHTER : e instanceof JetEntity ? RadarPayload.JET : e instanceof B2Entity ? RadarPayload.AIRCRAFT : e instanceof Player ? RadarPayload.PLAYER : e instanceof Enemy ? RadarPayload.HOSTILE : RadarPayload.NEUTRAL;
+			int kind = e instanceof B2Entity a && a.hostile() ? RadarPayload.FIGHTER : e instanceof JetEntity ? RadarPayload.JET : e instanceof B2Entity ? RadarPayload.AIRCRAFT : e instanceof Player ? RadarPayload.PLAYER : e instanceof Enemy ? RadarPayload.HOSTILE : RadarPayload.NEUTRAL;
 			contacts.add(new RadarPayload.Contact(e.getId(), kind, (float) e.getX(), (float) e.getY(), (float) e.getZ(), e.getYRot()));
 		}
 		RadarPayload payload = new RadarPayload(contacts);
@@ -897,6 +934,7 @@ public class B2Entity extends Entity implements Distant {
 	public void sign(ServerPlayer player, int which) {
 		if (which < 0 || which > ActionPayload.WHEELS || tickCount < signed || has(DYING) || !(level() instanceof ServerLevel level)) return;
 		signed = tickCount + 40;
+		Story.deed(player, which == ActionPayload.WINGS ? "wings" : which == ActionPayload.NOSE ? "nose" : "wheels");
 		String[] names = {"wings", "nose", "wheels"};
 		for (B2Entity other : Land.aloft(level, B2Entity.class, getBoundingBox().inflate(700), a -> a != this)) {
 			for (Entity e : other.getPassengers()) {
@@ -915,6 +953,7 @@ public class B2Entity extends Entity implements Distant {
 		int bit = Integer.numberOfTrailingZeros(fromRight ? right : left) + (fromRight ? 0 : 8);
 		entityData.set(STORES, stores() & ~(1 << bit));
 		dropPause = 7;
+		Story.deed(player, "bomb");
 		BombEntity bomb = new BombEntity(B2Registry.BOMB, level);
 		Vec3 rack = rack(bit);
 		bomb.launch(this, player, toWorld(rack.x, rack.y, rack.z), velocity());
@@ -983,6 +1022,7 @@ public class B2Entity extends Entity implements Distant {
 	}
 
 	private void launch(ServerLevel level, ServerPlayer by, Entity prey, Vec3 goal) {
+		if (by != null) Story.deed(by, "rocket");
 		Vec3 rail = rail(rockets());
 		setAmmo(rockets() - 1, decoys());
 		RocketEntity rocket = new RocketEntity(B2Registry.ROCKET, level);
@@ -1002,6 +1042,7 @@ public class B2Entity extends Entity implements Distant {
 	/** One round of the cannon in the nose. */
 	private void fire(ServerLevel level, ServerPlayer pilot) {
 		setAmmo(rockets(), decoys(), rounds() - 1);
+		Story.deed(pilot, "cannon");
 		Vec3 muzzle = muzzle(1);
 		Cannon.fire(level, this, pilot, muzzle, aimOfGun(gun, 1));
 	}
@@ -1020,6 +1061,7 @@ public class B2Entity extends Entity implements Distant {
 	/** Hit by a round of a cannon. */
 	void riddled(ServerLevel level, ServerPlayer by, B2Entity from) {
 		if (gone || isRemoved()) return;
+		if (by != null && !vulnerable()) Story.deed(by, "friend");
 		if (by != null) attacker = by;
 		boolean flying = !has(DYING);
 		Component loser = title();
@@ -1030,6 +1072,8 @@ public class B2Entity extends Entity implements Distant {
 	}
 
 	private void announce(ServerLevel level, ServerPlayer by, B2Entity from, Component loser) {
+		// there the others say it over the radio
+		if (Story.of(level) != null) return;
 		Component winner = by != null ? by.getDisplayName() : from != null ? from.title() : Component.translatable("b2.message.opponent_name");
 		level.getServer().getPlayerList().broadcastSystemMessage(Component.translatable("b2.message.shot_down", winner, loser), false);
 	}
@@ -1038,6 +1082,7 @@ public class B2Entity extends Entity implements Distant {
 	public void throwDecoys() {
 		if (decoys() == 0 || decoyPause > 0 || has(DYING) || has(GROUND) || !(level() instanceof ServerLevel level)) return;
 		setAmmo(rockets(), decoys() - 1);
+		if (getFirstPassenger() instanceof ServerPlayer pilot) Story.deed(pilot, "decoys");
 		decoyPause = 18;
 		for (int i = 0; i < 6; i++) {
 			int n = i;
@@ -1073,6 +1118,7 @@ public class B2Entity extends Entity implements Distant {
 	/** A rocket found its way. Two or three of them bring the bomber down. @param from the aircraft that carried it */
 	void struck(ServerLevel level, Vec3 at, ServerPlayer by, B2Entity from) {
 		if (gone || isRemoved()) return;
+		if (by != null && !vulnerable()) Story.deed(by, "friend");
 		if (by != null) attacker = by;
 		boolean flying = !has(DYING);
 		Component loser = title();
@@ -1106,6 +1152,44 @@ public class B2Entity extends Entity implements Distant {
 		flight.power = 0.6;
 		flight.onGround = false;
 		setDeltaMovement(flight.vx / 20, 0, flight.vz / 20);
+	}
+
+	/** Puts the aircraft of a player into the air, wheels up, with a speed in m/s. His own game goes on from there. */
+	public void airborne(Vec3 at, Vec3 speed, double thrust) {
+		setFlags(ENGINES);
+		gear = gearOld = 1;
+		place(at.x, at.y, at.z, (float) Math.toDegrees(Math.atan2(-speed.x, speed.z)));
+		flight.vx = speed.x;
+		flight.vy = speed.y;
+		flight.vz = speed.z;
+		flight.power = thrust;
+		flight.gear = 0;
+		flight.onGround = false;
+		flight.airspeed = speed.length();
+		entityData.set(POWER, (float) thrust);
+		setDeltaMovement(speed.scale(DT));
+		own = null;
+		entityData.set(MOVES, moves() + 1);
+	}
+
+	/** Everything that it can carry is there again. */
+	public void fill() {
+		setAmmo(maxRockets(), DECOYS, maxRounds());
+		entityData.set(STORES, racks());
+	}
+
+	/** Stands on its wheels. */
+	public void setFlagsOnGround() {
+		setFlags(GEAR | GROUND);
+	}
+
+	/** As new: whole and filled up. */
+	public void renew() {
+		for (EntityDataAccessor<Float> part : List.of(ENGINE_LEFT, ENGINE_RIGHT, WING_LEFT, WING_RIGHT)) entityData.set(part, 1F);
+		entityData.set(HULL, 100F);
+		for (int flag : new int[] {FIRE_LEFT, FIRE_RIGHT, GEAR_BROKEN}) set(flag, false);
+		setAmmo(maxRockets(), DECOYS, maxRounds());
+		entityData.set(STORES, racks());
 	}
 
 	// ---- people ----------------------------------------------------------------------------------------------------------
@@ -1351,6 +1435,12 @@ public class B2Entity extends Entity implements Distant {
 	@Override
 	public boolean isAlwaysTicking() {
 		return true;
+	}
+
+	/** The aircraft of the story are put where they are needed every time. */
+	@Override
+	public boolean shouldBeSaved() {
+		return super.shouldBeSaved() && Story.of(level()) == null;
 	}
 
 	/** The server names only what is meant to be seen. */

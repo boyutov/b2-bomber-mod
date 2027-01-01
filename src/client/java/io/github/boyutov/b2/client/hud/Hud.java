@@ -14,9 +14,12 @@ import io.github.boyutov.b2.client.Threats;
 import io.github.boyutov.b2.client.audio.Voice;
 import io.github.boyutov.b2.client.mixin.ChatAccessor;
 import io.github.boyutov.b2.client.mixin.GuiAccessor;
+import io.github.boyutov.b2.client.story.Stage;
 import io.github.boyutov.b2.entity.B2Entity;
+import io.github.boyutov.b2.entity.Puppet;
 import io.github.boyutov.b2.entity.RocketEntity;
 import io.github.boyutov.b2.net.RadarPayload;
+import io.github.boyutov.b2.story.Who;
 import io.github.boyutov.b2.world.Mission;
 import io.github.boyutov.b2.world.Runway;
 import java.util.List;
@@ -44,6 +47,8 @@ public final class Hud {
 	/** How long something from the chat stays, ticks, and how many lines of it there can be. */
 	private static final int CHAT_STAYS = 200, CHAT_LINES = 6;
 	private static int help = 20 * 40;
+	/** The player has asked for the list of keys himself. */
+	private static boolean wanted;
 
 	private Hud() {
 	}
@@ -70,7 +75,10 @@ public final class Hud {
 			return;
 		}
 		RadarScope.tick(a);
-		while (Keys.HELP.consumeClick()) help = help > 0 ? 0 : 20 * 60 * 60;
+		while (Keys.HELP.consumeClick()) {
+			help = listed() ? 0 : 20 * 60 * 60;
+			wanted = true;
+		}
 		if (help > 0) help--;
 	}
 
@@ -82,7 +90,8 @@ public final class Hud {
 	public static void render(GuiGraphics g, DeltaTracker delta) {
 		B2Entity a = aircraft();
 		Minecraft game = Minecraft.getInstance();
-		if (game.options.hideGui) return;
+		// a scene belongs to the camera alone
+		if (game.options.hideGui || Stage.scene()) return;
 		if (a == null && (Briefing.mission() == null || game.getDebugOverlay().showDebugScreen())) {
 			MissionBoard.rest();
 			return;
@@ -98,21 +107,38 @@ public final class Hud {
 		boolean pilot = a.isLocalPilot(), sight = Sight.active(), ground = a.has(B2Entity.GROUND);
 		Vec3 v = a.velocity();
 		double speed = v.length();
+		disturbed(1);
 		if (sight) sight(a);
 		else attitude(a, speed, v, ground, partial);
 		marks(a, partial);
 		if (pilot && !sight) gun(a, partial);
+		disturbed(2);
 		numbers(a, v, speed);
+		disturbed(3);
 		heading(a);
 		float radius = u(112);
+		disturbed(4);
 		RadarScope.draw(a, u(EDGE) + radius, Draw.h - u(EDGE) - radius, radius, partial);
+		disturbed(5);
 		status(a, ground);
+		Draw.disturb(1, 0, 0);
 		if (pilot && !Stunts.active()) landing(a, v, ground);
 		if (pilot && !sight) stunts(a, partial);
-		if (help > 0 && !sight) help(a);
+		if (listed() && !sight) help(a);
 		if (Head.rear()) rear();
 		MissionBoard.render(a);
 		messages(a, ground);
+	}
+
+	/** In the story somebody explains the keys one by one, so the list only comes when it is wanted. */
+	private static boolean listed() {
+		return help > 0 && (wanted || !Stage.here());
+	}
+
+	/** In the noise of the third mark the instruments flicker and jump. */
+	private static void disturbed(int part) {
+		float k = Stage.flicker(part), jump = k < 0.3F ? u(9) : k < 0.75F ? u(3) : 0;
+		Draw.disturb(k, (Stage.now() / 3 + part) % 2 == 0 ? jump : -jump, 0);
 	}
 
 	// ---- attitude --------------------------------------------------------------------------------------------------------
@@ -166,7 +192,7 @@ public final class Hud {
 	/** An artificial horizon, the name of what was flown, and a word for a pilot who hangs on one wing. */
 	private static void stunts(B2Entity a, float partial) {
 		Component feat = Stunts.feat();
-		if (feat != null) Draw.text(feat, Draw.w / 2F, u(168), 34, 1, Draw.alpha(Draw.AMBER, Math.max(0.05F, Stunts.featFresh(partial))));
+		if (feat != null) Draw.text(feat, Draw.w / 2F, Math.max(u(168), StoryBoard.bottom + u(44)), 34, 1, Draw.alpha(Draw.AMBER, Math.max(0.05F, Stunts.featFresh(partial))));
 		if (!Stunts.active()) return;
 		horizon(a, Draw.w / 2F, Draw.h - u(112), u(62), partial);
 		if (Stunts.waiting()) Draw.text(Component.translatable("b2.hud.back"), Draw.w / 2F, Draw.h - u(200), 19, 1, Draw.WHITE);
@@ -202,7 +228,8 @@ public final class Hud {
 			if (c.kind() == RadarPayload.NEUTRAL || c.id() == Sight.lockedId() || !Sight.active() && !c.flies()) continue;
 			Vec3 at = Sight.middle(c, partial);
 			float[] p = Draw.project(at);
-			if (p == null) continue;
+			// the story has marks of its own
+			if (p == null || Stage.marked(c.id())) continue;
 			boolean enemy = c.kind() == RadarPayload.FIGHTER || c.kind() == RadarPayload.HOSTILE;
 			if (Sight.active() && !c.flies()) {
 				// everything the radar sees, so that there is something to put the cross on
@@ -213,7 +240,9 @@ public final class Hud {
 			double distance = at.distanceTo(a.position());
 			float far = Mth.clamp((float) Math.sqrt(300 / Math.max(1, distance)), 0.5F, 1), size = frame(a, c.id(), at, 40 * far);
 			int colour = Draw.alpha(enemy ? Draw.RED : Draw.WHITE, (enemy ? 0.95F : 0.7F) * Math.max(0.7F, far));
-			Draw.corners(p[0], p[1], size, 0.2F, 1, colour);
+			Who who = a.level().getEntity(c.id()) instanceof Puppet friend ? friend.sign() : null;
+			if (who != null) Draw.label(who.name(true), p[0], p[1] - size / 2 - u(9), 14, 1, Draw.alpha(who.colour, 0.9F));
+			Draw.corners(p[0], p[1], size, 0.2F, 1, who != null ? Draw.alpha(who.colour, 0.75F) : colour);
 			Draw.text(Draw.distance(distance), p[0], p[1] + size / 2 + u(19), 15, 1, colour);
 		}
 		MissionBoard.marks(a, partial);
@@ -461,7 +490,7 @@ public final class Hud {
 	// ---- messages --------------------------------------------------------------------------------------------------------------
 
 	private static void messages(B2Entity a, boolean ground) {
-		float x = Draw.w / 2F, h = Draw.h, top = MissionBoard.below(h * 0.30F);
+		float x = Draw.w / 2F, h = Draw.h, top = Math.max(MissionBoard.below(h * 0.30F), StoryBoard.bottom + u(66));
 		Component caption = Voice.caption();
 		if (caption != null) {
 			int urgency = Voice.captionUrgency();
@@ -476,6 +505,8 @@ public final class Hud {
 			Draw.rect(x - u(60), y + u(35), u(120) * k, Math.max(2, Math.round(u(3))), Draw.RED);
 		}
 		if (ground && a.isLocalPilot() && a.velocity().length() < 2 && PilotController.throttle < 0.05F) {
+			// the story has its own way to say it, and the right moment
+			if (Stage.here()) return;
 			Draw.text(Component.translatable("b2.hud.start", Minecraft.getInstance().options.keyUp.getTranslatedKeyMessage()), x, MissionBoard.below(h * 0.62F), 22, 1, Draw.WHITE);
 		} else if (ground && a.isLocalPilot() && a.velocity().length() > a.flight.frame.rotate * 0.88 && PilotController.throttle > 0.5F) {
 			Draw.text(Component.translatable("b2.hud.rotate").getString(), x, h * 0.64F, 32, 1, 1.5F, System.currentTimeMillis() % 400 < 200 ? Draw.WHITE : Draw.GREEN);
@@ -485,6 +516,7 @@ public final class Hud {
 	/** What the game itself writes above its hotbar, in the same thin letters. @return whether it was done here */
 	public static boolean note(GuiGraphics g, float partial) {
 		Minecraft game = Minecraft.getInstance();
+		if (Stage.here() && Stage.scene()) return true;
 		if (aircraft() == null) return false;
 		GuiAccessor gui = (GuiAccessor) game.gui;
 		Component text = gui.b2$note();

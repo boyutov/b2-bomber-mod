@@ -19,6 +19,10 @@ public final class Settings {
 
 	/** From how far away aircraft and rockets are seen, blocks. */
 	public int distance = Watch.USUAL;
+	/** Scenes of the story get a lens and the colours of a film. */
+	public boolean film = true;
+	/** What the war does to people can be seen. */
+	public boolean blood = true;
 
 	public static Settings get() {
 		return now;

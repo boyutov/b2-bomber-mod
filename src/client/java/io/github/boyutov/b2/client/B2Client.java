@@ -8,20 +8,25 @@ import io.github.boyutov.b2.client.fx.Effects;
 import io.github.boyutov.b2.client.fx.Puff;
 import io.github.boyutov.b2.client.fx.PuffGroup;
 import io.github.boyutov.b2.client.fx.Shots;
+import io.github.boyutov.b2.client.fx.Rain;
 import io.github.boyutov.b2.client.fx.Trails;
 import io.github.boyutov.b2.client.hud.Hud;
 import io.github.boyutov.b2.client.hud.OrderScreen;
+import io.github.boyutov.b2.client.land.FarLand;
 import io.github.boyutov.b2.client.model.B2Model;
+import io.github.boyutov.b2.client.model.HeavyModel;
 import io.github.boyutov.b2.client.model.JetModel;
 import io.github.boyutov.b2.client.model.OutpostModel;
 import io.github.boyutov.b2.client.render.B2Renderer;
 import io.github.boyutov.b2.client.render.BombRenderer;
 import io.github.boyutov.b2.client.render.DebrisRenderer;
 import io.github.boyutov.b2.client.render.FighterRenderer;
+import io.github.boyutov.b2.client.render.HeavyRenderer;
 import io.github.boyutov.b2.client.render.Haze;
 import io.github.boyutov.b2.client.render.OutpostRenderer;
 import io.github.boyutov.b2.client.render.ParachuteRenderer;
 import io.github.boyutov.b2.client.render.RocketRenderer;
+import io.github.boyutov.b2.client.render.SetRenderer;
 import io.github.boyutov.b2.entity.B2Entity;
 import io.github.boyutov.b2.flight.Unseen;
 import io.github.boyutov.b2.item.OrderItem;
@@ -33,6 +38,15 @@ import io.github.boyutov.b2.net.MissionPayload;
 import io.github.boyutov.b2.net.RadarPayload;
 import io.github.boyutov.b2.net.ShotPayload;
 import io.github.boyutov.b2.net.VoicePayload;
+import io.github.boyutov.b2.client.hud.StoryMenu;
+import io.github.boyutov.b2.client.render.PersonRenderer;
+import io.github.boyutov.b2.client.story.Lamps;
+import io.github.boyutov.b2.client.story.RingsView;
+import io.github.boyutov.b2.client.story.Television;
+import io.github.boyutov.b2.client.story.Thunder;
+import io.github.boyutov.b2.client.story.Stage;
+import io.github.boyutov.b2.entity.HeavyEntity;
+import io.github.boyutov.b2.net.CuePayload;
 import java.util.List;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -44,6 +58,9 @@ import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.fabricmc.fabric.api.event.client.player.ClientPreAttackCallback;
+import net.minecraft.client.gui.screens.PauseScreen;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
@@ -64,12 +81,17 @@ public final class B2Client implements ClientModInitializer {
 		Keys.init();
 		Settings.load();
 		Haze.init();
+		FarLand.init();
 		B2Entity.localPilot = PilotController::fly;
 
 		EntityRenderers.register(B2Registry.AIRCRAFT, B2Renderer::new);
 		EntityRenderers.register(B2Registry.JET, FighterRenderer::new);
 		EntityRenderers.register(B2Registry.SUKHOI, FighterRenderer::new);
 		EntityRenderers.register(B2Registry.FIGHTER, FighterRenderer::new);
+		EntityRenderers.register(B2Registry.WINGMAN, FighterRenderer::new);
+		EntityRenderers.register(B2Registry.PERSON, PersonRenderer::new);
+		EntityRenderers.register(B2Registry.SET, SetRenderer::new);
+		for (EntityType<HeavyEntity> heavy : List.of(B2Registry.LINER, B2Registry.NEMO, B2Registry.RAIDER)) EntityRenderers.register(heavy, HeavyRenderer::new);
 		EntityRenderers.register(B2Registry.BOMB, BombRenderer::new);
 		EntityRenderers.register(B2Registry.DEBRIS, DebrisRenderer::new);
 		EntityRenderers.register(B2Registry.PARACHUTE, ParachuteRenderer::new);
@@ -79,12 +101,18 @@ public final class B2Client implements ClientModInitializer {
 		EntityRenderers.register(B2Registry.DECOY, NoopRenderer::new);
 		PuffGroup.init();
 		WorldRenderEvents.BEFORE_ENTITIES.register(Trails::render);
+		WorldRenderEvents.BEFORE_ENTITIES.register(RingsView::render);
+		WorldRenderEvents.BEFORE_ENTITIES.register(Rain::render);
+		WorldRenderEvents.BEFORE_ENTITIES.register(Thunder::render);
+		WorldRenderEvents.BEFORE_ENTITIES.register(Lamps::render);
+		WorldRenderEvents.BEFORE_ENTITIES.register(Television::render);
+		WorldRenderEvents.BEFORE_ENTITIES.register(context -> Stage.drawn());
 
 		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, B2Mod.id("cockpit"), Hud::render);
 		for (Identifier id : List.of(VanillaHudElements.HOTBAR, VanillaHudElements.CROSSHAIR, VanillaHudElements.HEALTH_BAR, VanillaHudElements.ARMOR_BAR, VanillaHudElements.FOOD_BAR, VanillaHudElements.AIR_BAR,
 				VanillaHudElements.INFO_BAR, VanillaHudElements.EXPERIENCE_LEVEL, VanillaHudElements.MOUNT_HEALTH, VanillaHudElements.HELD_ITEM_TOOLTIP)) {
 			HudElementRegistry.replaceElement(id, original -> (graphics, delta) -> {
-				if (Hud.aircraft() == null) original.render(graphics, delta);
+				if (Hud.aircraft() == null && !Stage.scene() && (!Stage.here() || id.equals(VanillaHudElements.CROSSHAIR))) original.render(graphics, delta);
 			});
 		}
 
@@ -103,6 +131,7 @@ public final class B2Client implements ClientModInitializer {
 		ClientPlayNetworking.registerGlobalReceiver(CoursePayload.TYPE, (payload, context) -> {
 			if (context.client().level != null) Unseen.learn(context.client().level, payload.chunks(), payload.heights());
 		});
+		ClientPlayNetworking.registerGlobalReceiver(CuePayload.TYPE, (payload, context) -> Stage.receive(payload));
 		ClientPlayNetworking.registerGlobalReceiver(FleetPayload.TYPE, (payload, context) -> Fleet.receive(payload));
 		OrderItem.reader = () -> Minecraft.getInstance().setScreen(new OrderScreen());
 		ClientPlayNetworking.registerGlobalReceiver(VoicePayload.TYPE, (payload, context) -> {
@@ -128,6 +157,7 @@ public final class B2Client implements ClientModInitializer {
 			Effects.tick(game.level);
 			Audio.tick(game.level);
 			Voice.tick();
+			Stage.tick(game);
 			Hud.tick();
 			CameraRig.tick(Hud.aircraft());
 			Head.tick(Hud.aircraft());
@@ -144,7 +174,9 @@ public final class B2Client implements ClientModInitializer {
 		// read the model behind the loading screen instead of at the first sight of an aircraft; a changed resource pack counts from here on
 		ClientPlayConnectionEvents.JOIN.register((handler, sender, game) -> game.execute(() -> {
 			Far.reset();
+			Stage.enter();
 			B2Model.forget();
+			HeavyModel.forget();
 			B2Model.get(game.getResourceManager());
 			JetModel.reload();
 			OutpostModel.forget();
@@ -154,6 +186,7 @@ public final class B2Client implements ClientModInitializer {
 			Effects.clear();
 			Audio.clear();
 			Voice.clear();
+			Stage.clear();
 			Sight.reset();
 			PilotController.reset();
 			Briefing.clear();
@@ -163,6 +196,16 @@ public final class B2Client implements ClientModInitializer {
 			Far.reset();
 		}));
 		ScreenEvents.AFTER_INIT.register((game, screen, width, height) -> {
+			if (screen instanceof TitleScreen) Screens.getButtons(screen).add(Button.builder(Component.translatable("b2.menu.open"), button -> game.setScreen(new StoryMenu(screen))).bounds(width / 2 - 100, height / 4 + 24, 200, 20).build());
+			if (screen instanceof PauseScreen pause && pause.showsPauseMenu() && Stage.here()) {
+				// only who runs the world can choose what is played in it
+				boolean own = game.hasSingleplayerServer();
+				Screens.getButtons(screen).add(Button.builder(Component.translatable("b2.menu.restart"), button -> {
+					Stage.again();
+					game.setScreen(null);
+				}).bounds(width / 2 - 102, height / 4 + 128, own ? 133 : 204, 20).build());
+				if (own) Screens.getButtons(screen).add(Button.builder(Component.translatable("b2.menu.episodes"), button -> game.setScreen(new StoryMenu(screen))).bounds(width / 2 + 35, height / 4 + 128, 67, 20).build());
+			}
 			if (screen instanceof OptionsScreen) Screens.getButtons(screen).add(Button.builder(Component.translatable("b2.settings.open"), button -> game.setScreen(new SettingsScreen(screen))).bounds(6, 6, 100, 20).build());
 		});
 		// the attack button drops bombs or fires the cannon, so it must not hit anything

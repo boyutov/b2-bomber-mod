@@ -27,10 +27,17 @@ public final class Haze {
 			.withLocation(B2Mod.id("pipeline/outpost")).withFragmentShader(SHADER).withShaderDefine("NO_CARDINAL_LIGHTING").withSampler("Sampler1").build());
 	private static final RenderPipeline CUTOUT = RenderPipelines.register(RenderPipeline.builder(RenderPipelines.ENTITY_SNIPPET)
 			.withLocation(B2Mod.id("pipeline/aircraft_cutout")).withFragmentShader(SHADER).withShaderDefine("ALPHA_CUTOUT", 0.1F).withShaderDefine("PER_FACE_LIGHTING").withSampler("Sampler1").withCull(false).build());
+	/** For people: their light is already in the colours, and hair has holes. */
+	private static final RenderPipeline ACTOR = RenderPipelines.register(RenderPipeline.builder(RenderPipelines.ENTITY_SNIPPET)
+			.withLocation(B2Mod.id("pipeline/actor")).withFragmentShader(SHADER).withShaderDefine("ALPHA_CUTOUT", 0.1F).withShaderDefine("NO_CARDINAL_LIGHTING").withSampler("Sampler1").withCull(false).build());
 	private static final RenderPipeline GLOW = RenderPipelines.register(RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
 			.withLocation(B2Mod.id("pipeline/aircraft_glow")).withVertexShader("core/entity").withFragmentShader(SHADER)
 			.withShaderDefine("EMISSIVE").withShaderDefine("NO_OVERLAY").withShaderDefine("NO_CARDINAL_LIGHTING").withSampler("Sampler0")
 			.withBlend(BlendFunction.TRANSLUCENT).withDepthWrite(false).withVertexFormat(DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS).build());
+	/** Glass: what is behind it keeps its own distance from the camera. */
+	private static final RenderPipeline GLASS = RenderPipelines.register(RenderPipeline.builder(RenderPipelines.ENTITY_SNIPPET)
+			.withLocation(B2Mod.id("pipeline/aircraft_glass")).withFragmentShader(SHADER).withShaderDefine("ALPHA_CUTOUT", 0.02F).withShaderDefine("PER_FACE_LIGHTING").withSampler("Sampler1")
+			.withBlend(BlendFunction.TRANSLUCENT).withCull(false).withDepthWrite(false).build());
 	private static final RenderPipeline LINE = RenderPipelines.register(RenderPipeline.builder(RenderPipelines.ENTITY_EMISSIVE_SNIPPET)
 			.withLocation(B2Mod.id("pipeline/trail")).withFragmentShader(SHADER).withShaderDefine("PER_FACE_LIGHTING").withSampler("Sampler1")
 			.withBlend(BlendFunction.TRANSLUCENT).withCull(false).withDepthWrite(false).build());
@@ -44,8 +51,12 @@ public final class Haze {
 			RenderSetup.builder(FLAT).withTexture("Sampler0", texture).useLightmap().useOverlay().createRenderSetup()));
 	private static final Function<Identifier, RenderType> CUTOUTS = Util.memoize(texture -> RenderType.create("b2_aircraft_cutout",
 			RenderSetup.builder(CUTOUT).withTexture("Sampler0", texture).useLightmap().useOverlay().affectsCrumbling().setOutline(RenderSetup.OutlineProperty.AFFECTS_OUTLINE).createRenderSetup()));
+	private static final Function<Identifier, RenderType> ACTORS = Util.memoize(texture -> RenderType.create("b2_actor",
+			RenderSetup.builder(ACTOR).withTexture("Sampler0", texture).useLightmap().useOverlay().createRenderSetup()));
 	private static final Function<Identifier, RenderType> GLOWS = Util.memoize(texture -> RenderType.create("b2_aircraft_glow",
 			RenderSetup.builder(GLOW).withTexture("Sampler0", texture).sortOnUpload().createRenderSetup()));
+	private static final Function<Identifier, RenderType> PANES = Util.memoize(texture -> RenderType.create("b2_aircraft_glass",
+			RenderSetup.builder(GLASS).withTexture("Sampler0", texture).useLightmap().useOverlay().sortOnUpload().createRenderSetup()));
 	private static final Function<Identifier, RenderType> LINES = Util.memoize(texture -> RenderType.create("b2_trail",
 			RenderSetup.builder(LINE).withTexture("Sampler0", texture).useOverlay().sortOnUpload().createRenderSetup()));
 
@@ -66,6 +77,14 @@ public final class Haze {
 
 	public static RenderType cutout(Identifier texture) {
 		return Compat.shaders() ? RenderTypes.entityCutoutNoCull(texture) : CUTOUTS.apply(texture);
+	}
+
+	public static RenderType actor(Identifier texture) {
+		return Compat.shaders() ? RenderTypes.entityCutoutNoCull(texture) : ACTORS.apply(texture);
+	}
+
+	public static RenderType glass(Identifier texture) {
+		return Compat.shaders() ? RenderTypes.entityTranslucent(texture) : PANES.apply(texture);
 	}
 
 	public static RenderType glow(Identifier texture) {

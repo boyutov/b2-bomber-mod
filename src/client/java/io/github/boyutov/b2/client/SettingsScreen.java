@@ -1,12 +1,14 @@
 package io.github.boyutov.b2.client;
 
 import io.github.boyutov.b2.client.hud.Hud;
+import io.github.boyutov.b2.client.story.Stage;
 import io.github.boyutov.b2.net.FleetPayload;
 import io.github.boyutov.b2.world.Watch;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.CommonComponents;
@@ -31,9 +33,17 @@ public final class SettingsScreen extends Screen {
 	protected void init() {
 		int x = (width - WIDTH) / 2;
 		note = font.split(Component.translatable("b2.settings.distance.note"), WIDTH);
-		tall = 16 + 20 + 6 + note.size() * 10 + 6 + 12 + 12 + 6 + 20;
+		boolean story = Stage.here();
+		tall = 16 + 20 + 24 + 6 + note.size() * 10 + 6 + 12 + (story ? 0 : 22) + 6 + 20 + (story ? 24 : 0);
 		y = Math.max(EDGE, height - tall - 26);
 		addRenderableWidget(new Distance(x, y + 16));
+		int half = WIDTH / 2 - 2;
+		addRenderableWidget(CycleButton.onOffBuilder(Settings.get().film).create(x, y + 40, half, 20, Component.translatable("b2.settings.film"), (button, on) -> Settings.get().film = on));
+		addRenderableWidget(CycleButton.onOffBuilder(Settings.get().blood).create(x + half + 4, y + 40, half, 20, Component.translatable("b2.settings.blood"), (button, on) -> Settings.get().blood = on));
+		if (story) addRenderableWidget(Button.builder(Component.translatable("b2.menu.restart"), button -> {
+			Stage.again();
+			minecraft.setScreen(null);
+		}).bounds(x, y + tall - 44, WIDTH, 20).build());
 		addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> onClose()).bounds(x, y + tall - 20, WIDTH, 20).build());
 	}
 
@@ -47,17 +57,21 @@ public final class SettingsScreen extends Screen {
 	public void render(GuiGraphics graphics, int mouseX, int mouseY, float part) {
 		super.render(graphics, mouseX, mouseY, part);
 		graphics.drawCenteredString(font, title, width / 2, y, 0xFFFFFFFF);
-		int line = y + 42;
+		int line = y + 66;
 		for (FormattedCharSequence text : note) {
 			graphics.drawCenteredString(font, text, width / 2, line, 0xFFB8B8B8);
 			line += 10;
 		}
 		if (minecraft.level == null) return;
 		graphics.drawCenteredString(font, Component.translatable("b2.settings.state", minecraft.getFps(), Far.count()), width / 2, line + 6, 0xFFE0E0E0);
-		// on foot there is no radar that shows where it stands
+		// on foot there is no radar that shows where it stands; the story has marks of its own
 		Vec3 here = minecraft.player.position();
-		FleetPayload.Craft own = Fleet.nearest(here);
-		if (own != null) graphics.drawCenteredString(font, Component.translatable("b2.settings.own", Fleet.name(own), (int) Fleet.distance(own, here), Fleet.side(own, here)), width / 2, line + 18, 0xFF9CE89C);
+		FleetPayload.Craft own = Stage.here() ? null : Fleet.nearest(here);
+		if (own == null) return;
+		for (FormattedCharSequence text : font.split(Component.translatable("b2.settings.own", Fleet.name(own), (int) Fleet.distance(own, here), Fleet.side(own, here)), WIDTH)) {
+			graphics.drawCenteredString(font, text, width / 2, line + 18, 0xFF9CE89C);
+			line += 10;
+		}
 	}
 
 	/** On foot the world goes on and shows the change at once, but nobody wants to fall out of the sky because of a setting. */

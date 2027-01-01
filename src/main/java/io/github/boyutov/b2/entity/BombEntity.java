@@ -4,6 +4,7 @@ import io.github.boyutov.b2.B2Registry;
 import io.github.boyutov.b2.net.BlastPayload;
 import io.github.boyutov.b2.net.Net;
 import io.github.boyutov.b2.net.VoicePayload;
+import io.github.boyutov.b2.world.Blasts;
 import io.github.boyutov.b2.world.Land;
 import io.github.boyutov.b2.world.Mission;
 import java.util.List;
@@ -130,6 +131,7 @@ public class BombEntity extends Entity implements Distant {
 		List<LivingEntity> near = level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(14), e -> e.isAlive() && e != owner);
 		boolean onTarget = aim != null && aim.distanceTo(at) < 7;
 		DamageSource source = level.damageSources().explosion(this, owner);
+		Blasts.scar(level, at, POWER);
 		level.explode(this, source, null, at.x, at.y + 0.3, at.z, POWER, true, Level.ExplosionInteraction.BLOCK);
 		Net.blast(level, new BlastPayload(BlastPayload.BOMB, at, 1, Vec3.ZERO));
 		boolean building = Mission.blast(level, at);

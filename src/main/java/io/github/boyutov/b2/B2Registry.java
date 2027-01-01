@@ -5,15 +5,20 @@ import io.github.boyutov.b2.entity.BombEntity;
 import io.github.boyutov.b2.entity.DebrisEntity;
 import io.github.boyutov.b2.entity.DecoyEntity;
 import io.github.boyutov.b2.entity.FighterEntity;
+import io.github.boyutov.b2.entity.HeavyEntity;
 import io.github.boyutov.b2.entity.JetEntity;
 import io.github.boyutov.b2.entity.OutpostEntity;
 import io.github.boyutov.b2.entity.ParachuteEntity;
+import io.github.boyutov.b2.entity.PersonEntity;
 import io.github.boyutov.b2.entity.RocketEntity;
+import io.github.boyutov.b2.entity.SetEntity;
 import io.github.boyutov.b2.entity.SukhoiEntity;
+import io.github.boyutov.b2.entity.WingmanEntity;
 import io.github.boyutov.b2.item.B2Item;
 import io.github.boyutov.b2.item.OpponentItem;
 import io.github.boyutov.b2.item.OrderItem;
 import io.github.boyutov.b2.item.RunwayKitItem;
+import io.github.boyutov.b2.story.StoryState;
 import io.github.boyutov.b2.world.Parked;
 import io.github.boyutov.b2.world.Runway;
 import java.util.List;
@@ -30,8 +35,10 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.damagesource.DamageType;
+import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -60,6 +67,15 @@ public final class B2Registry {
 	public static final EntityType<OutpostEntity> OUTPOST = entity("outpost", EntityType.Builder.<OutpostEntity>of(OutpostEntity::new, MobCategory.MISC)
 			.sized(0.3F, 0.3F).clientTrackingRange(64).updateInterval(20).fireImmune().noSave().noSummon());
 
+	/** People and aircraft of the story. */
+	public static final EntityType<PersonEntity> PERSON = entity("person", EntityType.Builder.<PersonEntity>of(PersonEntity::new, MobCategory.MISC)
+			.sized(0.6F, 1.8F).eyeHeight(1.62F).clientTrackingRange(10).updateInterval(1).fireImmune().noSave());
+	public static final EntityType<SetEntity> SET = entity("set", EntityType.Builder.<SetEntity>of(SetEntity::new, MobCategory.MISC)
+			.sized(6.0F, 3.0F).clientTrackingRange(32).updateInterval(1).fireImmune().noSave().noSummon());
+	public static final EntityType<WingmanEntity> WINGMAN = entity("wingman", EntityType.Builder.<WingmanEntity>of(WingmanEntity::new, MobCategory.MISC)
+			.sized(6.0F, 4.0F).clientTrackingRange(64).updateInterval(1).fireImmune().noSave());
+	public static final EntityType<HeavyEntity> LINER = heavy("liner", HeavyEntity.Kind.LINER, 8, 6), NEMO = heavy("nemo", HeavyEntity.Kind.NEMO, 6, 2.6F), RAIDER = heavy("raider", HeavyEntity.Kind.RAIDER, 7, 5);
+
 	public static final Item AIRCRAFT_ITEM = item("b2", p -> new B2Item(p, level -> new B2Entity(B2Registry.AIRCRAFT, level), "b2.message.no_room"), new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant());
 	public static final Item JET_ITEM = item("jet", p -> new B2Item(p, level -> new JetEntity(JET, level), "b2.message.no_room_jet"), new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant());
 	public static final Item SUKHOI_ITEM = item("su57", p -> new B2Item(p, level -> new SukhoiEntity(SUKHOI, level), "b2.message.no_room_jet"), new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant());
@@ -67,6 +83,9 @@ public final class B2Registry {
 	public static final Item RUNWAY_KIT = item("runway_kit", RunwayKitItem::new, new Item.Properties().stacksTo(1).rarity(Rarity.RARE));
 	public static final Item ORDER = item("order", OrderItem::new, new Item.Properties().stacksTo(1).rarity(Rarity.RARE));
 	public static final Item OPPONENT = item("opponent", OpponentItem::new, new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON));
+
+	/** Folded from a draft of the treaty. */
+	public static final Item PAPER_PLANE = item("paper_plane", Item::new, new Item.Properties().stacksTo(1));
 
 	/** What kills the crew of a crashed aircraft. An explosion of the game does no harm on peaceful, but nobody walks away from a crash there either. */
 	public static final ResourceKey<DamageType> CRASH = ResourceKey.create(Registries.DAMAGE_TYPE, B2Mod.id("crash"));
@@ -79,10 +98,18 @@ public final class B2Registry {
 	/** Where aircraft stand, also in chunks that are not loaded. */
 	public static final AttachmentType<List<Parked>> PARKED = AttachmentRegistry.create(B2Mod.id("parked"), builder -> builder.persistent(Parked.CODEC.listOf()));
 
+	/** Where the players are in the story of a world. */
+	public static final AttachmentType<StoryState> STORY = AttachmentRegistry.create(B2Mod.id("story"), builder -> builder.persistent(StoryState.CODEC));
+
 	private B2Registry() {
 	}
 
+	private static EntityType<HeavyEntity> heavy(String name, HeavyEntity.Kind kind, float width, float height) {
+		return entity(name, EntityType.Builder.<HeavyEntity>of((type, level) -> new HeavyEntity(type, level, kind), MobCategory.MISC).sized(width, height).clientTrackingRange(64).updateInterval(1).fireImmune().noSave());
+	}
+
 	static void init() {
+		FabricDefaultAttributeRegistry.register(PERSON, LivingEntity.createLivingAttributes());
 		Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, B2Mod.id("main"), FabricItemGroup.builder()
 				.title(Component.translatable("itemGroup.b2"))
 				.icon(() -> new ItemStack(AIRCRAFT_ITEM))

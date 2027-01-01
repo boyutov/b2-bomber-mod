@@ -145,6 +145,11 @@ public final class Land {
 		if (left < SOON) level.getChunkSource().addTicketWithRadius(GROUND, new ChunkPos(Mth.floor(entity.getX() + v.x * left) >> 4, Mth.floor(entity.getZ() + v.z * left) >> 4), 2);
 	}
 
+	/** Has the land around a place made if it is not there yet, and keeps it for the next two seconds. */
+	public static void prepare(ServerLevel level, double x, double z, int chunks) {
+		level.getChunkSource().addTicketWithRadius(GROUND, new ChunkPos(Mth.floor(x) >> 4, Mth.floor(z) >> 4), chunks);
+	}
+
 	/** Keeps a single chunk and what stands in it there for the next two seconds. Nothing moves in it. */
 	static void keep(ServerLevel level, ChunkPos chunk) {
 		level.getChunkSource().addTicketWithRadius(GROUND, chunk, 0);

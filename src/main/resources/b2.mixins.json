@@ -4,11 +4,13 @@
 	"compatibilityLevel": "JAVA_21",
 	"mixins": [
 		"LevelMixin",
+		"MinecraftServerMixin",
 		"PlayerChunkSenderMixin",
 		"PlayerMixin",
 		"ServerLevelMixin",
 		"ServerPlayerMixin",
-		"TrackedEntityMixin"
+		"TrackedEntityMixin",
+		"WorldDimensionsMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

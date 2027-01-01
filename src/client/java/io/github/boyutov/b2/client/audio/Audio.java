@@ -42,6 +42,11 @@ public final class Audio {
 		else Minecraft.getInstance().getSoundManager().playDelayed(sound, delay);
 	}
 
+	/** Right in the ears of the player. */
+	public static void ui(String name, float volume, float pitch) {
+		Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(B2Registry.sound(name), pitch, volume));
+	}
+
 	/** Near explosions crack, distant ones roll; both are heard after they are seen. */
 	public static void blast(int kind, Vec3 at, double distance, float scale) {
 		int delay = (int) (distance / SPEED_OF_SOUND * 20);

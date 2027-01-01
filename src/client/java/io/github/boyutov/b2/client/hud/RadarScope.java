@@ -6,6 +6,7 @@ import io.github.boyutov.b2.client.Briefing;
 import io.github.boyutov.b2.client.Far;
 import io.github.boyutov.b2.client.Fleet;
 import io.github.boyutov.b2.client.Sight;
+import io.github.boyutov.b2.client.story.Stage;
 import io.github.boyutov.b2.entity.B2Entity;
 import io.github.boyutov.b2.entity.RocketEntity;
 import io.github.boyutov.b2.flight.LevelTerrain;
@@ -161,6 +162,17 @@ final class RadarScope {
 		return false;
 	}
 
+	/** In heavy interference there is a mark everywhere, and none of them is true. */
+	private static void snow(float cx, float cy, float radius) {
+		float noise = Stage.noise();
+		if (noise <= 0.02F) return;
+		java.util.Random random = new java.util.Random(Stage.now() / 2 * 104729);
+		for (int i = 0; i < 70 * noise; i++) {
+			double a = random.nextDouble() * Math.PI * 2, r = Math.sqrt(random.nextDouble()) * radius * 0.95;
+			Draw.rect(cx + (float) (Math.cos(a) * r), cy + (float) (Math.sin(a) * r), Hud.u(1.5F + 3 * random.nextFloat()), Hud.u(1.5F + 1.5F * random.nextFloat()), Draw.alpha(0xFFEAFFF4, 0.2F + 0.6F * random.nextFloat()));
+		}
+	}
+
 	/** @param cx place of the middle and @param radius of the rim, pixels */
 	static void draw(B2Entity a, float cx, float cy, float radius, float partial) {
 		cx = Math.round(cx);
@@ -194,6 +206,7 @@ final class RadarScope {
 
 		home(a, own, cx, cy, radius, sin, cos, partial);
 		mission(own, cx, cy, radius, sin, cos);
+		snow(cx, cy, radius);
 		for (RadarPayload.Contact c : Sight.contacts) {
 			Entity e = a.level().getEntity(c.id());
 			Vec3 p = e != null ? e.getPosition(partial) : new Vec3(c.x(), c.y(), c.z());

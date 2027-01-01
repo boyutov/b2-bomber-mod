@@ -3,6 +3,7 @@ package io.github.boyutov.b2.client;
 import io.github.boyutov.b2.client.audio.Audio;
 import io.github.boyutov.b2.client.audio.Voice;
 import io.github.boyutov.b2.client.fx.Effects;
+import io.github.boyutov.b2.client.story.Stage;
 import io.github.boyutov.b2.entity.B2Entity;
 import io.github.boyutov.b2.flight.Aerobatics;
 import io.github.boyutov.b2.flight.FlightModel;
@@ -74,7 +75,7 @@ public final class PilotController {
 		if (player == null) return;
 		FlightModel f = a.flight;
 		if (current != a.getId() || moves != a.moves() || !a.ready()) begin(a, player);
-		if (game.screen instanceof LevelLoadingScreen) {
+		if (game.screen instanceof LevelLoadingScreen || Stage.held()) {
 			// nobody can see where he flies yet, and the world would never be ready around somebody who is already somewhere else
 			loading = true;
 			ClientPlayNetworking.send(a.report(0));

@@ -3,6 +3,7 @@ package io.github.boyutov.b2.client;
 import io.github.boyutov.b2.client.audio.Voice;
 import io.github.boyutov.b2.entity.B2Entity;
 import io.github.boyutov.b2.entity.FighterEntity;
+import io.github.boyutov.b2.entity.Puppet;
 import io.github.boyutov.b2.flight.FlightModel;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
@@ -76,8 +77,9 @@ public final class Cruise {
 		boolean wheels = a.has(B2Entity.GEAR);
 		if (mate >= 0) {
 			B2Entity other = Minecraft.getInstance().level.getEntity(mate) instanceof B2Entity b && flies(b) ? b : null;
-			// both have begun at the same moment and would only follow each other: one of them has to lead
-			boolean lead = ++since < 60 && other != null && other.has(B2Entity.BESIDE) && a.getId() < other.getId();
+			since++;
+			// somebody of the story flies beside him now, or both have begun at the same moment and would only follow each other: one of them has to lead
+			boolean lead = other != null && other.has(B2Entity.BESIDE) && (other instanceof Puppet || since < 60 && a.getId() < other.getId());
 			if (other == null || lead || other.distanceToSqr(a) > LOST * LOST || turned(a, other) > 60) {
 				mate = -1;
 				wish = v;

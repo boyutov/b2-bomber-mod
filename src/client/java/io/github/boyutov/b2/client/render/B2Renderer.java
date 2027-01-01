@@ -101,7 +101,7 @@ public final class B2Renderer extends FarRenderer<B2Entity, B2RenderState> {
 			Matrix4f[] poses = model.pose(s);
 			out.submitCustomGeometry(stack, Haze.solid(B2Model.TEXTURE), (pose, buffer) -> model.draw(pose, buffer, poses, tint, light));
 			out.order(GLOW).submitCustomGeometry(stack, Haze.glow(B2Model.GLOW), (pose, buffer) -> model.drawGlow(pose, buffer, poses, s));
-			if (!s.inside) out.order(GLASS).submitCustomGeometry(stack, RenderTypes.entityTranslucent(B2Model.TEXTURE), (pose, buffer) -> model.drawGlass(pose, buffer, 0xFFFFFFFF, light));
+			if (!s.inside) out.order(GLASS).submitCustomGeometry(stack, Haze.glass(B2Model.TEXTURE), (pose, buffer) -> model.drawGlass(pose, buffer, 0xFFFFFFFF, light));
 		}
 		if (!s.inside) lamps(s, model, stack, out, camera);
 		stack.popPose();

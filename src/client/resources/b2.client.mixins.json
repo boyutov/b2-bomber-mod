@@ -6,11 +6,21 @@
 		"CameraMixin",
 		"ChatAccessor",
 		"EntityMixin",
+		"FogRendererMixin",
 		"GameRendererMixin",
 		"GuiAccessor",
+		"GuiMixin",
+		"KeyMappingMixin",
+		"KeyboardHandlerMixin",
+		"LevelRendererMixin",
 		"LivingEntityRendererMixin",
 		"MouseHandlerMixin",
-		"SpriteContentsAccessor"
+		"MusicManagerMixin",
+		"PostChainAccessor",
+		"PostPassAccessor",
+		"SkyRendererMixin",
+		"SpriteContentsAccessor",
+		"WeatherEffectRendererMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

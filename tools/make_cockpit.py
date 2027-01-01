@@ -173,8 +173,8 @@ def build():
     m.tube('tub', [(0, 3.845, -7.10), (0, 3.852, -7.10)], (.062, .058), 16, 'visor')
     for x in (-.118, .118): m.box('tub', (x, 3.925, -7.035), (.008, .20, .045), 'black')
     glass = quad_grid((-.114, 3.845, -7.10), (.114, 3.845, -7.10), (.114, 4.035, -6.985), (-.114, 4.035, -6.985), 1, 1)
+    # one side is enough: it is drawn for both, and two in the same place would flicker
     m.add('hud', cells(glass), 'hud', towards=(0, 0, 1))
-    m.add('hud', cells(glass), 'hud', towards=(0, 0, -1))
     m.box('tub', (0, 4.038, -6.983), (.236, .006, .008), 'black')
 
     # ---- seat

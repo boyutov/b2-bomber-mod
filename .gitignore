@@ -8,3 +8,4 @@ bin/
 .vscode/
 *.log
 __pycache__/
+tools/story/recordings/

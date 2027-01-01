@@ -3,6 +3,7 @@ package io.github.boyutov.b2.entity;
 import io.github.boyutov.b2.net.BlastPayload;
 import io.github.boyutov.b2.net.Net;
 import io.github.boyutov.b2.net.VoicePayload;
+import io.github.boyutov.b2.world.Blasts;
 import io.github.boyutov.b2.world.Land;
 import io.github.boyutov.b2.world.Mission;
 import java.util.List;
@@ -53,6 +54,8 @@ public final class RocketEntity extends Entity implements Distant {
 	private int life = LIFE;
 	private B2Entity carrier;
 	private ServerPlayer owner;
+	/** Only a lesson: it flies and warns like any other, but it does not harm. */
+	private boolean lesson, found;
 	/** Blocks per tick by which it is pushed out of a bay before it flies on its own. */
 	private Vec3 push = Vec3.ZERO;
 	/** The place on the ground it flies to, or null, and the way of one that is after nothing. */
@@ -85,6 +88,16 @@ public final class RocketEntity extends Entity implements Distant {
 		heading = motion.lengthSqr() < 1 ? way : motion.normalize();
 		snapTo(at.x, at.y, at.z, 0, 0);
 		face();
+	}
+
+	/** A missile without a charge. */
+	public void teach() {
+		lesson = true;
+	}
+
+	/** It has reached what it was after. */
+	public boolean found() {
+		return found;
 	}
 
 	/** A fighter with a player in it. */
@@ -229,6 +242,7 @@ public final class RocketEntity extends Entity implements Distant {
 		// a few steps beside somebody on the ground is near enough
 		if (level.getEntity(prey()) instanceof LivingEntity body && body.distanceToSqr(at) < 25) at = body.getBoundingBox().getCenter();
 		List<LivingEntity> near = level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(6), e -> e.isAlive() && e != owner);
+		Blasts.scar(level, at, 3);
 		level.explode(this, level.damageSources().explosion(this, owner), null, at.x, at.y, at.z, 3, false, Level.ExplosionInteraction.BLOCK);
 		Net.blast(level, new BlastPayload(BlastPayload.SECONDARY, at, 0.72F, Vec3.ZERO));
 		int killed = (int) near.stream().filter(e -> !e.isAlive()).count();
@@ -245,6 +259,11 @@ public final class RocketEntity extends Entity implements Distant {
 
 	private void hit(ServerLevel level, B2Entity aircraft) {
 		Vec3 at = position();
+		found = true;
+		if (lesson) {
+			burst(level);
+			return;
+		}
 		Net.blast(level, new BlastPayload(BlastPayload.ROCKET, at, 1, aircraft.velocity().scale(0.7)));
 		aircraft.struck(level, at, owner, carrier);
 		if (owner != null && !owner.hasDisconnected()) ServerPlayNetworking.send(owner, new VoicePayload(aircraft.isAlive() && !aircraft.has(B2Entity.DYING) ? "hit" : "splash", 0));
