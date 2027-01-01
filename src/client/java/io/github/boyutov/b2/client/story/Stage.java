@@ -83,6 +83,11 @@ public final class Stage {
 		}
 	}
 
+	/** How loud everything but a voice is at the moment, 0 to 1. */
+	public static float others() {
+		return Speaker.others();
+	}
+
 	/** Something that appears for a while. */
 	public record Note(String kind, Words words, int ticks, long since) {
 	}
@@ -524,7 +529,7 @@ public final class Stage {
 		flashSince = staticSince = now - 1000;
 		panel = false;
 		Director.cut();
-		Speaker.hush();
+		Speaker.reset();
 		Tune.clear();
 		Thunder.clear();
 	}
@@ -545,6 +550,7 @@ public final class Stage {
 		veilOld = veil;
 		veil = Mth.approach(veil, veilTo, veilStep);
 		if (goal != null) doneGoal = goal;
+		Speaker.tick(now);
 		if (speech != null && now - speech.since > speech.line.ticks() + 8) speech = null;
 		if (question != null && question.ticks > 0) question.left--;
 		if (title != null && now - title.since > title.ticks) title = null;

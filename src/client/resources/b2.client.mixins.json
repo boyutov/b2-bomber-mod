@@ -19,6 +19,7 @@
 		"PostChainAccessor",
 		"PostPassAccessor",
 		"SkyRendererMixin",
+		"SoundEngineMixin",
 		"SpriteContentsAccessor",
 		"WeatherEffectRendererMixin"
 	],

@@ -113,7 +113,7 @@ def trim(a, before=.03, after=.10):
     return b
 
 
-def even(a, target=.115, hard=.45):
+def even(a, target=.155, hard=.45):
     """The same loudness for everybody, and quiet words not too far below the loud ones."""
     e = level(a, .12); talk = e > .15 * e.max()
     a = a * (np.sqrt((e[talk] ** 2).mean()) / np.maximum(e, .12 * e.max())) ** hard
@@ -138,7 +138,7 @@ def radio(a, rng, dirt=1.):
 
 
 def tv(a):
-    b = even(band(a, 180, 5200, 2), .12, .5)
+    b = even(band(a, 180, 5200, 2), .14, .5)
     d = int(.011 * RATE); c = b.copy(); c[d:] += .22 * b[:-d]
     return c * .85
 
@@ -154,7 +154,7 @@ def hall(a, rng):
 
 def mask(a):
     """From inside a helmet: nearly everything is there, only the brightest is missing."""
-    b = even(band(a, 150, 4600, 2), .125, .55); d = int(.0042 * RATE); c = b.copy(); c[d:] += .28 * b[:-d]
+    b = even(band(a, 150, 4600, 2), .165, .55); d = int(.0042 * RATE); c = b.copy(); c[d:] += .28 * b[:-d]
     return np.tanh(c * 1.25) / 1.3
 
 
@@ -168,7 +168,7 @@ def finish(a, how, rng, k=1.):
     if how == 'radio': return radio(a, rng) * (.45 + .55 * k if k < 1 else min(k, 1.16))
     if how == 'tv': return tv(a)
     if how == 'hall': return hall(a, rng)
-    return even(a, .115 * k)
+    return even(a, .155 * k)
 
 
 def mouth(a, ticks):
@@ -203,7 +203,7 @@ def main():
         near = l['how'] == 'radio' and NEAR.match(l['key']) is not None
         if near:
             # as long as the other one, so that the lips fit
-            b = np.concatenate([np.zeros(int(.055 * RATE)), even(a, .115 * force(how_.get(l['key']))) if l['who'] == 'vera' else mask(a) * min(1.15, force(how_.get(l['key'])))]); sf.write(path[:-4] + '_near.ogg', np.clip(b, -.98, .98).astype(np.float32), RATE, format='OGG', subtype='VORBIS')
+            b = np.concatenate([np.zeros(int(.055 * RATE)), even(a, .155 * force(how_.get(l['key']))) if l['who'] == 'vera' else mask(a) * min(1.15, force(how_.get(l['key'])))]); sf.write(path[:-4] + '_near.ogg', np.clip(b, -.98, .98).astype(np.float32), RATE, format='OGG', subtype='VORBIS')
         a = finish(a, l['how'], np.random.default_rng(seed), force(how_.get(l['key'])))
         a = np.clip(a, -.98, .98); rate = RATE
         if l['how'] == 'radio': a, rate = resample_poly(a, 1, 2), RATE // 2
