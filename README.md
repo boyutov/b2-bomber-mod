@@ -34,7 +34,7 @@ A mod for Minecraft 1.21.11 (Fabric) with aircraft you can fly: the B-2 bomber a
 
 ## Installation
 
-1. Download `strike-wing-2.1.1.jar` from the [Releases](../../releases) page and put it into the `mods` folder of your game version.
+1. Download `strike-wing-2.2.0.jar` from the [Releases](../../releases) page and put it into the `mods` folder of your game version.
 2. Put [Fabric API](https://modrinth.com/mod/fabric-api) for 1.21.11 into the same folder.
 3. Fabric Loader has to be version 0.17.3 or newer.
 
@@ -67,9 +67,11 @@ The war is shown as in a war film: people are wounded, people die, and there is 
 
 **The photo** of the last evening is a real one: the game takes it in the scene itself, with your own skin in it, and keeps it in `config/b2_photo.png`.
 
+**Your own face** plays as well. The mod looks for the eyes in your skin, and in a scene they blink, look around, widen with fear and fill with tears, and the brows move. Where it cannot find any eyes, for example behind a helmet, your face stays as you have painted it.
+
 **Together.** Open the world to the network in the `Esc` menu, and a friend can join and fly beside you. Whoever opened the world makes the decisions, and the others see their own choice beside the answers.
 
-**Voices.** Everybody speaks Russian, with subtitles in Russian or English. The voices were designed and recorded with ElevenLabs and belong to no real person. Their volume is the slider "Narrator/Voice" in the sound options.
+**Voices.** Everybody speaks Russian, with subtitles in Russian or English. The voices were designed and recorded with ElevenLabs and belong to no real person. Their volume is the slider "Narrator/Voice" in the sound options. The sounds of the places, such as the canteen, the hangar or the sea, are on the slider "Ambient/Environment".
 
 The map of the strait is about 14 by 7 kilometres and always the same: two shores, eight islands, three towns, the airbase and the port. Without other mods you see all of it, from the first ring to the mountains on the horizon.
 
@@ -343,7 +345,7 @@ java -cp out FighterTest su57
 
 Texts and recipes are changed in `tools/make_data.py`: after editing, run `python3 tools/make_data.py` and build the mod again. The texts of the story are in `tools/story/texts.txt`, run `python3 tools/story/make_texts.py` for them.
 
-The lines are in `tools/story/book.txt`, and the directions for the actors in `tools/story/acting.txt`. `python3 tools/story/studio.py` opens a small studio in the browser that designs the voices and records the lines with ElevenLabs, and `studio.py --phone studio.html` writes the same studio as a page for a phone. `make_voices.py --raw folder` puts the recordings into the mod and works out how the lips move. Lines without a recording are spoken by a free speech synthesis, [Supertonic 3](https://github.com/supertone-inc/supertonic). `staged.json` holds the lengths for which the scenes were timed: when a line takes longer, the scene around it waits.
+The lines are in `tools/story/book.txt`, and the directions for the actors in `tools/story/acting.txt`. `python3 tools/story/studio.py` opens a small studio in the browser that designs the voices and records the lines with ElevenLabs, and `studio.py --phone studio.html` writes the same studio as a page for a phone. `make_voices.py --raw folder` puts the recordings into the mod and works out how the lips move. Lines without a recording are spoken by a free speech synthesis, [Supertonic 3](https://github.com/supertone-inc/supertonic). `make_places.py` makes the sounds of the places. `staged.json` holds the lengths for which the scenes were timed: when a line takes longer, the scene around it waits.
 
 ## License
 

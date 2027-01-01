@@ -19,6 +19,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.InterpolationHandler;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -118,6 +119,14 @@ public class ParachuteEntity extends Entity implements Distant {
 			// a wall or a steep slope: slide down along it
 			velocity = new Vec3(-velocity.x * 0.2, velocity.y, -velocity.z * 0.2);
 			next = position().add(0, velocity.y * 0.05, 0);
+		}
+		if (next.y < Land.height(level, next.x, next.z) && !Land.here(level, next.x, next.z)) {
+			// down where the land has not been made yet: a player waits for it, and nobody sees what becomes of anybody else
+			if (!(rider instanceof Player)) {
+				rider.discard();
+				discard();
+			}
+			return;
 		}
 		double ground = terrain.surface(next.x, getY() + 1.05, next.z, getY() + 1.1 - next.y);
 		if (velocity.y < 0 && ground != FlightModel.Terrain.NONE) {

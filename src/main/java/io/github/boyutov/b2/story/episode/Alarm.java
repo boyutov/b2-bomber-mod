@@ -24,6 +24,7 @@ import io.github.boyutov.b2.story.Who;
 import io.github.boyutov.b2.story.land.Port;
 import io.github.boyutov.b2.story.land.Ruin;
 import io.github.boyutov.b2.story.land.Skala;
+import io.github.boyutov.b2.world.Land;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -48,6 +49,11 @@ public final class Alarm extends Air {
 	/** What the bombers can hit when they come through. */
 	private static final List<Vec3> AIMS = List.of(new Vec3(-4357, F + 2, -2444), new Vec3(-4378, F + 6, -2132), new Vec3(-4430, F + 6, -2264), new Vec3(-4470, F, -2200));
 
+	/** From here on, by its z, a bomber cannot be stopped any more. */
+	private static final double DROP = -1960;
+	/** About how many seconds everybody watches what happens in the first one that burns. */
+	private static final double SCENE = 22;
+
 	/** One of the four, and what has become of it. */
 	private static final class Bomber {
 		HeavyEntity it;
@@ -58,7 +64,7 @@ public final class Alarm extends Air {
 	private final List<FighterEntity> hunters = new ArrayList<>();
 	/** Bombers that have got through and whose bombs have not fallen yet. */
 	private int falling;
-	private boolean told, filming;
+	private boolean told, filming, inside;
 	/** The camera is in the burning aircraft, and the friends speak with each other: neither may interrupt the other. */
 	private boolean burns, calls;
 	private WingmanEntity oskar, nora;
@@ -74,6 +80,15 @@ public final class Alarm extends Air {
 		part("ashes", this::ashes);
 		part("tape", this::tape);
 		part("veil", this::veil);
+	}
+
+	@Override
+	protected String surroundings(String part) {
+		return switch (part) {
+			case "siren", "tape", "veil" -> "";
+			case "return", "ashes" -> "ash";
+			default -> "war";
+		};
 	}
 
 	@Override
@@ -96,8 +111,19 @@ public final class Alarm extends Air {
 
 	/** The base as it is from this morning on. */
 	private void craters() {
+		List<Vec3> holes = new ArrayList<>();
+		for (int i = 0; i < 5; i++) holes.add(new Vec3(Skala.RUNWAY_X + (i % 2 == 0 ? -4 : 5), F, -2330 + i * 72));
+		// the canteen and the quarters
+		List<Vec3> places = new ArrayList<>(List.of(new Vec3(-4440, F, -2057), new Vec3(-4370, F, -2078)));
+		places.addAll(holes);
+		// the land has to be there before, or the whole game would stand still and wait for it
+		until(40, () -> {
+			boolean there = true;
+			for (Vec3 p : places) there &= Land.ready(level, p, 26);
+			return there;
+		});
 		game(() -> {
-			for (int i = 0; i < 5; i++) crater(new Vec3(Skala.RUNWAY_X + (i % 2 == 0 ? -4 : 5), F, -2330 + i * 72), i > 2);
+			for (int i = 0; i < 5; i++) crater(holes.get(i), i > 2);
 			Ruin.canteen(level);
 			Ruin.panes(level);
 		});
@@ -193,6 +219,7 @@ public final class Alarm extends Air {
 			tone("dawn");
 			PersonEntity me = self(bed, -90);
 			me.stay(Gesture.SLEEP);
+			mood(me, Mood.ASLEEP);
 			open(Shot.of(8).steady().key(-4388.0, F + 6.05, -2081.6, -4390.2, F + 5.25, -2084.3, 42).key(-4388.7, F + 5.95, -2082.4, -4390.5, F + 5.28, -2084.4, 34).sharp(me).soft(0.7));
 			light(1.8);
 			sound("gulls", 0.35, 1);
@@ -286,6 +313,7 @@ public final class Alarm extends Air {
 			two.hurt(true);
 		});
 		sound("hit_low", 1, 0.9);
+		around("war");
 		jolt(3);
 		fling(one, new Vec3(-4431.5, F, -2079.6), Gesture.PRONE);
 		fling(two, new Vec3(-4438.0, F, -2080.8), Gesture.FALLEN);
@@ -378,6 +406,7 @@ public final class Alarm extends Air {
 			game(() -> {
 				me.put(p.add(0.9, 0, 0.3), 100);
 				me.stay(Gesture.PRONE);
+				me.mood(Mood.ASLEEP);
 				guard.put(lies, -18);
 				guard.hurt(true);
 				guard.stay(Gesture.WOUNDED);
@@ -387,9 +416,10 @@ public final class Alarm extends Air {
 			pause(1.6);
 			// the world comes back without any sound
 			film(at(me, 0.42, 0.80 * cheek(me), 0.10, 46, 0.12, 5).soft(1.1).without(cheek(me) > 0 ? guard : null));
-			mood(me, Mood.PAIN);
 			light(1.1);
-			pause(2.3);
+			pause(0.9);
+			mood(me, Mood.PAIN);
+			pause(1.4);
 			look(me, guard);
 			me.stay(Gesture.DUCK);
 			pause(0.8);
@@ -583,6 +613,7 @@ public final class Alarm extends Air {
 		bombers.clear();
 		hunters.clear();
 		falling = 0;
+		inside = false;
 		if (cold) {
 			hour(5.5);
 			weather(0, 0);
@@ -744,7 +775,7 @@ public final class Alarm extends Air {
 					for (Bomber b : bombers) {
 						if (b.down || b.through) continue;
 						if (b.it.isRemoved() || b.it.has(B2Entity.DYING)) b.down = true;
-						else if (b.it.getZ() < -1960) b.through = true;
+						else if (b.it.getZ() < DROP) b.through = true;
 					}
 				});
 				if (left() < before) {
@@ -753,7 +784,8 @@ public final class Alarm extends Air {
 					if (last != null) hit(last);
 					else if (down() <= 3) {
 						tell(down() == 1 ? words[0] : left() == 1 ? words[2] : words[1]);
-						if (down() == 1) burning(bombers.stream().filter(b -> b.down).findFirst().orElse(null));
+						// two of them may fall at the same moment
+						if (!inside) burning(bombers.stream().filter(b -> b.down).findFirst().orElse(null));
 					}
 				}
 				pause(0.3);
@@ -764,12 +796,15 @@ public final class Alarm extends Air {
 	/** What it is like in there. They speak on an open channel, and everybody hears it. */
 	private void burning(Bomber b) {
 		if (b == null || b.it == null || !aboard()) return;
-		filming = true;
+		filming = inside = true;
 		HeavyEntity it = b.it;
 		until(1.6, it::isRemoved);
 		// whoever is speaking comes to his end first
 		until(10, () -> it.isRemoved() || !calls && quiet());
 		burns = true;
+		// nobody can stop the others meanwhile, so they do not win anything by it
+		long since = game(level::getGameTime);
+		game(() -> late(SCENE));
 		scene(() -> {
 			hush();
 			tone("fire");
@@ -823,6 +858,7 @@ public final class Alarm extends Air {
 			remove(nose);
 			remove(me);
 		});
+		game(() -> late((level.getGameTime() - since) / 20.0 - SCENE));
 		tell("alarm.vera15", "alarm.oskar2");
 		burns = false;
 		// a moment to take the stick again, before the first fighter comes
@@ -830,6 +866,11 @@ public final class Alarm extends Air {
 			pause(5);
 			filming = false;
 		});
+	}
+
+	/** The bombers that are still on their way come later to the base. */
+	private void late(double seconds) {
+		if (seconds > 0.5) for (Bomber b : bombers) if (!b.down && !b.through && b.it != null) b.it.auto().late(seconds, p -> p.z < DROP);
 	}
 
 	/** He has nothing left but the cannon. */

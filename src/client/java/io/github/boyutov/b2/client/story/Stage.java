@@ -122,7 +122,7 @@ public final class Stage {
 	private static boolean flashShort;
 	/** A paper plane stands on the panel of the player's aircraft. */
 	private static boolean panel, hold;
-	private static String tv = "", tone = "", air = "";
+	private static String tv = "", tone = "", air = "", around = "";
 	private static long tvSince;
 	private static int held;
 	/** The server waits for the land to appear: the number of its question, and for how many ticks everything has been there. */
@@ -485,6 +485,7 @@ public final class Stage {
 			case "photo" -> Album.cue(t.getStringOr("name", ""));
 			case "jolt" -> Director.jolt((float) t.getDoubleOr("k", 1));
 			case "air" -> air = t.getStringOr("name", "");
+			case "around" -> around = t.getStringOr("name", "");
 			case "tv" -> {
 				tv = t.getStringOr("name", "");
 				tvSince = now;
@@ -526,7 +527,7 @@ public final class Stage {
 		MARKS.clear();
 		SPOTS.clear();
 		RINGS.clear();
-		tv = tone = air = "";
+		tv = tone = air = around = "";
 		Album.clear();
 		settling = 0;
 		arriving = -1;
@@ -538,6 +539,7 @@ public final class Stage {
 		Director.cut();
 		Speaker.reset();
 		Tune.clear();
+		Ambience.clear();
 		Thunder.clear();
 	}
 
@@ -592,6 +594,7 @@ public final class Stage {
 		Motes.tick(game);
 		look(game);
 		Tune.sweep();
+		Ambience.tick(game);
 	}
 
 	/** Called for every picture. */
@@ -602,6 +605,11 @@ public final class Stage {
 	/** What hangs in the air around the camera: ash, dust, or nothing. */
 	public static String air() {
 		return air;
+	}
+
+	/** What is going on around: "war", "ash", "crowd", or nothing on a quiet day. */
+	static String around() {
+		return around;
 	}
 
 	/** Whether the land around the camera has arrived, and what lies in front of it has been made into pictures. */

@@ -1,5 +1,6 @@
 package io.github.boyutov.b2.entity;
 
+import io.github.boyutov.b2.world.Land;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -89,7 +90,8 @@ public final class SetEntity extends Entity implements Stand, Distant {
 
 	@Override
 	public void tick() {
-		super.tick();
+		// it is high up in the air, and the game would wait for the land below it
+		if (!(level() instanceof ServerLevel server) || Land.below(server, this)) super.tick();
 		if (level() instanceof ServerLevel) {
 			if (with != null && !with.isRemoved()) setPos(with.position().add(off));
 		} else {

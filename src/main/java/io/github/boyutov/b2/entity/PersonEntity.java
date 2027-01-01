@@ -1,14 +1,17 @@
 package io.github.boyutov.b2.entity;
 
+import com.mojang.datafixers.util.Pair;
 import io.github.boyutov.b2.flight.FlightModel;
 import io.github.boyutov.b2.flight.LevelTerrain;
 import io.github.boyutov.b2.story.Who;
+import io.github.boyutov.b2.world.Land;
 import java.util.ArrayDeque;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.protocol.game.ClientboundSetEquipmentPacket;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
@@ -16,11 +19,13 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
@@ -398,6 +403,8 @@ public final class PersonEntity extends LivingEntity implements Distant {
 
 	public void hold(ItemStack stack) {
 		setItemInHand(InteractionHand.MAIN_HAND, stack);
+		// for those in an aircraft the game does not look whether something has changed, see tick()
+		if (carrier() != null && level() instanceof ServerLevel server) server.getChunkSource().sendToTrackingPlayers(this, new ClientboundSetEquipmentPacket(getId(), List.of(Pair.of(EquipmentSlot.MAINHAND, stack.copy()))));
 	}
 
 	/** Is heard for so many ticks. */
@@ -437,7 +444,8 @@ public final class PersonEntity extends LivingEntity implements Distant {
 			}
 		}
 		setDeltaMovement(Vec3.ZERO);
-		super.tick();
+		// the game looks for water and ladders around everybody who is alive, and waits for the land where there is none yet: in an aircraft that would be all the time
+		if (!(level() instanceof ServerLevel server) || carrier() == null && Land.below(server, this)) super.tick();
 	}
 
 	private void go() {
@@ -468,7 +476,7 @@ public final class PersonEntity extends LivingEntity implements Distant {
 		stepped += speed;
 		if (stepped > (speed > 0.16 ? 0.95 : 0.55) * size()) {
 			stepped = 0;
-			BlockState on = level().getBlockState(BlockPos.containing(getX(), getY() - 0.2, getZ()));
+			BlockState on = level() instanceof ServerLevel server && Land.here(server, getX(), getZ()) ? server.getBlockState(BlockPos.containing(getX(), getY() - 0.2, getZ())) : Blocks.AIR.defaultBlockState();
 			if (!on.isAir()) playSound(on.getSoundType().getStepSound(), speed > 0.16 ? 0.22F : 0.11F, on.getSoundType().getPitch() * (0.94F + 0.12F * random.nextFloat()));
 		}
 	}

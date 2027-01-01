@@ -4,6 +4,7 @@ import io.github.boyutov.b2.flight.FlightModel;
 import io.github.boyutov.b2.world.Land;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -102,6 +103,14 @@ public final class Autopilot {
 		along.add(speeds.getLast());
 		pace = along.stream().mapToDouble(v -> v).toArray();
 		task = Task.LINE;
+	}
+
+	/** It arrives later than it would have: as far as a point of its line it flies more slowly from now on. @param there whether it has passed that point */
+	public void late(double seconds, Predicate<Vec3> there) {
+		int from = Math.min((int) gone, line.size() - 1), to = from;
+		double left = 0;
+		for (; to + 1 < line.size() && !there.test(line.get(to)); to++) left += line.get(to).distanceTo(line.get(to + 1)) / Math.max(1, pace[to]);
+		for (int i = from; i < to; i++) pace[i] = Math.max(slowest, pace[i] * left / (left + seconds));
 	}
 
 	/** A smooth curve through b and c that knows where it came from and where it goes on; the points may be unevenly far apart. */

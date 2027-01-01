@@ -5,10 +5,12 @@ import io.github.boyutov.b2.client.audio.Voice;
 import io.github.boyutov.b2.client.fx.Effects;
 import io.github.boyutov.b2.client.story.Stage;
 import io.github.boyutov.b2.entity.B2Entity;
+import io.github.boyutov.b2.entity.HeavyEntity;
 import io.github.boyutov.b2.flight.Aerobatics;
 import io.github.boyutov.b2.flight.FlightModel;
 import io.github.boyutov.b2.flight.LevelTerrain;
 import io.github.boyutov.b2.net.ActionPayload;
+import io.github.boyutov.b2.story.land.Skala;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -17,8 +19,10 @@ import net.minecraft.client.gui.screens.LevelLoadingScreen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 
 /** Turns keys and the mouse into controls, runs the physics of the own aircraft and lets the cockpit voice comment on it. */
 public final class PilotController {
@@ -215,7 +219,10 @@ public final class PilotController {
 		if (looking) aim = aim.yRot(-along * Mth.DEG_TO_RAD);
 	}
 
-	/** While its pilot watches a scene the aircraft flies on by itself: wings level, on its course, and up when it is low. What is pressed meanwhile counts for nothing. */
+	/**
+	 * While its pilot watches a scene the aircraft flies on by itself: wings level, on its course, and up when it is low. What is pressed meanwhile counts for
+	 * nothing. Whoever is after the bombers finds himself behind the next one afterwards.
+	 */
 	private static void lookAfter(B2Entity a, LocalPlayer player, boolean ground) {
 		for (KeyMapping key : new KeyMapping[] {Keys.GEAR, Keys.BAY, Keys.SIGHT, Keys.ROCKET, Keys.DECOYS}) while (key.consumeClick()) { }
 		if (ground) return;
@@ -228,7 +235,30 @@ public final class PilotController {
 			course = a.getYRot();
 			looking = false;
 		}
-		Sight.turn(player, course, height(a) < 150 ? -12 : height(a) < 220 ? -4 : 0);
+		float up = height(a) < 150 ? -12 : height(a) < 220 ? -4 : 0;
+		Vec3 to = behind(a);
+		if (to != null) {
+			// no harder than a turn that he would fly himself
+			course = a.getYRot() + Mth.clamp(Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(-to.x, to.z)) - a.getYRot()), -50, 50);
+			up = Math.min(up, Mth.clamp((float) -Math.toDegrees(Math.atan2(to.y, to.horizontalDistance())), -15, 8));
+		}
+		Sight.turn(player, course, up);
+	}
+
+	/** The way to a place behind the next one of the bombers, or null when he is not after them. */
+	private static @Nullable Vec3 behind(B2Entity a) {
+		if (Stage.goal() == null || !Stage.goal().key().equals("bombers") || Minecraft.getInstance().level == null) return null;
+		HeavyEntity next = null;
+		for (Entity e : Minecraft.getInstance().level.entitiesForRendering())
+			if (e instanceof HeavyEntity h && h.hostile() && !h.has(B2Entity.DYING) && h.getZ() > Skala.RUNWAY_NORTH + Skala.RUNWAY_LENGTH + 200 && (next == null || h.distanceToSqr(a) < next.distanceToSqr(a))) next = h;
+		if (next == null) return null;
+		Vec3 way = next.getDeltaMovement().multiply(1, 0, 1);
+		if (way.lengthSqr() < 0.01) return null;
+		way = way.normalize();
+		Vec3 from = a.position().subtract(next.position()), right = new Vec3(-way.z, 0, way.x);
+		// in front of it: past it, above it and at a distance; then to its tail, but not too close
+		if (from.dot(way) > -250) return next.position().add(right.scale(from.dot(right) < 0 ? -240 : 240)).add(way.scale(-420)).add(0, 70, 0).subtract(a.position());
+		return from.horizontalDistance() < 380 ? way.scale(400).add(0, 20 - from.y, 0) : next.position().subtract(way.scale(200)).add(0, 20, 0).subtract(a.position());
 	}
 
 	/** From now on the mouse only turns the head: the aircraft remembers where it was going. */

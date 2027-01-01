@@ -9,15 +9,19 @@ import io.github.boyutov.b2.story.Story;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.SimpleExplosionDamageCalculator;
 import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /** Things that happen a few ticks later, above all the chain of explosions of a crash. */
@@ -154,7 +158,28 @@ public final class Blasts {
 
 	private static void explode(ServerLevel level, Entity source, Entity attacker, Vec3 at, float power, boolean fire) {
 		scar(level, at, power);
-		level.explode(source, level.damageSources().explosion(source, attacker), null, at.x, at.y, at.z, power, fire, Level.ExplosionInteraction.BLOCK);
+		DamageSource by = level.damageSources().explosion(source, attacker);
+		double wide = power * 2;
+		AABB box = AABB.ofSize(at, wide * 2, wide * 2, wide * 2);
+		if (Land.below(level, box)) {
+			level.explode(source, by, null, at.x, at.y, at.z, power, fire, Level.ExplosionInteraction.BLOCK);
+			return;
+		}
+		// the whole game would stand still until the land below has been made. So whoever is near feels it now, and the hole comes when there is a ground to have one
+		for (Entity e : Land.aloft(level, Entity.class, box, e -> e != source)) {
+			double near = 1 - Math.sqrt(e.distanceToSqr(at)) / wide;
+			if (near > 0) e.hurtServer(level, by, (float) ((near * near + near) * 3.5 * wide + 1));
+		}
+		if (at.y < Land.height(level, at.x, at.z) + wide) hole(level, at, power, fire, box, 30);
+	}
+
+	/** @param tries how often it looks again whether the land is there */
+	private static void hole(ServerLevel level, Vec3 at, float power, boolean fire, AABB box, int tries) {
+		if (Land.below(level, box)) level.explode(null, null, new SimpleExplosionDamageCalculator(true, false, Optional.empty(), Optional.empty()), at, power, fire, Level.ExplosionInteraction.BLOCK);
+		else if (tries > 0) {
+			Land.prepare(level, at.x, at.z, 2);
+			later(level, 6, () -> hole(level, at, power, fire, box, tries - 1));
+		}
 	}
 
 	/** In the story every crater is filled up again later. */
@@ -167,7 +192,7 @@ public final class Blasts {
 
 	/** Secondary explosions and the crew belong on the ground, not inside it. */
 	public static Vec3 settle(ServerLevel level, Vec3 at) {
-		int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING, BlockPos.containing(at).getX(), BlockPos.containing(at).getZ());
+		int top = Land.height(level, at.x, at.z);
 		return at.y < top + 0.5 && at.y > top - 6 ? new Vec3(at.x, top + 0.5, at.z) : at;
 	}
 
@@ -175,6 +200,7 @@ public final class Blasts {
 		for (int i = 0; i < 46; i++) {
 			double r = 3 + random.nextDouble() * 15, a = random.nextDouble() * Math.PI * 2;
 			int x = (int) Math.floor(centre.x + Math.cos(a) * r), z = (int) Math.floor(centre.z + Math.sin(a) * r);
+			if (!Land.here(level, x, z)) continue;
 			BlockPos p = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
 			if (Math.abs(p.getY() - centre.y) < 12 && level.getBlockState(p).isAir() && level.getBlockState(p.below()).isSolidRender()) level.setBlock(p, BaseFireBlock.getState(level, p), 3);
 		}

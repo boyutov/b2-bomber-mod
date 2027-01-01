@@ -58,6 +58,69 @@ public final class Face {
 		return at < 0 || at > 5 ? 0 : at < 1.6F ? at / 1.6F : 1 - (at - 1.6F) / 3.4F;
 	}
 
+	/** The same for somebody who has painted his eyes himself: as long as he is calm, nobody can see that there is something. */
+	static void mask(Body b, PersonState s, Mask m) {
+		float[] f = s.face;
+		float z = Body.FACE, big = Math.max(0, f[EYE] - 1.02F), shut = Mth.clamp((f[LID] - 0.15F) / 0.85F, 0, 1), base = shut + (1 - shut) * s.blink;
+		float top = 32 - m.top, bottom = 32 - m.bottom, up = top + big * 1.25F, down = bottom - big * 0.7F, h = up - down;
+		float low = Mth.clamp(f[LOW] * 0.6F, 0, 0.45F) * (1 - s.blink * 0.4F);
+		// somebody who is angry has his lids low beside the nose, somebody who is sad at the outer ends
+		float near = base + (1 - base) * Mth.clamp(-f[BROW_IN] * 0.95F, 0, 0.5F), away = base + (1 - base) * Mth.clamp((f[BROW_IN] - 0.16F) * 0.9F, 0, 0.45F) * (1 - Math.min(1, big * 6));
+		int wide = m.right - m.left;
+		for (int side = 0; side < 2; side++) {
+			// ends of the eye: the outer one, and the one beside the nose
+			int i = side == 0 ? -1 : 1;
+			float out = i * (4 - m.left), in = i * (4 - m.right);
+			if (m.white || big > 0.02F) {
+				float look = Mth.clamp(-i * s.eyeX * 1.7F, -Math.max(0, m.iris), Math.max(0, wide - 1 - m.iris));
+				if (m.iris < 0) look = 0;
+				if (Math.abs(look) > 0.03F || big > 0.02F) for (int r = 0; r < m.bottom - m.top; r++) {
+					int[] row = m.eye[side][r];
+					float y1 = r == 0 ? up : top - r, y0 = r == m.bottom - m.top - 1 ? down : top - r - 1;
+					if (m.iris < 0) {
+						for (int c = 0; c < wide; c++) b.paint(out - i * c, out - i * (c + 1), y0, y0, y1, y1, z, row[c], false);
+						continue;
+					}
+					int white = row[m.iris + 1 < wide ? m.iris + 1 : m.iris - 1], iris = row[m.iris];
+					if (Mask.far(white, iris) < 30) continue;
+					for (int c = 0; c < wide; c++) b.paint(out - i * c, out - i * (c + 1), y0, y0, y1, y1, z, c == m.iris ? white : row[c], false);
+					float x = out - i * (m.iris + look);
+					b.paint(x, x - i, Math.max(y0, top - r - 1), Math.max(y0, top - r - 1), Math.min(y1, top - r), Math.min(y1, top - r), z + 0.012F, iris, false);
+				}
+			}
+			// the lids, and the line of the lashes along the upper one
+			float lineOut = up - away * h * (1 - low), lineIn = up - near * h * (1 - low), most = Math.max(near, away), under = down + low * h;
+			if (most > 0.02F) {
+				b.paint(out + i * 0.07F, in - i * 0.07F, lineOut, lineIn, up + 0.07F, up + 0.07F, z + 0.026F, m.over[side], false);
+				float lash = 0.17F * Math.min(1, most * 5);
+				b.paint(out + i * 0.07F, in - i * 0.07F, lineOut - lash * 0.4F, lineIn - lash * 0.4F, lineOut + lash * 0.6F, lineIn + lash * 0.6F, z + 0.038F, m.lash, false);
+			}
+			if (low > 0.02F) b.paint(out + i * 0.07F, in - i * 0.07F, down - 0.05F, down - 0.05F, under, under, z + 0.026F, m.under[side], false);
+			// ---- brow: his own one moves, and somebody without brows gets a thin one as soon as he feels something
+			float odd = i > 0 ? f[ODD] : 0, strong = Math.max(Math.max(Math.abs(f[BROW_IN]), Math.abs(f[BROW_OUT])), Math.abs(odd));
+			if (strong > 0.055F) {
+				float there = Math.min(1, (strong - 0.055F) * 16);
+				strong = Mth.clamp(strong * 3.6F - 0.12F, 0, 1);
+				float more = Math.max(0, 1.9F - wide) / 2, x0 = out + i * (0.10F + more), x1 = in - i * (0.16F + more), lift = s.brows * 0.2F + odd, high = (0.32F + 0.14F * strong) * there, y = top + 0.44F + big * 0.6F;
+				if (m.browRow >= 0) {
+					float row = 32 - m.browRow;
+					b.paint(out + i * 0.05F, in - i * 0.05F, row - 1, row - 1, row + 0.05F, row + 0.05F, z + 0.034F, m.over[side], false);
+					y = row - 0.5F;
+					high = 0.96F - 0.30F * strong;
+				}
+				float y0 = y + lift + f[BROW_OUT] * 1.15F, y1 = y + lift + f[BROW_IN] * 1.15F;
+				b.paint(x0, x1, y0 - high * 0.38F, y1 - high * 0.5F, y0 + high * 0.38F, y1 + high * 0.5F, z + 0.05F, m.brow, false);
+			}
+			if (f[TEAR] > 0.05F) {
+				float x = (out + in) / 2, run = Mth.frac(s.ageInTicks / 46 + i * 0.23F), ty = bottom - 2.6F * run * run;
+				b.paint(x - 0.14F, x + 0.14F, ty - 0.34F, ty - 0.34F, ty + 0.12F, ty + 0.12F, z + 0.044F, TEARS, true);
+				b.paint(Math.min(out, in) + 0.15F, Math.max(out, in) - 0.15F, bottom - 0.02F, bottom - 0.02F, bottom + 0.16F * f[TEAR], bottom + 0.16F * f[TEAR], z + 0.044F, TEARS, true);
+			}
+		}
+	}
+
+	private static final int TEARS = 0xFFC9E6F7;
+
 	static void draw(Body b, PersonState s, Look look) {
 		float[] f = s.face;
 		float blink = s.blink, z = Body.FACE;

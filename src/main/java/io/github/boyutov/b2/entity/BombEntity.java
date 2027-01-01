@@ -104,7 +104,7 @@ public class BombEntity extends Entity implements Distant {
 		Vec3 falling = fall(position(), velocity, aim), from = position(), to = from.add(falling.scale(0.05));
 		HitResult hit = Land.sweep(level, from, to, ClipContext.Fluid.NONE, this);
 		// the land on which it is going to fall is still on its way
-		if (hit.getType() != HitResult.Type.MISS && !Land.here(level, to.x, to.z)) return;
+		if (hit.getType() != HitResult.Type.MISS && !Land.below(level, this, POWER * 2)) return;
 		velocity = falling;
 		if (hit.getType() != HitResult.Type.MISS) to = hit.getLocation();
 		HitResult body = ProjectileUtil.getEntityHitResult(level, this, from, to, getBoundingBox().expandTowards(to.subtract(from)).inflate(1), e -> e.isAlive() && e.isPickable() && !e.isSpectator() && !(e instanceof BombEntity) && !(e instanceof FighterEntity f && !f.has(B2Entity.GROUND)) && (tickCount > 25 || e != carrier && e.getVehicle() != carrier), 0.4F);

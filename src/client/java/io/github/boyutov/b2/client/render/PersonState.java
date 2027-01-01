@@ -1,5 +1,6 @@
 package io.github.boyutov.b2.client.render;
 
+import io.github.boyutov.b2.client.model.Mask;
 import io.github.boyutov.b2.client.model.Pose;
 import io.github.boyutov.b2.entity.PersonEntity.Gesture;
 import io.github.boyutov.b2.story.Who;
@@ -34,6 +35,8 @@ public final class PersonState extends HumanoidRenderState {
 	public @Nullable Vector3f aim;
 	/** The picture of a player whom he stands for. */
 	public @Nullable Identifier skin;
+	/** Where the eyes are in that picture, or null when nobody can tell. */
+	public @Nullable Mask mask;
 	public Gaffer.Light light = new Gaffer.Light();
 	public Pose pose = new Pose();
 

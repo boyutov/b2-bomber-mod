@@ -83,6 +83,15 @@ public final class Body {
 		for (int i = 0; i < 2; i++) palm(i);
 	}
 
+	/** Eyes, lids and brows over the face that a player has painted. The picture is white: everything has a colour of its own. */
+	public void drawMask(PoseStack.Pose pose, VertexConsumer out, Mask mask) {
+		if (s.gesture == Gesture.COVERED) return;
+		this.pose = pose;
+		this.out = out;
+		at = bones.head;
+		Face.mask(this, s, mask);
+	}
+
 	// ---- parts ------------------------------------------------------------------------------------------------------------------------
 
 	private Matrix4f half(Matrix4f first, float x, float y, Quaternionf turn) {
@@ -238,6 +247,23 @@ public final class Body {
 
 	void strip(float x0, float x1, float low0, float low1, float high0, float high1, float z, float[] uv) {
 		quad(x0, low0, x1, low1, x1, high1, x0, high0, z, uv, false);
+	}
+
+	/** A plane with one colour: its lower and its upper edge go from one end to the other. */
+	void paint(float x0, float x1, float low0, float low1, float high0, float high1, float z, int colour, boolean shine) {
+		// the head is a little darker towards the chin and the crown, see head()
+		float y = (low0 + low1 + high0 + high1) / 4, shade = y > 28 ? 1 - 0.03F * (y - 28) / 4 : 1 - 0.16F * (28 - y) / 4;
+		// behind the second layer, where hair may hang over it
+		float lift = Math.min((z - FACE) * s.apart + FACE, 4.46F);
+		at.transformDirection(normal.set(0, 0, 1));
+		light.fall(normal, shade);
+		int c = shine ? 0xFFFFFFFF : light.colour, coords = shine ? light.bright() : light.coords;
+		int tint = 0xFF000000 | (c >> 16 & 255) * (colour >> 16 & 255) / 255 << 16 | (c >> 8 & 255) * (colour >> 8 & 255) / 255 << 8 | (c & 255) * (colour & 255) / 255;
+		float[] xs = {x0, x1, x1, x0}, ys = {low0, low1, high1, high0};
+		for (int i = 0; i < 4; i++) {
+			at.transformPosition(point.set(xs[i], ys[i], lift));
+			out.addVertex(pose, point.x, point.y, point.z).setColor(tint).setUv(0.5F, 0.5F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(coords).setNormal(pose, normal.x, normal.y, normal.z);
+		}
 	}
 
 	private void quad(float ax, float ay, float bx, float by, float cx, float cy, float dx, float dy, float z, float[] uv, boolean shine) {

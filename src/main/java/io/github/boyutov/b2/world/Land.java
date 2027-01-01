@@ -72,7 +72,11 @@ public final class Land {
 
 	/** @param beside how far around it there has to be land as well, blocks */
 	public static boolean below(ServerLevel level, Entity entity, double beside) {
-		AABB box = entity.getBoundingBox().inflate(beside);
+		return below(level, entity.getBoundingBox().inflate(beside));
+	}
+
+	/** Whether there is land everywhere below a part of the sky. */
+	static boolean below(ServerLevel level, AABB box) {
 		for (int x = Mth.floor(box.minX) >> 4; x <= Mth.floor(box.maxX) >> 4; x++) {
 			for (int z = Mth.floor(box.minZ) >> 4; z <= Mth.floor(box.maxZ) >> 4; z++) if (level.getChunkSource().getChunkNow(x, z) == null) return false;
 		}
@@ -148,6 +152,12 @@ public final class Land {
 	/** Has the land around a place made if it is not there yet, and keeps it for the next two seconds. */
 	public static void prepare(ServerLevel level, double x, double z, int chunks) {
 		level.getChunkSource().addTicketWithRadius(GROUND, new ChunkPos(Mth.floor(x) >> 4, Mth.floor(z) >> 4), chunks);
+	}
+
+	/** Has the land around a place made, and tells whether all of it is there already. @param wide how far it reaches, blocks */
+	public static boolean ready(ServerLevel level, Vec3 at, double wide) {
+		prepare(level, at.x, at.z, Mth.ceil(wide / 16));
+		return below(level, AABB.ofSize(at, wide * 2, 1, wide * 2));
 	}
 
 	/** Keeps a single chunk and what stands in it there for the next two seconds. Nothing moves in it. */

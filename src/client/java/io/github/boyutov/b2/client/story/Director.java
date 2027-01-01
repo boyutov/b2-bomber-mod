@@ -95,6 +95,12 @@ public final class Director {
 		return t != null && t.on >= 0 && Minecraft.getInstance().level != null && Minecraft.getInstance().level.getEntity(t.on) instanceof SetEntity;
 	}
 
+	/** The scenery in which the camera is, or null when it is somewhere in the land. */
+	static SetEntity.@Nullable Kind room() {
+		Take t = take;
+		return t != null && t.on >= 0 && Minecraft.getInstance().level != null && Minecraft.getInstance().level.getEntity(t.on) instanceof SetEntity s ? s.kind() : null;
+	}
+
 	/** Distance at which the picture is sharp, blocks. */
 	public static float focus() {
 		return focus;

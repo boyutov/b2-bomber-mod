@@ -53,6 +53,11 @@ public final class Peace extends Evening {
 	}
 
 	@Override
+	protected String surroundings(String part) {
+		return part.equals("evening") || part.equals("ida") ? "crowd" : "";
+	}
+
+	@Override
 	protected String next() {
 		return "eleven";
 	}

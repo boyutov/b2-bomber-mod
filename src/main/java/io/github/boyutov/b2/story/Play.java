@@ -115,6 +115,11 @@ public abstract class Play {
 		wanted.put(name, when);
 	}
 
+	/** What goes on around the people when a part begins, see {@link #around}. */
+	protected String surroundings(String part) {
+		return "";
+	}
+
 	/** What comes after this episode. */
 	protected abstract String next();
 
@@ -138,6 +143,7 @@ public abstract class Play {
 			jump = null;
 			boolean back = cold;
 			game(() -> story.reached(name, back));
+			around(surroundings(name));
 			panel();
 			parts.get(name).run();
 			game(this::tidy);
@@ -1472,6 +1478,13 @@ public abstract class Play {
 	/** What hangs in the air: "ash", "dust", or nothing. */
 	protected final void air(String name) {
 		show("air", name);
+	}
+
+	/** What goes on around the people, so that the places sound like it. @param what "war", "ash" when it is over, "crowd", or "" on a quiet day */
+	protected final void around(String what) {
+		CompoundTag t = new CompoundTag();
+		t.putString("name", what);
+		game(() -> story.stand("around", t));
 	}
 
 	/** One or two pictures of nothing but black and white. */

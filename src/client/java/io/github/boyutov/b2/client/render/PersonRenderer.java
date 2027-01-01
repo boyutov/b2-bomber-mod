@@ -44,7 +44,7 @@ import org.joml.Vector3f;
 
 /** The people of the story: bodies that bend, faces that change, and hands that do something. */
 public final class PersonRenderer extends LivingEntityRenderer<PersonEntity, PersonState, HumanoidModel<PersonState>> {
-	private static final Identifier POOL = B2Mod.id("textures/effect/pool.png");
+	private static final Identifier POOL = B2Mod.id("textures/effect/pool.png"), PLAIN = B2Mod.id("textures/effect/plain.png");
 
 	/** What one of them did in the picture before. */
 	private static final class Memory {
@@ -80,6 +80,7 @@ public final class PersonRenderer extends LivingEntityRenderer<PersonEntity, Per
 		if (s.who == Who.YOU) {
 			PlayerSkin skin = e.level().getEntity(e.stands()) instanceof AbstractClientPlayer p ? p.getSkin() : DefaultPlayerSkin.getDefaultSkin();
 			s.skin = skin.body().texturePath();
+			s.mask = Masks.of(s.skin);
 			s.slim = skin.model() == PlayerModelType.SLIM;
 		}
 		// somebody in an aircraft or in a scenery is exactly where his seat is
@@ -204,7 +205,11 @@ public final class PersonRenderer extends LivingEntityRenderer<PersonEntity, Per
 		Body body = new Body(s, s.pose, s.light);
 		Look look = Look.of(s.who, s.hurt);
 		out.submitCustomGeometry(stack, Haze.actor(getTextureLocation(s)), (pose, buffer) -> body.draw(pose, buffer, look, s.skin == null));
-		if (s.skin != null) out.submitCustomGeometry(stack, Haze.actor(s.skin), body::drawSkin);
+		if (s.skin != null) {
+			out.submitCustomGeometry(stack, Haze.actor(s.skin), body::drawSkin);
+			// nobody can see lids from farther away
+			if (s.mask != null && s.apart < 3.4F) out.submitCustomGeometry(stack, Haze.actor(PLAIN), (pose, buffer) -> body.drawMask(pose, buffer, s.mask));
+		}
 		if (s.gesture != Gesture.COVERED) item(s, s.rightHandItemState, body, 0, stack, out);
 		if (s.gesture != Gesture.COVERED) item(s, s.leftHandItemState, body, 1, stack, out);
 		stack.popPose();

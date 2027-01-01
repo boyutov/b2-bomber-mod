@@ -918,7 +918,7 @@ public class B2Entity extends Entity implements Distant, Stand {
 		// aircraft are seen from very far, unless they stand somewhere on the ground
 		List<Entity> seen = new ArrayList<>(Land.aloft(level, B2Entity.class, AABB.ofSize(position(), far * 2, far, far * 2), a -> a != this && a.isAlive() && !a.unseen() && a.position().subtract(position()).horizontalDistance() < (a.has(GROUND) ? wide / 2 : far)));
 		List<LivingEntity> creatures = level.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(position(), wide, 700, wide), e -> e.isAlive() && !e.isSpectator() && !(e.getRootVehicle() instanceof B2Entity)
-				&& e.getY() > level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, e.getBlockX(), e.getBlockZ()) - 3);
+				&& e.getY() > (Land.here(level, e.getX(), e.getZ()) ? level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, e.getBlockX(), e.getBlockZ()) : Land.height(level, e.getX(), e.getZ())) - 3);
 		creatures.sort(Comparator.comparingDouble(e -> e.distanceToSqr(this)));
 		seen.addAll(creatures);
 		List<RadarPayload.Contact> contacts = new ArrayList<>();

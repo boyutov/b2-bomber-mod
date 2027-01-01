@@ -19,6 +19,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.block.state.properties.SlabType;
+import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 
 /** The airbase "Skala": the runway to the sea, hangars, the tower, the staff, the canteen and the quarters. */
 public final class Skala {
@@ -40,6 +42,24 @@ public final class Skala {
 	private static final BlockState LAMP = Blocks.SEA_LANTERN.defaultBlockState(), WARM = Blocks.OCHRE_FROGLIGHT.defaultBlockState(), COLD = Blocks.PEARLESCENT_FROGLIGHT.defaultBlockState(), GREEN = Blocks.VERDANT_FROGLIGHT.defaultBlockState();
 
 	private Skala() {
+	}
+
+	/** Rooms that have a sound of their own. */
+	public enum Room { HANGAR, CANTEEN, STAFF, TOWER }
+
+	/** In which of them somebody is, or null. */
+	public static @Nullable Room room(Vec3 at) {
+		if (at.y > F + CAB - 1 && at.y < F + CAB + 5) return Math.abs(at.x + 4473.5) < 5.5 && Math.abs(at.z + 2089.5) < 5.5 ? Room.TOWER : null;
+		if (at.y < F - 1 || at.y > F + 15) return null;
+		if (at.x > HANGAR_X && at.x < HANGAR_X + DEEP) for (int z : HANGAR_Z) if (Math.abs(at.z - z) < WIDE) return Room.HANGAR;
+		if (at.y > F + 8) return null;
+		if (at.x > -4456 && at.x < -4423 && at.z > -2068 && at.z < -2043 && at.y < F + 5.2) return Room.CANTEEN;
+		return at.x > -4394 && at.x < -4359 && at.z > -2148 && at.z < -2125 ? Room.STAFF : null;
+	}
+
+	/** Somebody is on the base, or not high above it. */
+	public static boolean near(Vec3 at) {
+		return at.x > -4880 && at.x < -4300 && at.z > -2600 && at.z < -1780 && at.y < F + 75;
 	}
 
 	static void sites(List<Site> all) {

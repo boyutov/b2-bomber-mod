@@ -83,6 +83,8 @@ final class Fibre {
 			Runnable now = chore;
 			chore = null;
 			now.run();
+			// what it has asked for may have been the end of everything, and so of itself
+			if (done) return;
 			hand();
 		}
 	}

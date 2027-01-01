@@ -87,6 +87,16 @@ public final class Voice {
 		// old news is not worth telling
 		while (line != null && now - line.born > (line.urgency == 0 ? 26 : 60)) line = QUEUE.pollFirst();
 		if (line == null) return;
+		if (line.urgency < 3 && Stage.speech() != null) {
+			// somebody in the story is speaking: a warning waits a moment, and everything else only stands on the screen
+			if (line.urgency == 2 && now - line.born < 50) {
+				QUEUE.addFirst(line);
+				return;
+			}
+			shown = line;
+			busyUntil = now + 14;
+			return;
+		}
 		// the voice speaks the language of the texts
 		boolean russian = Component.translatable("b2.voice.eject").getString().codePoints().anyMatch(c -> c >= 0x400 && c < 0x530);
 		speaking = SimpleSoundInstance.forUI(B2Registry.sound("voice." + line.id + (russian ? ".ru" : ".en")), 1, 1);

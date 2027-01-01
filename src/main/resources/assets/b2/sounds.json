@@ -3321,5 +3321,257 @@
 				"attenuation_distance": 40
 			}
 		]
+	},
+	"place.bomber": {
+		"sounds": [
+			{
+				"name": "b2:place/bomber",
+				"stream": true
+			}
+		]
+	},
+	"place.cabin": {
+		"sounds": [
+			{
+				"name": "b2:place/cabin",
+				"stream": true
+			}
+		]
+	},
+	"place.canteen": {
+		"sounds": [
+			{
+				"name": "b2:place/canteen",
+				"stream": true
+			}
+		]
+	},
+	"place.embers": {
+		"sounds": [
+			{
+				"name": "b2:place/embers",
+				"stream": true
+			}
+		]
+	},
+	"place.hangar": {
+		"sounds": [
+			{
+				"name": "b2:place/hangar",
+				"stream": true
+			}
+		]
+	},
+	"place.kitchen": {
+		"sounds": [
+			{
+				"name": "b2:place/kitchen",
+				"stream": true
+			}
+		]
+	},
+	"place.office": {
+		"sounds": [
+			{
+				"name": "b2:place/office",
+				"stream": true
+			}
+		]
+	},
+	"place.radar": {
+		"sounds": [
+			{
+				"name": "b2:place/radar",
+				"stream": true
+			}
+		]
+	},
+	"place.shore": {
+		"sounds": [
+			{
+				"name": "b2:place/shore",
+				"stream": true
+			}
+		]
+	},
+	"place.storm": {
+		"sounds": [
+			{
+				"name": "b2:place/storm",
+				"stream": true
+			}
+		]
+	},
+	"place.town": {
+		"sounds": [
+			{
+				"name": "b2:place/town",
+				"stream": true
+			}
+		]
+	},
+	"place.war": {
+		"sounds": [
+			{
+				"name": "b2:place/war",
+				"stream": true
+			}
+		]
+	},
+	"place.creak": {
+		"sounds": [
+			{
+				"name": "b2:place/creak_1",
+				"attenuation_distance": 48
+			},
+			{
+				"name": "b2:place/creak_2",
+				"attenuation_distance": 48
+			},
+			{
+				"name": "b2:place/creak_3",
+				"attenuation_distance": 48
+			}
+		]
+	},
+	"place.desk": {
+		"sounds": [
+			{
+				"name": "b2:place/desk_1",
+				"attenuation_distance": 48
+			},
+			{
+				"name": "b2:place/desk_2",
+				"attenuation_distance": 48
+			},
+			{
+				"name": "b2:place/desk_3",
+				"attenuation_distance": 48
+			},
+			{
+				"name": "b2:place/desk_4",
+				"attenuation_distance": 48
+			},
+			{
+				"name": "b2:place/desk_5",
+				"attenuation_distance": 48
+			},
+			{
+				"name": "b2:place/desk_6",
+				"attenuation_distance": 48
+			}
+		]
+	},
+	"place.drip": {
+		"sounds": [
+			{
+				"name": "b2:place/drip_1",
+				"attenuation_distance": 48
+			},
+			{
+				"name": "b2:place/drip_2",
+				"attenuation_distance": 48
+			},
+			{
+				"name": "b2:place/drip_3",
+				"attenuation_distance": 48
+			},
+			{
+				"name": "b2:place/drip_4",
+				"attenuation_distance": 48
+			}
+		]
+	},
+	"place.guns": {
+		"sounds": [
+			{
+				"name": "b2:place/guns_1",
+				"attenuation_distance": 48
+			},
+			{
+				"name": "b2:place/guns_2",
+				"attenuation_distance": 48
+			},
+			{
+				"name": "b2:place/guns_3",
+				"attenuation_distance": 48
+			},
+			{
+				"name": "b2:place/guns_4",
+				"attenuation_distance": 48
+			}
+		]
+	},
+	"place.harbour": {
+		"sounds": [
+			{
+				"name": "b2:place/harbour_1",
+				"attenuation_distance": 48
+			},
+			{
+				"name": "b2:place/harbour_2",
+				"attenuation_distance": 48
+			},
+			{
+				"name": "b2:place/harbour_3",
+				"attenuation_distance": 48
+			}
+		]
+	},
+	"place.mess": {
+		"sounds": [
+			{
+				"name": "b2:place/mess_1",
+				"attenuation_distance": 48
+			},
+			{
+				"name": "b2:place/mess_2",
+				"attenuation_distance": 48
+			},
+			{
+				"name": "b2:place/mess_3",
+				"attenuation_distance": 48
+			},
+			{
+				"name": "b2:place/mess_4",
+				"attenuation_distance": 48
+			},
+			{
+				"name": "b2:place/mess_5",
+				"attenuation_distance": 48
+			},
+			{
+				"name": "b2:place/mess_6",
+				"attenuation_distance": 48
+			}
+		]
+	},
+	"place.tool": {
+		"sounds": [
+			{
+				"name": "b2:place/tool_1",
+				"attenuation_distance": 48
+			},
+			{
+				"name": "b2:place/tool_2",
+				"attenuation_distance": 48
+			},
+			{
+				"name": "b2:place/tool_3",
+				"attenuation_distance": 48
+			},
+			{
+				"name": "b2:place/tool_4",
+				"attenuation_distance": 48
+			},
+			{
+				"name": "b2:place/tool_5",
+				"attenuation_distance": 48
+			},
+			{
+				"name": "b2:place/tool_6",
+				"attenuation_distance": 48
+			}
+		]
 	}
 }
