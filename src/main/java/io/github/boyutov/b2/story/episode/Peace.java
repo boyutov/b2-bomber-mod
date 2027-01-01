@@ -290,7 +290,8 @@ public final class Peace extends Evening {
 		noHint();
 		done();
 		remove(marek);
-		hush();
+		// whoever is quick still hears her out
+		until(3.5, this::quiet);
 		roll(yuna);
 		air("");
 		dark(0.9);

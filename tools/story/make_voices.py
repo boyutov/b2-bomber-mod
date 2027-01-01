@@ -1,9 +1,8 @@
 """Speaks the book of the story and puts it into the mod: a sound for every line, how long it is, how the mouth moves, and the texts of both languages.
 
-The voices are computer-generated: Supertonic 3 (https://github.com/supertone-inc/supertonic, OpenRAIL-M), run with sherpa-onnx. Its folder is given
-with the variable SUPERTONIC. Some people share one of its ten voices and get another throat with Praat.
-
-Lines that were recorded in another way (studio.py does it with ElevenLabs) lie in a folder as key.mp3 or key.wav and are taken instead: --raw folder.
+The voices are computer-generated. studio.py designs them and records the lines with ElevenLabs; the recordings lie in a folder as key.mp3 or key.wav:
+--raw folder. A line that is missing there is spoken by Supertonic 3 (https://github.com/supertone-inc/supertonic, OpenRAIL-M), run with sherpa-onnx. Its
+folder is given with the variable SUPERTONIC. Some people share one of its ten voices and get another throat with Praat.
 
 Usage: python3 tools/story/make_voices.py [--only part of a key] [--keep folder for the raw recordings] [--raw folder with recordings]
 """
@@ -27,6 +26,8 @@ VOICES = {
 NEAR = re.compile(r'night\.(vera([24-79]|10)|marek[145])$|ram\.(vera|oskar)\d$|alarm\.south[12]$')
 # what everybody says together
 ALL = ('marek', 'vera', 'yuna', 'oskar', 'nora', 'guard', 'cook', 'holt')
+# how loud somebody is without words, compared with his speech
+BREATH = {'hum': .55, 'breath': .6, 'sigh': .7, 'gasp': .8, 'cry': .75, 'sob': .8, 'laugh': .85, 'scream': 1.1}
 RATE = 44100
 
 
@@ -204,7 +205,7 @@ def main():
         if near:
             # as long as the other one, so that the lips fit
             b = np.concatenate([np.zeros(int(.055 * RATE)), even(a, .155 * force(how_.get(l['key']))) if l['who'] == 'vera' else mask(a) * min(1.15, force(how_.get(l['key'])))]); sf.write(path[:-4] + '_near.ogg', np.clip(b, -.98, .98).astype(np.float32), RATE, format='OGG', subtype='VORBIS')
-        a = finish(a, l['how'], np.random.default_rng(seed), force(how_.get(l['key'])))
+        a = finish(a, l['how'], np.random.default_rng(seed), force(how_.get(l['key'])) * BREATH.get(l['key'].split('.')[-1], 1) if l['how'] == 'breath' else force(how_.get(l['key'])))
         a = np.clip(a, -.98, .98); rate = RATE
         if l['how'] == 'radio': a, rate = resample_poly(a, 1, 2), RATE // 2
         sf.write(path, a.astype(np.float32), rate, format='OGG', subtype='VORBIS')
@@ -217,6 +218,11 @@ def main():
     lines = {k: lines[k] for k in keys if k in lines}
     for k, d in how_.items():
         if k in lines and mood(d): lines[k]['mood'] = mood(d)
+    # the scenes were timed with other voices: whoever takes longer over his words gets the time for it, see Talk.pace
+    for k, n in json.load(open(os.path.join(HERE, 'staged.json'))).items():
+        if k in lines:
+            lines[k].pop('staged', None)
+            if abs(lines[k]['ticks'] - n) > 2: lines[k]['staged'] = n
     json.dump(lines, open(DATA, 'w'), indent='\t', ensure_ascii=False)
     # the sounds and the texts of the mod
     p = os.path.join(ASSETS, 'sounds.json'); s = {k: v for k, v in json.load(open(p)).items() if not k.startswith('story.')}

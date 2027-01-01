@@ -18,6 +18,7 @@ public final class Shot {
 	private static final int STEADY = 0, SOFT = 1, IN = 2, OUT = 3;
 	private int standsOn = -1, standsBy = WORLD, watches = -1, watchesBy = WORLD, smooth = SOFT, sharp = -1;
 	private float shake, hand = 0.3F, soft = 1;
+	private boolean exact;
 
 	private Shot(double seconds) {
 		ticks = (int) Math.round(seconds * 20);
@@ -78,6 +79,12 @@ public final class Shot {
 	/** It begins at rest and is still moving when it ends. */
 	public Shot leave() {
 		smooth = IN;
+		return this;
+	}
+
+	/** It takes exactly as long as it says, however slowly somebody speaks meanwhile, see {@link Lines.Line#pace}. */
+	Shot exact() {
+		exact = true;
 		return this;
 	}
 
@@ -148,6 +155,7 @@ public final class Shot {
 		t.putFloat("h", hand);
 		t.putFloat("b", soft);
 		t.putInt("f", sharp);
+		if (exact) t.putBoolean("x", true);
 		t.putIntArray("k", keys.toIntArray());
 		if (!without.isEmpty()) t.putIntArray("no", without.toIntArray());
 		return t;

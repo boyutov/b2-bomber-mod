@@ -279,4 +279,4 @@ b2.choice.refused | Ты отказался отдать запись | You refu
 b2.choice.all4 | Ни один бомбардировщик не дошёл до «Скалы» | Not one bomber reached the Rock
 b2.choice.hit | Часть бомбардировщиков дошла до «Скалы» | Some of the bombers reached the Rock
 b2.choice.nowar | Ты нашёл девятый остров, и войны не случилось | You found the ninth island, and the war never happened
-b2.credits.text | Автор мода\nКуштарбек Боютов\n\nГолоса\nСозданы на компьютере: синтез речи Supertonic 3 и RHVoice\n\nМузыка\nИз самой игры Minecraft\n\nСпасибо, что летал с нами | Author of the mod\nKushtarbek Boyutov\n\nVoices\nMade by a computer: speech synthesis with Supertonic 3 and RHVoice\n\nMusic\nFrom the game Minecraft itself\n\nThank you for flying with us
+b2.credits.text | Автор мода\nКуштарбек Боютов\n\nГолоса\nСозданы на компьютере: ElevenLabs и RHVoice\n\nМузыка\nИз самой игры Minecraft\n\nСпасибо, что летал с нами | Author of the mod\nKushtarbek Boyutov\n\nVoices\nMade by a computer: ElevenLabs and RHVoice\n\nMusic\nFrom the game Minecraft itself\n\nThank you for flying with us

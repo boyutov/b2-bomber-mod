@@ -11,6 +11,7 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
+import net.minecraft.util.Mth;
 import org.jspecify.annotations.Nullable;
 
 /** Everything that is spoken in the story: who says it, how long it takes, and how his mouth moves. The texts themselves are in the language files. */
@@ -21,8 +22,13 @@ public final class Lines {
 	 * @param mouth how far the mouth is open, one figure from 0 to 9 for every two ticks
 	 * @param mood  what the face of the speaker shows meanwhile, or null for what it shows anyway
 	 * @param near  whether it is also there without the radio, for a camera beside the speaker
+	 * @param staged the length for which the scene around it was timed
 	 */
-	public record Line(String key, Who who, boolean radio, int ticks, String mouth, @Nullable Mood mood, boolean near) {
+	public record Line(String key, Who who, boolean radio, int ticks, String mouth, @Nullable Mood mood, boolean near, int staged) {
+		/** How much of the time that the scene has planned passes in one tick of this line: little when somebody takes longer over his words. */
+		public double pace() {
+			return Mth.clamp(staged / (double) Math.max(1, ticks), 0.3, 1.15);
+		}
 	}
 
 	private static final Map<String, Line> ALL = new HashMap<>();
@@ -33,7 +39,7 @@ public final class Lines {
 				JsonObject all = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
 				for (Map.Entry<String, JsonElement> e : all.entrySet()) {
 					JsonObject o = e.getValue().getAsJsonObject();
-					ALL.put(e.getKey(), new Line(e.getKey(), Who.of(o.get("who").getAsString()), o.get("radio").getAsBoolean(), o.get("ticks").getAsInt(), o.get("mouth").getAsString(), o.has("mood") ? Mood.valueOf(o.get("mood").getAsString()) : null, o.has("near")));
+					ALL.put(e.getKey(), new Line(e.getKey(), Who.of(o.get("who").getAsString()), o.get("radio").getAsBoolean(), o.get("ticks").getAsInt(), o.get("mouth").getAsString(), o.has("mood") ? Mood.valueOf(o.get("mood").getAsString()) : null, o.has("near"), o.has("staged") ? o.get("staged").getAsInt() : o.get("ticks").getAsInt()));
 				}
 			}
 		} catch (IOException | RuntimeException e) {
@@ -49,7 +55,7 @@ public final class Lines {
 		Line line = ALL.get(key);
 		if (line != null) return line;
 		B2Mod.LOG.warn("There is no line {}", key);
-		return new Line(key, Who.YOU, false, 40, "", null, false);
+		return new Line(key, Who.YOU, false, 40, "", null, false, 40);
 	}
 
 	public static boolean known(String key) {

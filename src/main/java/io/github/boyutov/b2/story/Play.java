@@ -655,7 +655,20 @@ public abstract class Play {
 		return skipping && (f == null || s == null || f.under(s));
 	}
 
+	/** Waits as long as the scene has planned it; when somebody is speaking who takes his time, a little longer, see {@link Talk#pace}. */
 	protected final void pause(double seconds) {
+		Fibre me = mine();
+		if (hurried(me)) return;
+		double[] left = {Math.round(seconds * 20)};
+		me.pause(() -> {
+			if (hurried(me) || left[0] < 0.01) return true;
+			left[0] -= talk.pace();
+			return false;
+		});
+	}
+
+	/** Waits so many seconds, whoever speaks: for what has its own speed, such as a fall, a run or a clock. */
+	protected final void exactly(double seconds) {
 		Fibre me = mine();
 		if (hurried(me)) return;
 		long[] left = {Math.round(seconds * 20)};
@@ -669,10 +682,14 @@ public abstract class Play {
 
 	/** @return whether it came true in time */
 	protected final boolean until(double seconds, BooleanSupplier true_) {
-		long[] left = {Math.round(seconds * 20)};
+		double[] left = {Math.round(seconds * 20)};
 		boolean[] so = new boolean[1];
 		Fibre me = mine();
-		me.pause(() -> hurried(me) || (so[0] = true_.getAsBoolean()) || left[0]-- <= 0);
+		me.pause(() -> {
+			if (hurried(me) || (so[0] = true_.getAsBoolean()) || left[0] < 0.01) return true;
+			left[0] -= talk.pace();
+			return false;
+		});
 		return so[0];
 	}
 
@@ -698,10 +715,10 @@ public abstract class Play {
 
 	private int line(String key, int breath) {
 		Lines.Line line = Lines.of(key);
-		return talk.add(key, !line.radio() ? find(line.who()) : shown != null && shown.who() == line.who() ? shown : null, breath);
+		return talk.add(key, shown != null && shown.who() == line.who() ? shown : line.radio() ? null : find(line.who()), breath);
 	}
 
-	/** Somebody is in the picture while he speaks over the radio, so that his mouth has to move. */
+	/** Somebody is in the picture while he speaks, over the radio or because there are two of his kind, so that his mouth has to move. */
 	protected final void shown(@Nullable PersonEntity who) {
 		shown = who;
 	}
@@ -724,9 +741,11 @@ public abstract class Play {
 		int n = game(() -> line(key, breath));
 		Fibre me = mine();
 		// somebody who speaks for a long time is not looked at all the time
-		if (who != null && long_ > 4.4 && !until(long_ * 0.56, () -> skips(me) || talk.heard(n)) && cutter != null) {
+		if (who != null && long_ > 4.4) {
+			long end = game(level::getGameTime) + Math.round(long_ * 0.56 * 20);
+			me.pause(() -> skips(me) || talk.heard(n) || level.getGameTime() >= end);
 			Cutter c = cutter;
-			film(game(() -> c.hears(who, long_ * 0.5)));
+			if (c != null && !skips(me) && !game(() -> talk.heard(n))) film(game(() -> c.hears(who, long_ * 0.5)));
 		}
 		me.pause(() -> skips(me) || talk.heard(n));
 	}
@@ -766,7 +785,18 @@ public abstract class Play {
 		if (skips() || !Lines.known(key)) return;
 		PersonEntity who = game(() -> find(Lines.of(key).who()));
 		if (who == null || game(() -> who.carrier() != null)) sound("story." + key, 1, 1);
-		else sound("story." + key, game(() -> who.getEyePosition()), 1, 1);
+		else game(() -> level.playSound(null, who.getX(), who.getEyeY(), who.getZ(), B2Registry.sound("story." + key), SoundSource.VOICE, 1, 1));
+	}
+
+	/** The same, and the script goes on when it is nearly over. @param least seconds without a recording of it */
+	protected final void breathe(String key, double least) {
+		breathe(key);
+		exactly(Math.max(least, takes(key) - 0.25));
+	}
+
+	/** Seconds that a laugh or a sob takes, 0 without a recording. */
+	protected final double takes(String key) {
+		return Lines.known(key) ? Lines.of(key).ticks() / 20.0 : 0;
 	}
 
 	/** Lines that are spoken while the script goes on. */
@@ -1011,7 +1041,7 @@ public abstract class Play {
 	protected final void dark(double seconds) {
 		if (skips()) return;
 		cue("dark", "s", seconds);
-		pause(seconds);
+		exactly(seconds);
 	}
 
 	/** The picture is black at once. */

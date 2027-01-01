@@ -59,6 +59,8 @@ public final class Alarm extends Air {
 	/** Bombers that have got through and whose bombs have not fallen yet. */
 	private int falling;
 	private boolean told, filming;
+	/** The camera is in the burning aircraft, and the friends speak with each other: neither may interrupt the other. */
+	private boolean burns, calls;
 	private WingmanEntity oskar, nora;
 
 	public Alarm(Story story) {
@@ -251,10 +253,9 @@ public final class Alarm extends Air {
 			cook.stay(Gesture.TAKE);
 		});
 		mood(cook, Mood.TENDER);
-		open(Shot.of(8).steady().key(x + 20.9, F + 1.84, z + 3.9, x + 23.3, F + 1.40, z + 2.55, 42).key(x + 21.4, F + 1.76, z + 3.5, x + 23.4, F + 1.45, z + 2.55, 37).sharp(cook).soft(0.8));
+		open(Shot.of(10).steady().key(x + 20.9, F + 1.84, z + 3.9, x + 23.3, F + 1.40, z + 2.55, 42).key(x + 21.4, F + 1.76, z + 3.5, x + 23.4, F + 1.45, z + 2.55, 37).sharp(cook).soft(0.8));
 		light(0.8);
-		breathe("fx.cook.hum");
-		pause(1.9);
+		breathe("fx.cook.hum", 1.9);
 		say("alarm.cook1");
 		pause(0.9);
 		// the cups begin to tremble
@@ -313,7 +314,7 @@ public final class Alarm extends Air {
 			int n = 4 - i;
 			game(() -> crater(new Vec3(Skala.RUNWAY_X + (n % 2 == 0 ? -4 : 5), F, -2330 + n * 72), n > 2));
 			jolt(1.6);
-			pause(0.42);
+			exactly(0.42);
 			if (i == 1) {
 				film(Shot.of(5).key(-4538, F + 2.2, -2137, -4598, F + 8, -2150, 58).key(-4540, F + 2.6, -2139, -4604, F + 12, -2290, 54).hand(1.8));
 				game(() -> {
@@ -424,7 +425,7 @@ public final class Alarm extends Air {
 			say("alarm.guard4");
 			mood(guard, Mood.TENDER);
 			pause(0.7);
-			breathe("fx.guard.breath");
+			breathe("fx.guard.breath", 0);
 			guard.stay(Gesture.GONE);
 			pause(0.5);
 			mood(guard, Mood.CALM);
@@ -466,6 +467,7 @@ public final class Alarm extends Air {
 			pause(1.9);
 			mood(me, Mood.ANGRY);
 			pause(1.0);
+			until(3, this::quiet);
 			// somebody has to be held back from the fire
 			PersonEntity tech = person(Who.TECH, -4434.6, F, -2077.5, 20), other = somebody(Who.GUARD, new Vec3(-4436.6, F, -2078.6), 20, Gesture.NONE);
 			mood(tech, Mood.CRY);
@@ -479,8 +481,8 @@ public final class Alarm extends Air {
 			game(() -> other.face(new Vec3(-4434, F, -2074)));
 			other.stay(Gesture.HUG);
 			pause(1.0);
-			breathe("fx.tech.cry");
-			pause(1.1);
+			until(3, this::quiet);
+			breathe("fx.tech.cry", 1.1);
 			wake(me);
 		});
 		note("ring", 1);
@@ -764,7 +766,10 @@ public final class Alarm extends Air {
 		if (b == null || b.it == null || !aboard()) return;
 		filming = true;
 		HeavyEntity it = b.it;
-		until(1.6, () -> it.isRemoved());
+		until(1.6, it::isRemoved);
+		// whoever is speaking comes to his end first
+		until(10, () -> it.isRemoved() || !calls && quiet());
+		burns = true;
 		scene(() -> {
 			hush();
 			tone("fire");
@@ -819,6 +824,7 @@ public final class Alarm extends Air {
 			remove(me);
 		});
 		tell("alarm.vera15", "alarm.oskar2");
+		burns = false;
 		// a moment to take the stick again, before the first fighter comes
 		beside(() -> {
 			pause(5);
@@ -828,7 +834,7 @@ public final class Alarm extends Air {
 
 	/** He has nothing left but the cannon. */
 	private void spent() {
-		until(() -> aboard() && plane().rockets() == 0);
+		until(() -> aboard() && plane().rockets() == 0 && !burns);
 		if (!told) tell("alarm.vera13");
 		told = true;
 	}
@@ -845,6 +851,7 @@ public final class Alarm extends Air {
 				game(() -> crater(aim.add((k % 2) * 13 - 6, 0, k * 9 - 14), true));
 				pause(0.35);
 			}
+			until(() -> !burns);
 			tell(n == 1 ? "alarm.vera7" : "alarm.vera8");
 			falling--;
 			pause(14);
@@ -894,14 +901,19 @@ public final class Alarm extends Air {
 		game(first::doom);
 		dance(oskar, new Vec3(-3900, 480, -300), 480, 3);
 		pause(8);
-		until(() -> quiet());
+		until(() -> quiet() && !burns);
+		calls = true;
 		say("alarm.nora2");
 		game(nora::doom);
+		until(() -> !burns);
 		say("alarm.oskar3", 2);
+		until(() -> !burns);
 		say("alarm.nora3");
 		game(() -> chutes(nora, Who.NORA, 1));
 		pause(1);
+		until(() -> !burns);
 		tell("alarm.oskar4");
+		calls = false;
 		remove(second);
 		hunter(1, 700);
 	}
@@ -1063,8 +1075,7 @@ public final class Alarm extends Air {
 		film(eyes(jet, oskar, 9));
 		shown(oskar);
 		mood(oskar, Mood.TENDER);
-		breathe("fx.oskar.breath");
-		pause(0.6);
+		breathe("fx.oskar.breath", 0.6);
 		say("ram.oskar5");
 		mood(oskar, Mood.ANGRY);
 		pause(0.5);
@@ -1090,9 +1101,9 @@ public final class Alarm extends Air {
 		shown(left);
 		tell("ram.flyer1");
 		jolt(0.8);
-		pause(0.6);
+		exactly(Math.max(0.6, lasts("ram.flyer1") * 0.45));
 		breathe("fx.south.scream");
-		pause(0.4);
+		exactly(Math.max(0.4, lasts("ram.flyer1") * 0.25));
 		shown(null);
 		// the last second takes a long time
 		tone("dawn");
@@ -1166,7 +1177,7 @@ public final class Alarm extends Air {
 		game(() -> vera.turnHead(0, 30));
 		say("ram.vera7");
 		breathe("fx.vera.cry");
-		pause(1.3);
+		exactly(Math.max(1.3, takes("fx.vera.cry") * 0.65));
 		shown(null);
 		remove(me);
 		remove(own);
@@ -1278,7 +1289,7 @@ public final class Alarm extends Air {
 		film(at(nora, 0.50, -0.90, 0.56, 42, 0.14, 6, -36).hand(1.3));
 		say("ash.nora2");
 		breathe("fx.nora.cry");
-		pause(0.6);
+		exactly(Math.max(0.6, takes("fx.nora.cry") * 0.5));
 		look(tech, nora);
 		game(() -> me.look(at.add(-2, 1, -8)));
 		mood(me, Mood.CRY);
@@ -1387,8 +1398,7 @@ public final class Alarm extends Air {
 		pause(0.9);
 		game(() -> holt.look(new Vec3(x - 30, F + 2, z + 4)));
 		mood(holt, Mood.CRY);
-		breathe("fx.holt.sigh");
-		pause(0.5);
+		breathe("fx.holt.sigh", 0.5);
 		say(many ? "ash.holt2b" : "ash.holt2");
 		pause(0.9);
 		film(Shot.of(9).steady().key(x - 4, F + 3.6, z + 17, x + 1, F + 0.6, z + 5, 48).key(x - 9, F + 9.5, z + 24, x + 4, F + 2, z + 2, 52).sharp(me).soft(0.4).hand(0.5));

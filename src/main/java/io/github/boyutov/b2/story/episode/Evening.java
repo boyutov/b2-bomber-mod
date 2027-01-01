@@ -155,8 +155,7 @@ abstract class Evening extends Air {
 			look(marek, me);
 			byHand(() -> say("canteen.marek1"));
 			marek.act(Gesture.LAUGH);
-			breathe("fx.marek.laugh");
-			pause(0.8);
+			breathe("fx.marek.laugh", 0.8);
 			say("canteen.marek2");
 			look(me, marek);
 			pause(0.5);
@@ -386,17 +385,18 @@ abstract class Evening extends Air {
 		yuna.look((Entity) null);
 		send(yuna, PersonEntity.RUN, in(4.6, 13.9), in(2.8, 13.15));
 		tell("toast.yuna2");
-		pause(1.05);
+		exactly(1.05);
 		game(() -> {
 			pose(yuna, in(2.72, 13.15));
 			yuna.stay(Gesture.LIFT);
 			yuna.mood(Mood.LAUGH);
-			breathe("fx.yuna.laugh");
 			marek.look(yuna);
 			guard.look(yuna);
 			marek.act(Gesture.LAUGH);
 		});
-		pause(0.9);
+		until(5, this::quiet);
+		breathe("fx.yuna.laugh");
+		exactly(0.9);
 		look(marek, me);
 		say("toast.marek2", 0);
 		game(() -> {
@@ -629,7 +629,6 @@ abstract class Evening extends Air {
 		show("flash", "short");
 		slow(0.62);
 		Entity plane = prop(new ItemStack(B2Registry.PAPER_PLANE), new Vec3(RX - 0.5, RY + 0.95, RZ + 0.2), new Quaternionf(), 0.5F);
-		breathe("fx.ida.laugh");
 		tell("ida.9");
 		game(() -> {
 			boy.stay(Gesture.REACH);
@@ -638,9 +637,11 @@ abstract class Evening extends Air {
 		});
 		film(Shot.of(3.2).steady().key(RX + 1.5, RY + 0.55, RZ + 1.6, RX - 3, RY + 1.0, RZ + 0.9, 48).key(RX + 1.1, RY + 0.6, RZ + 1.8, RX - 5, RY + 1.3, RZ + 0.9, 46).soft(0.7));
 		glide(plane, 3.4, new Vec3(RX - 0.5, RY + 0.95, RZ + 0.2), new Vec3(RX - 3, RY + 1.9, RZ + 0.9), new Vec3(RX - 6.5, RY + 2.2, RZ + 1.4), new Vec3(RX - 10, RY + 1.5, RZ + 1.2), new Vec3(RX - 12, RY + 0.9, RZ + 0.6));
-		pause(1.7);
+		exactly(1.7);
 		film(Shot.of(3).steady().on(girl, Shot.PLACE).watch(girl, Shot.PLACE).key(-3.4, 0.42, 0.9, 0, 0.82, 0, 44).key(-3.0, 0.42, 0.6, 0, 0.84, 0, 42).sharp(girl));
-		pause(1.5);
+		// the same laugh, when she was a child
+		if (takes("fx.ida.laugh") > 0) sound("story.fx.ida.laugh", 0.6, 1.3);
+		exactly(Math.max(1.5, lasts("ida.9") - 1.6));
 		slow(1);
 		show("flash", "short");
 		remove(plane);

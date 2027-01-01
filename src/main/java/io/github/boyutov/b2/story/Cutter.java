@@ -157,7 +157,7 @@ final class Cutter {
 		if (!free(from)) from = best;
 		// a slow way in, or a slow way past
 		if (random.nextInt(3) == 0) near = best.add(across.scale(0.10 * side));
-		return Shot.of(Math.max(3, seconds + 1.5)).steady().sharp(who).key(from, look, fov).key(near, look, fov - 1);
+		return Shot.of(Math.max(3, seconds + 1.5)).exact().steady().sharp(who).key(from, look, fov).key(near, look, fov - 1);
 	}
 
 	/** Past the shoulder of whoever listens. */
@@ -172,7 +172,7 @@ final class Cutter {
 			if (!free(at) || !open(at, eyes) || !clear(at, who)) continue;
 			Vec3 look = eyes.add(across.scale(0.05 * far)).add(0, -0.10, 0);
 			double fov = Math.clamp(Math.toDegrees(2 * Math.atan(0.78 / (far + b))), 20, 44);
-			return Shot.of(Math.max(3, seconds + 1.5)).steady().sharp(who).key(at, look, fov).key(at.add(back.scale(-0.10)).add(across.scale(0.05)), look, fov);
+			return Shot.of(Math.max(3, seconds + 1.5)).exact().steady().sharp(who).key(at, look, fov).key(at.add(back.scale(-0.10)).add(across.scale(0.05)), look, fov);
 		}
 		return null;
 	}
@@ -189,7 +189,7 @@ final class Cutter {
 			if (!free(at) || !open(at, a) || !open(at, b) || !clear(at, who) || !clear(at, to)) continue;
 			Vec3 look = mid.add(0, -0.22, 0);
 			double fov = Math.clamp(Math.toDegrees(2 * Math.atan((far * 0.34 + 0.72) / d)), 30, 52);
-			return Shot.of(Math.max(3, seconds + 1.5)).steady().soft(0.8).key(at.add(along.scale(0.14)), look, fov).key(at.add(along.scale(-0.14)).add(across.scale(-0.12)), look, fov);
+			return Shot.of(Math.max(3, seconds + 1.5)).exact().steady().soft(0.8).key(at.add(along.scale(0.14)), look, fov).key(at.add(along.scale(-0.14)).add(across.scale(-0.12)), look, fov);
 		}
 		return null;
 	}

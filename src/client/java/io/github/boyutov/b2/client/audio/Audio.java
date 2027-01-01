@@ -44,7 +44,9 @@ public final class Audio {
 
 	/** Right in the ears of the player. */
 	public static void ui(String name, float volume, float pitch) {
-		Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(B2Registry.sound(name), pitch, volume));
+		// whoever laughs or cries has the same slider as his words
+		Minecraft.getInstance().getSoundManager().play(!name.startsWith("story.") ? SimpleSoundInstance.forUI(B2Registry.sound(name), pitch, volume)
+				: new SimpleSoundInstance(B2Registry.sound(name).location(), SoundSource.VOICE, volume, pitch, SoundInstance.createUnseededRandom(), false, 0, SoundInstance.Attenuation.NONE, 0, 0, 0, true));
 	}
 
 	/** Near explosions crack, distant ones roll; both are heard after they are seen. */

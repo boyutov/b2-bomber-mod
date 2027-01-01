@@ -34,7 +34,7 @@ A mod for Minecraft 1.21.11 (Fabric) with aircraft you can fly: the B-2 bomber a
 
 ## Installation
 
-1. Download `strike-wing-2.0.1.jar` from the [Releases](../../releases) page and put it into the `mods` folder of your game version.
+1. Download `strike-wing-2.1.0.jar` from the [Releases](../../releases) page and put it into the `mods` folder of your game version.
 2. Put [Fabric API](https://modrinth.com/mod/fabric-api) for 1.21.11 into the same folder.
 3. Fabric Loader has to be version 0.17.3 or newer.
 
@@ -69,7 +69,7 @@ The war is shown as in a war film: people are wounded, people die, and there is 
 
 **Together.** Open the world to the network in the `Esc` menu, and a friend can join and fly beside you. Whoever opened the world makes the decisions, and the others see their own choice beside the answers.
 
-**Voices.** Everybody speaks Russian, with subtitles in Russian or English. The voices are computer-generated and belong to no real person. Their volume is the slider "Narrator/Voice" in the sound options.
+**Voices.** Everybody speaks Russian, with subtitles in Russian or English. The voices were designed and recorded with ElevenLabs and belong to no real person. Their volume is the slider "Narrator/Voice" in the sound options.
 
 The map of the strait is about 14 by 7 kilometres and always the same: two shores, eight islands, three towns, the airbase and the port. Without other mods you see all of it, from the first ring to the mountains on the horizon.
 
@@ -343,10 +343,10 @@ java -cp out FighterTest su57
 
 Texts and recipes are changed in `tools/make_data.py`: after editing, run `python3 tools/make_data.py` and build the mod again. The texts of the story are in `tools/story/texts.txt`, run `python3 tools/story/make_texts.py` for them.
 
-The lines are in `tools/story/book.txt`, and the directions for the actors in `tools/story/acting.txt`. `make_voices.py` speaks them and works out how the lips move. The voices can also be recorded with ElevenLabs: `python3 tools/story/studio.py` opens a small studio in the browser, `studio.py --phone studio.html` writes the same studio as a page for a phone, and `make_voices.py --raw folder` puts the recordings into the mod.
+The lines are in `tools/story/book.txt`, and the directions for the actors in `tools/story/acting.txt`. `python3 tools/story/studio.py` opens a small studio in the browser that designs the voices and records the lines with ElevenLabs, and `studio.py --phone studio.html` writes the same studio as a page for a phone. `make_voices.py --raw folder` puts the recordings into the mod and works out how the lips move. Lines without a recording are spoken by a free speech synthesis, [Supertonic 3](https://github.com/supertone-inc/supertonic). `staged.json` holds the lengths for which the scenes were timed: when a line takes longer, the scene around it waits.
 
 ## License
 
 All rights reserved, see the [LICENSE](LICENSE) file for details.
 
-The instruments use the [Exo 2](https://github.com/googlefonts/Exo-2.0) font (SIL Open Font License, its text lies next to the font). The voice was made with [RHVoice](https://github.com/RHVoice/RHVoice) (GPL-3.0): the Russian voice Elena (GPL-3.0) and the English voice SLT (CMU). The people of the story speak with computer-generated voices from [Supertonic 3](https://github.com/supertone-inc/supertonic) (model: OpenRAIL-M). The music of the story is the game's own. The build files are based on the official Fabric example (CC0).
+The instruments use the [Exo 2](https://github.com/googlefonts/Exo-2.0) font (SIL Open Font License, its text lies next to the font). The cockpit voice was made with [RHVoice](https://github.com/RHVoice/RHVoice) (GPL-3.0): the Russian voice Elena (GPL-3.0) and the English voice SLT (CMU). The people of the story speak with computer-generated voices from [ElevenLabs](https://elevenlabs.io). The music of the story is the game's own. The build files are based on the official Fabric example (CC0).

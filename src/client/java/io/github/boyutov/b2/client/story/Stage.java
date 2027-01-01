@@ -167,6 +167,12 @@ public final class Stage {
 		return speech;
 	}
 
+	/** How much of the planned time of a scene passes in one tick, see {@link Lines.Line#pace}. */
+	static float pace() {
+		Speech s = speech;
+		return s == null || now - s.since >= s.line.ticks() ? 1 : (float) s.line.pace();
+	}
+
 	public static @Nullable Question question() {
 		return question;
 	}
@@ -544,6 +550,7 @@ public final class Stage {
 
 	public static void tick(Minecraft game) {
 		now++;
+		Director.tick();
 		barsOld = bars;
 		bars += ((scene ? 1 : 0) - bars) * 0.16F;
 		if (Math.abs((scene ? 1 : 0) - bars) < 0.004F) bars = scene ? 1 : 0;

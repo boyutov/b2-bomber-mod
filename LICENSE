@@ -4,8 +4,8 @@ Copyright (c) 2026 Kushtarbek Boyutov. All rights reserved.
 Third-party material
 - The cockpit voice was generated with RHVoice (https://github.com/RHVoice/RHVoice, GPL-3.0),
   Russian voice "Elena" (GPL-3.0) and English voice "SLT" (CMU ARCTIC licence, free for any use).
-- The people of the story speak with computer-generated voices, made with Supertonic 3 by Supertone Inc.
-  (https://github.com/supertone-inc/supertonic, model under the OpenRAIL-M licence). No real person speaks.
+- The people of the story speak with computer-generated voices, designed and recorded with ElevenLabs
+  (https://elevenlabs.io). No real person speaks.
 - The music of the story is part of the game and is not contained in this mod.
 - Build files are based on the Fabric example mod (CC0-1.0).
 - All other sounds, textures and code were made for this mod.

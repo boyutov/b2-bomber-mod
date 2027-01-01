@@ -20,13 +20,15 @@ public final class Director {
 	/** Numbers of one key: place, what is looked at, view, bank. */
 	private static final int SIZE = 8;
 
-	private record Take(int ticks, int on, int by, int at, int as, int ease, float shake, float hand, float soft, int sharp, int[] without, float[] keys, long since) {
+	private record Take(int ticks, int on, int by, int at, int as, int ease, float shake, float hand, float soft, int sharp, int[] without, boolean exact, float[] keys) {
 		int count() {
 			return keys.length / SIZE;
 		}
 	}
 
 	private static @Nullable Take take;
+	/** How many of its ticks are over, and how many of them pass in one tick now: fewer while somebody takes his time over his words. */
+	private static float spent, pace = 1;
 	private static float fov = 50;
 	/** Where the camera was last, for takes whose people have gone. */
 	private static Vec3 last = Vec3.ZERO, lastLook = new Vec3(0, 0, 1);
@@ -43,7 +45,9 @@ public final class Director {
 		if (raw.length < SIZE) return;
 		float[] keys = new float[raw.length];
 		for (int i = 0; i < raw.length; i++) keys[i] = Float.intBitsToFloat(raw[i]);
-		take = new Take(Math.max(1, t.getIntOr("t", 1)), t.getIntOr("on", -1), t.getIntOr("by", 0), t.getIntOr("at", -1), t.getIntOr("as", 0), t.getIntOr("e", 1), t.getFloatOr("s", 0), t.getFloatOr("h", 0.3F), t.getFloatOr("b", 1), t.getIntOr("f", -1), t.getIntArray("no").orElse(new int[0]), keys, Stage.now());
+		take = new Take(Math.max(1, t.getIntOr("t", 1)), t.getIntOr("on", -1), t.getIntOr("by", 0), t.getIntOr("at", -1), t.getIntOr("as", 0), t.getIntOr("e", 1), t.getFloatOr("s", 0), t.getFloatOr("h", 0.3F), t.getFloatOr("b", 1), t.getIntOr("f", -1), t.getIntArray("no").orElse(new int[0]), t.getBooleanOr("x", false), keys);
+		spent = 0;
+		pace = take.exact ? 1 : Stage.pace();
 		eased = null;
 	}
 
@@ -54,6 +58,12 @@ public final class Director {
 	static void jolt(float k) {
 		joltAt = System.nanoTime();
 		joltFor = k;
+	}
+
+	/** At the beginning of every tick. */
+	static void tick() {
+		spent += pace;
+		pace = take != null && take.exact ? 1 : Stage.pace();
 	}
 
 	/** Back to the eyes of the player. */
@@ -104,7 +114,7 @@ public final class Director {
 	public static io.github.boyutov.b2.client.CameraRig.@Nullable Shot now(float partial) {
 		Take t = take;
 		if (t == null) return null;
-		float k = Mth.clamp((Stage.now() - t.since + partial) / t.ticks, 0, 1);
+		float k = Mth.clamp((spent + partial * pace) / t.ticks, 0, 1);
 		k = switch (t.ease) {
 			case 0 -> k;
 			case 2 -> k * k;

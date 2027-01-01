@@ -15,6 +15,8 @@ final class Talk {
 	private final Play play;
 	private final ArrayDeque<Said> queue = new ArrayDeque<>();
 	private int count, over, left;
+	/** What is being said, and how many ticks of {@link #left} are only the silence after it. */
+	private Said now;
 
 	Talk(Play play) {
 		this.play = play;
@@ -41,6 +43,7 @@ final class Talk {
 		queue.clear();
 		over = count;
 		left = 0;
+		now = null;
 		if (speaking) play.cue("hush", new CompoundTag());
 	}
 
@@ -61,5 +64,11 @@ final class Talk {
 		}
 		play.cue("line", t);
 		left = next.line.ticks() + next.breath;
+		now = next;
+	}
+
+	/** A scene waits for its speakers: as long as one of them needs more time than was planned for him, pauses are longer, and cuts stay at the same words. */
+	double pace() {
+		return now == null || left <= now.breath ? 1 : now.line.pace();
 	}
 }

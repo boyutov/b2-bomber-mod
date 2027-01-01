@@ -550,7 +550,7 @@ public final class Eleven extends Air {
 		});
 		sound("ping", 1, 0.7);
 		noise(0.25);
-		double all = Math.max(SECONDS, 1.4 + lasts("night.marek4", "night.vera5", "night.ida3", "night.teo3", "night.captain3", "night.vera11", "night.marek5") + 4.6);
+		double gasp = takes("fx.marek.gasp") * 0.75, all = Math.max(SECONDS, 1.4 + gasp + lasts("night.marek4", "night.vera5", "night.ida3", "night.teo3", "night.captain3", "night.vera11", "night.marek5") + 4.6);
 		show("clock", SECONDS + "/" + String.format(java.util.Locale.ROOT, "%.1f", all));
 		long start = game(level::getGameTime);
 		beside(() -> {
@@ -559,7 +559,7 @@ public final class Eleven extends Air {
 				if (i > 5) sound("heart", 0.9, 1);
 				if (i == 7) noise(0.5);
 				if (i == 9) noise(0.8);
-				pause(all / SECONDS);
+				exactly(all / SECONDS);
 			}
 		});
 		pause(0.8);
@@ -638,6 +638,7 @@ public final class Eleven extends Air {
 		shown(friend);
 		breathe("fx.marek.gasp");
 		film(Shot.of(3).on(liner, Shot.FACING).watch(nemo, Shot.PLACE).key(12, 6, -14, 0, 1.6, 0, 50).key(13, 7, -18, 0, 1.6, 0, 40).hand(1.2));
+		exactly(gasp);
 		tell("night.marek5");
 		pause(1.2);
 		game(() -> friend.turnHead(6, -14));
@@ -704,7 +705,7 @@ public final class Eleven extends Air {
 			film(listens(vera, 5));
 			say("night.vera7");
 			breathe("fx.vera.cry");
-			pause(0.9);
+			exactly(Math.max(0.9, takes("fx.vera.cry") * 0.6));
 			shown(null);
 			close(vera);
 			remove(me);
@@ -763,6 +764,7 @@ public final class Eleven extends Air {
 			pause(0.7);
 			vera.act(Gesture.WIPE);
 			mood(vera, Mood.TENDER);
+			exactly(Math.max(0, takes("fx.vera.breath") - 1));
 			shown(vera);
 			tell("night.vera10");
 			pause(2.4);
@@ -892,12 +894,11 @@ public final class Eleven extends Air {
 				film(over(mate, his, mine, 1.75, 0.80, 36, 0.10, 6));
 				mate.act(Gesture.LIFT);
 				tell("dark.marek1");
-				pause(Math.max(2, lasts("dark.marek1") * 0.58));
+				exactly(Math.max(2, lasts("dark.marek1") * 0.58));
 				film(Shot.of(4).steady().key(x + 1.9, Nine.F + 1.60, z + 8.0, x + 3.9, Nine.F + 1.44, z + 9.6, 40).key(x + 2.05, Nine.F + 1.60, z + 8.1, x + 3.9, Nine.F + 1.45, z + 9.6, 38).sharp(ida));
-				breathe("fx.ida.laugh");
 				me.act(Gesture.LAUGH);
 				silence();
-				pause(0.6);
+				breathe("fx.ida.laugh", 0.6);
 				mood(ida, Mood.SLY);
 				look(ida, me);
 				look(me, ida);
@@ -974,7 +975,7 @@ public final class Eleven extends Air {
 				mood(yuna, Mood.WORRY);
 				film(Shot.of(6).steady().key(HANGAR.x - 13, F + 2.2, HANGAR.z - 20, HANGAR.x + 14, F + 2.6, Skala.HANGAR_Z[1] + 2, 48).key(HANGAR.x - 11.6, F + 2.2, HANGAR.z - 22.5, HANGAR.x + 14, F + 2.6, Skala.HANGAR_Z[1], 46));
 				tell("after.yuna2");
-				pause(Math.max(1.6, lasts("after.yuna2") * 0.45));
+				exactly(Math.max(1.6, lasts("after.yuna2") * 0.45));
 				film(Shot.of(5).steady().key(hers.add(-0.70, 1.56, -1.70), hers.add(0, 1.47, 0), 36).key(hers.add(-0.62, 1.55, -1.50), hers.add(0, 1.48, 0), 32).sharp(yuna));
 				silence();
 				pause(0.7);
@@ -990,7 +991,7 @@ public final class Eleven extends Air {
 				yuna.stay(Gesture.REACH);
 				jolt(0.35);
 				tell("after.yuna3");
-				pause(Math.max(1.3, long_ * 0.42));
+				exactly(Math.max(1.3, long_ * 0.42));
 				game(() -> {
 					me.walk(STROLL, List.of(back));
 					yuna.stay(Gesture.SCREAM);
@@ -998,7 +999,7 @@ public final class Eleven extends Air {
 				jolt(0.5);
 				film(over(me, back, near, 1.55, -0.62, 34, 0.10, 3).hand(1.8));
 				mood(me, Mood.CRY);
-				pause(Math.max(0.9, long_ * 0.20));
+				exactly(Math.max(0.9, long_ * 0.20));
 				film(over(yuna, near, back, 1.12, -0.12, 46, 0.16, 5).hand(2.4).without(me));
 				silence();
 				pause(0.4);
@@ -1020,7 +1021,7 @@ public final class Eleven extends Air {
 					yuna.stay(Gesture.HUG);
 					yuna.face(back);
 				});
-				pause(1.0);
+				exactly(Math.max(1, takes("fx.yuna.sob") - 1.4));
 				film(over(yuna, to, back, 1.62, -1.14, 31, 0.03, 7));
 				say("after.yuna4");
 				pause(0.9);
