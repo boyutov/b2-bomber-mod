@@ -21,6 +21,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.InterpolationHandler;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -31,6 +32,7 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
+import org.jspecify.annotations.Nullable;
 
 /** Somebody from the story. He goes where the script sends him, looks at whom it names, and cannot be harmed. */
 public final class PersonEntity extends LivingEntity implements Distant {
@@ -128,6 +130,8 @@ public final class PersonEntity extends LivingEntity implements Distant {
 	private static final EntityDataAccessor<Integer> PIN_ON = SynchedEntityData.defineId(PersonEntity.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Vector3fc> PIN = SynchedEntityData.defineId(PersonEntity.class, EntityDataSerializers.VECTOR3);
 	private static final EntityDataAccessor<Float> PIN_YAW = SynchedEntityData.defineId(PersonEntity.class, EntityDataSerializers.FLOAT);
+	/** Counts how often he has been put somewhere. */
+	private static final EntityDataAccessor<Integer> PUT = SynchedEntityData.defineId(PersonEntity.class, EntityDataSerializers.INT);
 
 	private final LevelTerrain terrain;
 	private final ArrayDeque<Vec3> way = new ArrayDeque<>();
@@ -167,6 +171,7 @@ public final class PersonEntity extends LivingEntity implements Distant {
 		builder.define(PIN_ON, -1);
 		builder.define(PIN, new Vector3f());
 		builder.define(PIN_YAW, 0F);
+		builder.define(PUT, 0);
 	}
 
 	public Who who() {
@@ -299,6 +304,66 @@ public final class PersonEntity extends LivingEntity implements Distant {
 		facing = yaw;
 		snapTo(at.x, at.y, at.z, yaw, 0);
 		yBodyRot = yBodyRotO = yHeadRot = yHeadRotO = yaw;
+		fresh = true;
+		entityData.set(PUT, entityData.get(PUT) + 1);
+	}
+
+	/** Has been put here in this tick, and looks at once where he would look a moment later. */
+	private boolean fresh;
+	/** Tells the players what has changed; the game itself does it with its next tick. */
+	public @Nullable Runnable news;
+
+	/** The picture is about to change: what the script has asked for until now belongs to the new one from its first moment on. */
+	public void tell() {
+		if (fresh && carrier() == null) {
+			gaze();
+			setYRot(facing);
+			yBodyRot = facing;
+			gaze();
+		}
+		if (news != null && !isRemoved()) news.run();
+	}
+
+	/** On the player's side: how often he had been put somewhere when it was last looked at, and for how many ticks a cut still takes him to his place at once. */
+	private int puts, moved;
+
+	@Override
+	public void onSyncedDataUpdated(List<SynchedEntityData.DataValue<?>> values) {
+		super.onSyncedDataUpdated(values);
+		int now = entityData.get(PUT);
+		if (now != puts) moved = 2;
+		puts = now;
+	}
+
+	/** The picture has changed: whoever has just been put somewhere is there already, and in the attitude that he has there. */
+	public void cut() {
+		if (moved == 0) return;
+		InterpolationHandler way = getInterpolation();
+		if (way.hasActiveInterpolation()) {
+			Vec3 to = way.position();
+			float yaw = way.yRot(), pitch = way.xRot();
+			way.cancel();
+			snapTo(to.x, to.y, to.z, yaw, pitch);
+		}
+		if (lerpHeadSteps > 0) {
+			yHeadRot = (float) lerpYHeadRot;
+			lerpHeadSteps = 0;
+		}
+		yHeadRotO = yHeadRot;
+		yBodyRot = yBodyRotO = getYRot();
+		begin();
+		memory = null;
+	}
+
+	/** Looks whether he does something else now. */
+	private boolean begin() {
+		int now = entityData.get(GESTURE);
+		if (now == seen) return false;
+		seen = now;
+		shown = Gesture.values()[Math.min(now & 255, Gesture.values().length - 1)];
+		rest = Gesture.values()[Math.min(now >> 8 & 255, Gesture.values().length - 1)];
+		shownFor = 0;
+		return true;
 	}
 
 	/** Sits down on something at once. @param seat middle of the surface */
@@ -403,8 +468,8 @@ public final class PersonEntity extends LivingEntity implements Distant {
 
 	public void hold(ItemStack stack) {
 		setItemInHand(InteractionHand.MAIN_HAND, stack);
-		// for those in an aircraft the game does not look whether something has changed, see tick()
-		if (carrier() != null && level() instanceof ServerLevel server) server.getChunkSource().sendToTrackingPlayers(this, new ClientboundSetEquipmentPacket(getId(), List.of(Pair.of(EquipmentSlot.MAINHAND, stack.copy()))));
+		// at once, and the game does not look at all whether something has changed for those in an aircraft, see tick()
+		if (level() instanceof ServerLevel server) server.getChunkSource().sendToTrackingPlayers(this, new ClientboundSetEquipmentPacket(getId(), List.of(Pair.of(EquipmentSlot.MAINHAND, stack.copy()))));
 	}
 
 	/** Is heard for so many ticks. */
@@ -424,18 +489,14 @@ public final class PersonEntity extends LivingEntity implements Distant {
 				if (k >= 1) flungTo = null;
 			} else if (!carry()) go();
 			gaze();
+			fresh = false;
 			if (over > 0 && tickCount >= over) {
 				over = 0;
 				show(rest);
 			}
 		} else {
-			int now = entityData.get(GESTURE);
-			if (now != seen) {
-				seen = now;
-				shown = Gesture.values()[Math.min(now & 255, Gesture.values().length - 1)];
-				rest = Gesture.values()[Math.min(now >> 8 & 255, Gesture.values().length - 1)];
-				shownFor = 0;
-			} else shownFor++;
+			if (!begin()) shownFor++;
+			if (moved > 0) moved--;
 			Stand on = carrier();
 			if (on != null) {
 				// the game would let him follow his seat at some distance
@@ -451,7 +512,7 @@ public final class PersonEntity extends LivingEntity implements Distant {
 	private void go() {
 		if (way.isEmpty()) {
 			speed = 0;
-			setYRot(Mth.approachDegrees(getYRot(), facing, 11));
+			setYRot(Mth.approachDegrees(getYRot(), facing, fresh ? 360 : 11));
 			return;
 		}
 		Vec3 to = way.peek().subtract(position()).multiply(1, 0, 1);
@@ -546,8 +607,8 @@ public final class PersonEntity extends LivingEntity implements Distant {
 			} else if (this.way.isEmpty() && Math.abs(off) > 48) facing = yaw;
 			yaw = getYRot() + Mth.clamp(Mth.wrapDegrees(yaw - getYRot()), -68, 68);
 		}
-		yHeadRot = Mth.approachDegrees(yHeadRot, yaw, 9);
-		setXRot(Mth.approach(getXRot(), Mth.clamp(pitch, -40, 45), 5));
+		yHeadRot = Mth.approachDegrees(yHeadRot, yaw, fresh ? 360 : 9);
+		setXRot(Mth.approach(getXRot(), Mth.clamp(pitch, -40, 45), fresh ? 180 : 5));
 	}
 
 	private boolean shownLow() {

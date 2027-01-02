@@ -22,6 +22,8 @@ final class Speaker {
 	private static final double STEPS = 7;
 	private static @Nullable SoundInstance speaking;
 	private static float others = 1;
+	/** The same, as the sounds that are running have been told. */
+	private static float told = 1;
 
 	private Speaker() {
 	}
@@ -91,6 +93,14 @@ final class Speaker {
 		Stage.Speech s = Stage.speech();
 		boolean talks = s != null && Lines.known(s.line().key()) && now - s.since() <= s.line().ticks();
 		others = Mth.approach(others, talks ? BACK : 1, talks ? 0.15F : 0.04F);
+		// the game asks for it only when a sound begins: an explosion would drown whoever speaks after it
+		if (Math.abs(others - told) > 0.07F || others == 1 || others == BACK) tellOthers();
+	}
+
+	private static void tellOthers() {
+		if (told == others) return;
+		told = others;
+		Minecraft.getInstance().getSoundManager().refreshCategoryVolume(SoundSource.MASTER);
 	}
 
 	static float others() {
@@ -100,6 +110,7 @@ final class Speaker {
 	static void reset() {
 		hush();
 		others = 1;
+		tellOthers();
 	}
 
 	static void hush() {

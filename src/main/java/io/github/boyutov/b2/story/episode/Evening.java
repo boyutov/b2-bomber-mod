@@ -385,7 +385,8 @@ abstract class Evening extends Air {
 		yuna.look((Entity) null);
 		send(yuna, PersonEntity.RUN, in(4.6, 13.9), in(2.8, 13.15));
 		tell("toast.yuna2");
-		exactly(1.05);
+		exactly(0.8);
+		until(3, () -> yuna.position().distanceToSqr(in(2.72, 13.15)) < 0.4);
 		game(() -> {
 			pose(yuna, in(2.72, 13.15));
 			yuna.stay(Gesture.LIFT);

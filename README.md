@@ -34,7 +34,7 @@ A mod for Minecraft 1.21.11 (Fabric) with aircraft you can fly: the B-2 bomber a
 
 ## Installation
 
-1. Download `strike-wing-2.2.0.jar` from the [Releases](../../releases) page and put it into the `mods` folder of your game version.
+1. Download `strike-wing-2.2.1.jar` from the [Releases](../../releases) page and put it into the `mods` folder of your game version.
 2. Put [Fabric API](https://modrinth.com/mod/fabric-api) for 1.21.11 into the same folder.
 3. Fabric Loader has to be version 0.17.3 or newer.
 

@@ -1030,6 +1030,7 @@ public abstract class Play {
 			if (skipped) story.cue("photo", new CompoundTag());
 			for (Entity e : cast) if (skipped && e instanceof PersonEntity p) p.arrive();
 			story.stand("scene", null);
+			tellPlaces();
 			story.cue("cut", new CompoundTag());
 		});
 		if (skipped) light(0.6);
@@ -1053,7 +1054,15 @@ public abstract class Play {
 	/** The same, but the script goes on. */
 	protected final void film(Shot shot) {
 		if (skips()) return;
-		game(() -> story.cue("shot", shot.save()));
+		game(() -> {
+			tellPlaces();
+			story.cue("shot", shot.save());
+		});
+	}
+
+	/** What everybody has been asked for until now belongs to the next picture, see {@link PersonEntity#tell}. */
+	private void tellPlaces() {
+		for (Entity e : cast) if (e instanceof PersonEntity p) p.tell();
 	}
 
 	/** The picture goes dark, and waits for it. */

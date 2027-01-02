@@ -41,6 +41,7 @@ import net.minecraft.world.entity.player.PlayerSkin;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
+import org.jspecify.annotations.Nullable;
 
 /** The people of the story: bodies that bend, faces that change, and hands that do something. */
 public final class PersonRenderer extends LivingEntityRenderer<PersonEntity, PersonState, HumanoidModel<PersonState>> {
@@ -48,7 +49,9 @@ public final class PersonRenderer extends LivingEntityRenderer<PersonEntity, Per
 
 	/** What one of them did in the picture before. */
 	private static final class Memory {
-		Pose last = new Pose(), from = new Pose();
+		Pose last = new Pose();
+		/** What his movement began with, or null when nobody has seen it. */
+		@Nullable Pose from;
 		final float[] face = Face.calm();
 		Vec3 at = Vec3.ZERO;
 		float age = -1000, walked, pace, move, yaw, step, turned, eyeX, eyeY, voice, sway, talk;
@@ -164,11 +167,11 @@ public final class PersonRenderer extends LivingEntityRenderer<PersonEntity, Per
 			else s.aim.rotateY(s.bodyRot * Mth.DEG_TO_RAD);
 		} else s.aim = null;
 		if (m.gesture != e.seen) {
-			m.from = new Pose().set(m.last);
+			m.from = fresh ? null : new Pose().set(m.last);
 			m.gesture = e.seen;
 		}
 		Pose pose = Acting.pose(s);
-		float k = fresh ? 1 : Mth.clamp(s.gestureFor / e.shown.lead, 0, 1);
+		float k = fresh || m.from == null ? 1 : Mth.clamp(s.gestureFor / e.shown.lead, 0, 1);
 		if (k < 1) pose = new Pose().set(m.from).mix(pose, k * k * (3 - 2 * k));
 		m.last = pose;
 		s.pose = pose;

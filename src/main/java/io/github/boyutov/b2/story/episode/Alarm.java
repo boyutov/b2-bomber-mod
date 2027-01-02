@@ -17,6 +17,7 @@ import io.github.boyutov.b2.entity.SetEntity;
 import io.github.boyutov.b2.entity.WingmanEntity;
 import io.github.boyutov.b2.net.BlastPayload;
 import io.github.boyutov.b2.net.Net;
+import io.github.boyutov.b2.story.Lines;
 import io.github.boyutov.b2.story.Rings;
 import io.github.boyutov.b2.story.Shot;
 import io.github.boyutov.b2.story.Story;
@@ -464,6 +465,7 @@ public final class Alarm extends Air {
 			// his hand has opened
 			Vec3 ring = lies.add(feet.scale(0.14)).subtract(side.scale(0.92));
 			Entity gold = prop(new ItemStack(Items.GOLD_NUGGET), ring.add(0, 0.03, 0), new Quaternionf().rotationX((float) Math.PI / 2).rotateZ(0.6F), 0.30F);
+			pause(0.1);
 			film(Shot.of(4).steady().key(ring.add(feet.scale(0.46)).subtract(side.scale(0.52)).add(0, 0.34, 0), ring.add(side.scale(0.12)).add(0, 0.05, 0), 40).key(ring.add(feet.scale(0.40)).subtract(side.scale(0.44)).add(0, 0.28, 0), ring.add(side.scale(0.08)).add(0, 0.05, 0), 36).without(me).hand(0.7));
 			pause(1.9);
 			film(Shot.of(4).steady().key(up, mine2, 46).key(up.add(mine2.subtract(up).scale(0.12)), mine2, 41).sharp(me).without(guard).hand(0.8));
@@ -944,19 +946,26 @@ public final class Alarm extends Air {
 		pause(8);
 		until(() -> quiet() && !burns);
 		calls = true;
-		say("alarm.nora2");
+		call("alarm.nora2", -1);
 		game(nora::doom);
-		until(() -> !burns);
-		say("alarm.oskar3", 2);
-		until(() -> !burns);
-		say("alarm.nora3");
+		call("alarm.oskar3", 2);
+		call("alarm.nora3", -1);
 		game(() -> chutes(nora, Who.NORA, 1));
 		pause(1);
-		until(() -> !burns);
-		tell("alarm.oskar4");
+		call("alarm.oskar4", -1);
 		calls = false;
 		remove(second);
 		hunter(1, 700);
+	}
+
+	/** Over the radio. When a bomber has to burn in the middle of it, he says it again afterwards. */
+	private void call(String key, int breath) {
+		for (int i = 0; i < 2; i++) {
+			until(() -> !burns);
+			long since = game(level::getGameTime);
+			say(key, breath);
+			if (!burns || game(level::getGameTime) - since > Lines.of(key).ticks() * 0.8) return;
+		}
 	}
 
 	/** A fighter that is after the player. @param ahead blocks between them */

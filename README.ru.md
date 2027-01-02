@@ -34,7 +34,7 @@
 
 ## Установка
 
-1. Скачай `strike-wing-2.2.0.jar` со страницы [Releases](../../releases) и положи в папку `mods` своей версии игры.
+1. Скачай `strike-wing-2.2.1.jar` со страницы [Releases](../../releases) и положи в папку `mods` своей версии игры.
 2. Туда же положи [Fabric API](https://modrinth.com/mod/fabric-api) для 1.21.11.
 3. Fabric Loader нужен версии 0.17.3 или новее.
 

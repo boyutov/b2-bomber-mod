@@ -49,6 +49,15 @@ public final class Director {
 		spent = 0;
 		pace = take.exact ? 1 : Stage.pace();
 		eased = null;
+		young = 2;
+		places();
+	}
+
+	/** Ticks for which a take counts as new: who is put somewhere else for it does not go there in front of the camera. */
+	private static int young;
+
+	private static void places() {
+		if (Minecraft.getInstance().level != null) for (Entity e : Minecraft.getInstance().level.entitiesForRendering()) if (e instanceof PersonEntity p) p.cut();
 	}
 
 	private static long joltAt;
@@ -64,11 +73,17 @@ public final class Director {
 	static void tick() {
 		spent += pace;
 		pace = take != null && take.exact ? 1 : Stage.pace();
+		if (young > 0) {
+			young--;
+			places();
+		}
 	}
 
 	/** Back to the eyes of the player. */
 	static void cut() {
 		take = null;
+		young = 2;
+		places();
 	}
 
 	/** Whether the camera belongs to a scene now. */
