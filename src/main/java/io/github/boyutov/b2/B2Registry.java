@@ -30,6 +30,7 @@ import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.resources.ResourceKey;
@@ -94,6 +95,9 @@ public final class B2Registry {
 	public static final AttachmentType<List<Runway>> RUNWAYS = AttachmentRegistry.create(B2Mod.id("runways"), builder -> builder
 			.persistent(Runway.CODEC.listOf())
 			.syncWith(Runway.STREAM_CODEC.apply(ByteBufCodecs.list()), AttachmentSyncPredicate.all()));
+
+	/** A mission that goes on as soon as somebody of its crew is there again. */
+	public static final AttachmentType<CompoundTag> MISSION = AttachmentRegistry.create(B2Mod.id("mission"), builder -> builder.persistent(CompoundTag.CODEC));
 
 	/** Where aircraft stand, also in chunks that are not loaded. */
 	public static final AttachmentType<List<Parked>> PARKED = AttachmentRegistry.create(B2Mod.id("parked"), builder -> builder.persistent(Parked.CODEC.listOf()));

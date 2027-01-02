@@ -19,8 +19,11 @@
 		"PostChainAccessor",
 		"PostPassAccessor",
 		"SkyRendererMixin",
+		"SoundEngineAccessor",
 		"SoundEngineMixin",
+		"SoundManagerAccessor",
 		"SpriteContentsAccessor",
+		"WaitingForPlayerChunkMixin",
 		"WeatherEffectRendererMixin"
 	],
 	"injectors": {

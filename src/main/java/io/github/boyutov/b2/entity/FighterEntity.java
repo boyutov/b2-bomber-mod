@@ -4,19 +4,27 @@ import io.github.boyutov.b2.flight.Airframe;
 import io.github.boyutov.b2.flight.LevelTerrain;
 import io.github.boyutov.b2.world.Watch;
 import java.util.function.Predicate;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 
 /** The interceptor of the missions: the fighter, always flown by the game. */
 public final class FighterEntity extends JetEntity {
+	/** Ticks without a shot after a mission has gone on: whoever comes back has to look around first. */
+	public static final int GRACE = 200;
 	private final FighterPilot pilot = new FighterPilot(this);
 	/** 0 to 2: how quickly it shoots and how well it defends itself. */
 	int skill = 1;
@@ -51,6 +59,39 @@ public final class FighterEntity extends JetEntity {
 		flight.power = 0;
 		place(at.x, at.y, at.z, yaw);
 		pilot.park(yaw, base);
+	}
+
+	/** What is needed to go on with it when the world is opened again, or null when it is of no use any more. */
+	public @Nullable CompoundTag write() {
+		if (isRemoved() || has(DYING) || pilot.task() < 0) return null;
+		TagValueOutput out = TagValueOutput.createWithoutContext(ProblemReporter.DISCARDING);
+		addAdditionalSaveData(out);
+		CompoundTag t = out.buildResult();
+		t.store("At", Vec3.CODEC, position());
+		t.putFloat("Yaw", getYRot());
+		t.putInt("Task", pilot.task());
+		t.putBoolean("Eager", pilot.eager());
+		t.putBoolean("Spent", pilot.spent());
+		return t;
+	}
+
+	/** Goes on with one that has been written down. @param stand, yaw where it waits if it was on the ground, @param base middle of its base */
+	public void resume(CompoundTag t, Vec3 stand, float yaw, Vec3 base) {
+		ValueInput in = TagValueInput.create(ProblemReporter.DISCARDING, registryAccess(), t);
+		int task = t.getIntOr("Task", 0);
+		if (task == 0) {
+			readAdditionalSaveData(in);
+			park(stand, yaw, base);
+			if (t.getBooleanOr("Eager", false)) scramble(40);
+		} else {
+			Vec3 at = t.read("At", Vec3.CODEC).orElse(base.add(0, 120, 0));
+			patrol(base, at.x, Math.max(at.y, base.y + 30), at.z, t.getFloatOr("Yaw", yaw));
+			// as fast and as steep as it was
+			readAdditionalSaveData(in);
+			if (task == 2) hunt();
+		}
+		pilot.exhaust(t.getBooleanOr("Spent", false));
+		pilot.spare(GRACE);
 	}
 
 	/** Takes off along its nose. */

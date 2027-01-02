@@ -499,7 +499,8 @@ public final class StoryBoard {
 		Note n = Stage.caption();
 		if (n == null) return;
 		String[] lines = n.words().in("caption").getString().split("\n");
-		float y = Draw.h - Hud.u(170), age = Stage.now() - n.since() + partial;
+		// the radar is in this corner when somebody flies
+		float y = Draw.h - Hud.u(Hud.aircraft() != null && !Stage.scene() ? 330 : 170), age = Stage.now() - n.since() + partial;
 		for (int i = 0; i < lines.length; i++) {
 			// typed letter by letter, like the log of a mission
 			int shown = Mth.clamp((int) ((age - i * 14) * 1.3F), 0, lines[i].length());
@@ -515,6 +516,6 @@ public final class StoryBoard {
 		if (n == null) return;
 		float k = Mth.clamp((Stage.now() - n.since() + partial - 16) / 20, 0, 1), cx = Draw.w / 2F, y = Draw.h * 0.48F;
 		Draw.text(n.words().in(n.kind()).getString(), cx, y, 44, 1, 2, Draw.alpha(Draw.WHITE, k));
-		if (n.kind().equals("failed") && !n.words().key().equals("wish")) Draw.text(Component.translatable("b2.failed.again").getString(), cx, y + Hud.u(50), 21, 1, 1, Draw.alpha(Draw.DIM, k));
+		if (n.kind().equals("failed") && !n.words().key().equals("wish")) Draw.text(Component.translatable(Stage.free() ? "b2.failed.anew" : "b2.failed.again").getString(), cx, y + Hud.u(50), 21, 1, 1, Draw.alpha(Draw.DIM, k));
 	}
 }

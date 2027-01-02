@@ -2,6 +2,7 @@ package io.github.boyutov.b2.story;
 
 import io.github.boyutov.b2.story.episode.Alarm;
 import io.github.boyutov.b2.story.episode.Eleven;
+import io.github.boyutov.b2.story.episode.Free;
 import io.github.boyutov.b2.story.episode.Peace;
 import java.util.List;
 
@@ -24,6 +25,7 @@ public final class Episodes {
 		return switch (id) {
 			case "eleven" -> new Eleven(story);
 			case "alarm" -> new Alarm(story);
+			case Free.ID -> new Free(story);
 			default -> new Peace(story);
 		};
 	}

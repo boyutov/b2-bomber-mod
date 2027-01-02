@@ -55,6 +55,9 @@ public final class Alarm extends Air {
 	/** About how many seconds everybody watches what happens in the first one that burns. */
 	private static final double SCENE = 22;
 
+	/** Where the players are when they begin with a part in the air. */
+	private static final Vec3 RAID = new Vec3(-4520, 210, -1720), FIGHTERS = new Vec3(-4520, 400, 200), RAM = new Vec3(-4520, 380, 700), BACK = new Vec3(-4520, 300, 1050);
+
 	/** One of the four, and what has become of it. */
 	private static final class Bomber {
 		HeavyEntity it;
@@ -93,6 +96,17 @@ public final class Alarm extends Air {
 	}
 
 	@Override
+	protected Vec3 opens(String part) {
+		return switch (part) {
+			case "raid" -> RAID;
+			case "fighters" -> FIGHTERS;
+			case "ram" -> RAM;
+			case "return" -> BACK;
+			default -> super.opens(part);
+		};
+	}
+
+	@Override
 	protected String next() {
 		return "alarm";
 	}
@@ -118,13 +132,10 @@ public final class Alarm extends Air {
 		List<Vec3> places = new ArrayList<>(List.of(new Vec3(-4440, F, -2057), new Vec3(-4370, F, -2078)));
 		places.addAll(holes);
 		// the land has to be there before, or the whole game would stand still and wait for it
-		until(40, () -> {
-			boolean there = true;
-			for (Vec3 p : places) there &= Land.ready(level, p, 26);
-			return there;
-		});
+		until(90, () -> there(places, 26));
 		game(() -> {
-			for (int i = 0; i < 5; i++) crater(holes.get(i), i > 2);
+			for (int i = 0; i < 5; i++) if (flying()) scar(holes.get(i), i > 2);
+			else crater(holes.get(i), i > 2);
 			Ruin.canteen(level);
 			Ruin.panes(level);
 		});
@@ -620,8 +631,8 @@ public final class Alarm extends Air {
 			hour(5.5);
 			weather(0, 0);
 			music("battle", 4);
-			craters();
-			launch(new Vec3(-4520, 210, -1720), 0, 74);
+			launch(RAID, 0, 74);
+			beside(this::craters);
 			settle(6);
 			light(0.8);
 		}
@@ -685,8 +696,8 @@ public final class Alarm extends Air {
 			hour(5.8);
 			weather(0, 0);
 			music("battle", 4);
-			craters();
-			launch(new Vec3(-4520, 400, 200), 0, 80);
+			launch(FIGHTERS, 0, 80);
+			beside(this::craters);
 			settle(6);
 			light(0.8);
 			hunters.clear();
@@ -1000,8 +1011,8 @@ public final class Alarm extends Air {
 		if (cold) {
 			hour(6.15);
 			weather(0, 0);
-			craters();
-			launch(new Vec3(-4520, 380, 700), 0, 76);
+			launch(RAM, 0, 76);
+			beside(this::craters);
 			settle(6);
 			light(0.8);
 		}
@@ -1246,8 +1257,8 @@ public final class Alarm extends Air {
 			hour(6.4);
 			weather(0, 0);
 			music("after", 4);
-			if (cold) craters();
-			launch(new Vec3(-4520, 300, 1050), 180, 66);
+			launch(BACK, 180, 66);
+			if (cold) beside(this::craters);
 			settle(6);
 			light(1);
 		}
@@ -1268,6 +1279,7 @@ public final class Alarm extends Air {
 		hint("brake");
 		noRings();
 		until(() -> speed() < 9);
+		sigh("relief");
 		noHint();
 		noMark("runway");
 		done();

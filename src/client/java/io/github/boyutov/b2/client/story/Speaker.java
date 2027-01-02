@@ -52,16 +52,22 @@ final class Speaker {
 	 * from nowhere, or it would tremble, and on a slow computer nobody would hear it at all.
 	 */
 	private static SoundInstance of(SoundEvent voice, @Nullable Entity mouth) {
-		return mouth == null || mouth instanceof PersonEntity p && p.carrier() != null ? alone(voice, 1, 1) : new Mouth(voice, mouth);
+		return of(voice, mouth, 1, 1);
+	}
+
+	static SoundInstance of(SoundEvent voice, @Nullable Entity mouth, float volume, float pitch) {
+		return mouth == null || mouth instanceof PersonEntity p && p.carrier() != null ? alone(voice, volume, pitch) : new Mouth(voice, mouth, volume, pitch);
 	}
 
 	/** A voice that goes wherever somebody goes. In a scene the camera may look at something far away, or at a memory, and whoever speaks is heard all the same. */
 	private static final class Mouth extends AbstractTickableSoundInstance {
 		private final Entity of;
 
-		Mouth(SoundEvent voice, Entity of) {
+		Mouth(SoundEvent voice, Entity of, float volume, float pitch) {
 			super(voice, SoundSource.VOICE, SoundInstance.createUnseededRandom());
 			this.of = of;
+			this.volume = volume;
+			this.pitch = pitch;
 			follow();
 		}
 

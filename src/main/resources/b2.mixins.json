@@ -7,6 +7,8 @@
 		"MinecraftServerMixin",
 		"PlayerChunkSenderMixin",
 		"PlayerMixin",
+		"PreparingMixin",
+		"ServerChunkCacheMixin",
 		"ServerLevelMixin",
 		"ServerPlayerMixin",
 		"TrackedEntityMixin",

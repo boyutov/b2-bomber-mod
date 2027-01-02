@@ -2,9 +2,11 @@ package io.github.boyutov.b2.client.story;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.boyutov.b2.client.audio.Audio;
+import io.github.boyutov.b2.client.land.FarLand;
 import io.github.boyutov.b2.net.CuePayload;
 import io.github.boyutov.b2.net.ReplyPayload;
 import io.github.boyutov.b2.story.Lines;
+import io.github.boyutov.b2.story.land.Strait;
 import io.github.boyutov.b2.story.land.StraitGenerator;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -128,6 +130,10 @@ public final class Stage {
 	/** The server waits for the land to appear: the number of its question, and for how many ticks everything has been there. */
 	private static int settling, settled;
 	private static long settleSince;
+	/** A part of the story is being prepared, and nothing else is shown meanwhile. */
+	private static boolean loading;
+	private static boolean free;
+	private static long loadSince;
 	/** Somebody who has come later waits for his own land, since this moment, or -1. */
 	private static long arriving = -1;
 	/** Pictures that the game has drawn so far, and how many there were when the land was looked at last. */
@@ -296,9 +302,14 @@ public final class Stage {
 		return age > 46 ? 0 : 1 - age / 46;
 	}
 
-	/** For how many ticks the story has been waiting for the land, or 0. */
+	/** For how many ticks the players have been waiting for the picture, or 0. */
 	public static long waiting() {
-		return settling > 0 ? now - settleSince : 0;
+		return settling > 0 && !loading ? now - settleSince : loading && veil == 1 ? now - loadSince : 0;
+	}
+
+	/** There is no story here, and the player can change what he has chosen. */
+	public static boolean free() {
+		return here() && free;
 	}
 
 	/** The picture is black, and nobody can fly until it comes back. */
@@ -374,6 +385,7 @@ public final class Stage {
 				Speaker.say(line, speech.person);
 			}
 			case "breath" -> Speaker.breathe(t.getStringOr("key", ""), t.getIntOr("person", -1));
+			case "sigh" -> Breath.once(t.getStringOr("what", ""));
 			case "hush" -> {
 				speech = null;
 				Speaker.hush();
@@ -423,12 +435,18 @@ public final class Stage {
 			case "light" -> {
 				arriving = -1;
 				failed = null;
+				loading = false;
 				veil(0, t.getDoubleOr("s", 1));
 			}
-			case "title" -> title = new Note(kind, Words.of(t), (int) (t.getDoubleOr("s", 5) * 20), now);
+			case "title" -> {
+				title = new Note(kind, Words.of(t), (int) (t.getDoubleOr("s", 5) * 20), now);
+				loading = false;
+			}
 			case "caption" -> caption = new Note(kind, Words.of(t), 130, now);
 			case "failed" -> {
 				failed = new Note(t.getStringOr("kind", kind), new Words(t.getStringOr("why", ""), new Object[0]), 100000, now);
+				if (!loading) loadSince = now + 40;
+				loading = true;
 				veil(1, 1.6);
 				title = caption = null;
 				speech = null;
@@ -461,6 +479,7 @@ public final class Stage {
 				looked = pictures;
 			}
 			case "hold" -> hold = !t.isEmpty();
+			case "free" -> free = !t.isEmpty();
 			case "noise" -> noise = (float) t.getDoubleOr("k", 0);
 			case "music" -> Tune.play(t.getStringOr("name", ""), t.getDoubleOr("s", 1));
 			case "sound" -> Audio.ui(t.getStringOr("name", ""), (float) t.getDoubleOr("v", 1), (float) t.getDoubleOr("p", 1));
@@ -483,7 +502,11 @@ public final class Stage {
 			case "panel" -> panel = !t.isEmpty();
 			case "tone" -> tone = t.getStringOr("name", "");
 			case "photo" -> Album.cue(t.getStringOr("name", ""));
-			case "jolt" -> Director.jolt((float) t.getDoubleOr("k", 1));
+			case "jolt" -> {
+				float k = (float) t.getDoubleOr("k", 1);
+				Director.jolt(k);
+				if (k > 1) Breath.flinch();
+			}
 			case "air" -> air = t.getStringOr("name", "");
 			case "around" -> around = t.getStringOr("name", "");
 			case "tv" -> {
@@ -530,8 +553,10 @@ public final class Stage {
 		tv = tone = air = around = "";
 		Album.clear();
 		settling = 0;
+		loading = false;
 		arriving = -1;
-		hold = false;
+		hold = free = false;
+		Breath.clear();
 		pointed = null;
 		clockFor = 0;
 		flashSince = staticSince = now - 1000;
@@ -546,7 +571,10 @@ public final class Stage {
 	/** The world of the story is dark until the story itself opens the curtain. */
 	public static void enter() {
 		clear();
-		if (here()) veil = veilOld = veilTo = 1;
+		if (!here()) return;
+		veil = veilOld = veilTo = 1;
+		loading = true;
+		loadSince = now;
 	}
 
 	// ---- every tick --------------------------------------------------------------------------------------------------------------------
@@ -597,6 +625,9 @@ public final class Stage {
 		Ambience.tick(game);
 	}
 
+	/** From so many blocks above the ground on the far land is as good as the near one. */
+	private static final int HIGH = 110;
+
 	/** Called for every picture. */
 	public static void drawn() {
 		pictures++;
@@ -618,6 +649,8 @@ public final class Stage {
 		int far = game.options.getEffectiveRenderDistance(), r = Math.min(3, far - 1), seen = 0, missing = 0;
 		Camera camera = game.gameRenderer.getMainCamera();
 		Vec3 eye = camera.position();
+		// high in the air the land that the mod draws itself will do, and the real one may come later
+		if (eye.y - Math.max(Strait.SEA, Strait.height(Mth.floor(eye.x), Mth.floor(eye.z))) > HIGH && FarLand.there()) return true;
 		ChunkPos c = new ChunkPos(BlockPos.containing(eye));
 		// the camera may be so far away from the player that some of the land around it never comes
 		ChunkPos home = game.player.chunkPosition();

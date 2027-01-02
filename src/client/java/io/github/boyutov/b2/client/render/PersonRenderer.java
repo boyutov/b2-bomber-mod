@@ -11,6 +11,7 @@ import io.github.boyutov.b2.client.model.Face;
 import io.github.boyutov.b2.client.model.Look;
 import io.github.boyutov.b2.client.model.Pose;
 import io.github.boyutov.b2.client.story.Director;
+import io.github.boyutov.b2.client.story.Breath;
 import io.github.boyutov.b2.client.story.Stage;
 import io.github.boyutov.b2.entity.B2Entity;
 import io.github.boyutov.b2.entity.PersonEntity;
@@ -129,7 +130,7 @@ public final class PersonRenderer extends LivingEntityRenderer<PersonEntity, Per
 		// voice and face
 		Stage.Speech speech = Stage.speech();
 		boolean speaks = speech != null && speech.person() == e.getId();
-		s.mouth = Stage.mouth(e.getId(), partial);
+		s.mouth = Math.max(Stage.mouth(e.getId(), partial), Breath.mouth(e.getId(), partial));
 		float soon = fresh ? 1 : 1 - (float) Math.exp(-past * 0.16F);
 		m.voice = Mth.lerp(soon, m.voice, s.mouth);
 		m.talk = Mth.lerp(fresh ? 1 : 1 - (float) Math.exp(-past * 0.09F), m.talk, speaks ? 1 : 0);

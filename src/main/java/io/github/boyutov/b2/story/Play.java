@@ -18,7 +18,6 @@ import io.github.boyutov.b2.net.CuePayload;
 import io.github.boyutov.b2.net.Net;
 import io.github.boyutov.b2.net.ReplyPayload;
 import io.github.boyutov.b2.net.VoicePayload;
-import io.github.boyutov.b2.story.land.Mender;
 import io.github.boyutov.b2.story.land.Skala;
 import io.github.boyutov.b2.world.Blasts;
 import io.github.boyutov.b2.world.Land;
@@ -120,6 +119,11 @@ public abstract class Play {
 		return "";
 	}
 
+	/** Where the picture is going to be when a part is entered from outside: the land there is made while it is still dark. */
+	protected Vec3 opens(String part) {
+		return new Vec3(-4432, Skala.F, -2112);
+	}
+
 	/** What comes after this episode. */
 	protected abstract String next();
 
@@ -186,7 +190,7 @@ public abstract class Play {
 	}
 
 	/** Whoever is in the air or on his way goes on, even where no land is loaded. */
-	private void keep(Entity e) {
+	protected final void keep(Entity e) {
 		if (!e.isRemoved() && (e instanceof B2Entity a ? !a.has(B2Entity.GROUND) || a instanceof Puppet p && !p.auto().idle() : e instanceof ParachuteEntity || e instanceof SetEntity || e instanceof PersonEntity person && person.farthest() > 0)) Land.keepGoing(level, e);
 	}
 
@@ -240,10 +244,10 @@ public abstract class Play {
 			e.discard();
 		});
 		for (ServerPlayer p : level.players()) fresh(p);
-		Mender.mend(level, story.state().scars);
+		story.tear();
 	}
 
-	private void fresh(ServerPlayer p) {
+	protected final void fresh(ServerPlayer p) {
 		p.stopRiding();
 		p.setInvisible(false);
 		p.setGameMode(GameType.ADVENTURE);
@@ -301,6 +305,11 @@ public abstract class Play {
 		game(() -> {
 			for (ServerPlayer p : level.players()) if (p.getVehicle() == null) p.teleportTo(level, p.getX(), p.getY(), p.getZ(), Set.of(), yaw, 0, true);
 		});
+	}
+
+	/** On his own feet. */
+	protected final void stand(ServerPlayer p, Vec3 at, float yaw) {
+		put(p, at, yaw, 0);
 	}
 
 	private void put(ServerPlayer p, Vec3 at, float yaw, float pitch) {
@@ -400,7 +409,7 @@ public abstract class Play {
 		board(p, jet);
 	}
 
-	private void board(ServerPlayer p, JetEntity jet) {
+	protected final void board(ServerPlayer p, B2Entity jet) {
 		if (p.gameMode() != GameType.ADVENTURE) p.setGameMode(GameType.ADVENTURE);
 		p.stopRiding();
 		p.teleportTo(level, jet.getX(), jet.getY() + 2, jet.getZ(), Set.of(), jet.getYRot(), 0, true);
@@ -442,14 +451,15 @@ public abstract class Play {
 
 	// ---- what the players do ------------------------------------------------------------------------------------------------------------
 
-	void joined(ServerPlayer p) {
+	/** Somebody has come into the world. */
+	protected void joined(ServerPlayer p) {
 		if (halted || p == lead()) return;
 		fresh(p);
 		again(p);
 	}
 
 	/** Brings a player who has fallen behind back to the first one. */
-	private void again(ServerPlayer p) {
+	protected void again(ServerPlayer p) {
 		ServerPlayer lead = lead();
 		if (lead == null || lead == p) return;
 		if (hidden) vanish(p, lead.position());
@@ -466,7 +476,7 @@ public abstract class Play {
 		}
 	}
 
-	void left(ServerPlayer p) {
+	protected void left(ServerPlayer p) {
 		JetEntity jet = own.remove(p.getUUID());
 		if (jet != null) jet.discard();
 	}
@@ -550,6 +560,12 @@ public abstract class Play {
 	/** Back to the last mark. @param why the name of a text */
 	protected final void fail(String why) {
 		story.fail(why);
+	}
+
+	/** A bomb has gone off here long ago. @param fire it still burns */
+	protected final void scar(Vec3 at, boolean fire) {
+		Blasts.scar(level, at, 5);
+		Blasts.hole(level, at.add(0, 0.3, 0), 5, fire);
 	}
 
 	/** A bomb has gone off here. @param fire it burns afterwards */
@@ -809,6 +825,16 @@ public abstract class Play {
 		exactly(Math.max(least, takes(key) - 0.25));
 	}
 
+	/** What the one whom the player plays does without a word: gasp, sigh, relief, pain or sob. */
+	protected final void sigh(String what) {
+		if (skips()) return;
+		game(() -> {
+			CompoundTag t = new CompoundTag();
+			t.putString("what", what);
+			cue("sigh", t);
+		});
+	}
+
 	/** Seconds that a laugh or a sob takes, 0 without a recording. */
 	protected final double takes(String key) {
 		return Lines.known(key) ? Lines.of(key).ticks() / 20.0 : 0;
@@ -986,6 +1012,15 @@ public abstract class Play {
 		});
 	}
 
+	/** This is no story: the players can change what they have chosen at any time. */
+	protected final void offer() {
+		game(() -> {
+			CompoundTag t = new CompoundTag();
+			for (Choices c : Choices.values()) t.putInt(c.key, fact(c.key));
+			story.stand("free", t);
+		});
+	}
+
 	// ---- pictures ------------------------------------------------------------------------------------------------------------------------------
 
 	void cue(String kind, CompoundTag data) {
@@ -1097,7 +1132,7 @@ public abstract class Play {
 			story.cue("settle", t);
 			return asked;
 		});
-		boolean so = until(most, () -> ready == n);
+		boolean so = until(most, () -> ready == n && !story.torn());
 		game(() -> {
 			held = false;
 			story.stand("hold", null);
@@ -1125,6 +1160,13 @@ public abstract class Play {
 			wait(i == 0 ? Math.max(4, left) : left / 3);
 			left -= (game(level::getGameTime) - begin) / 20.0;
 		}
+	}
+
+	/** Whether the land around some places is there, and nothing of the last time is left on it. Asks for it as well. */
+	protected final boolean there(List<Vec3> places, double wide) {
+		boolean all = !story.torn();
+		for (Vec3 p : places) all &= Land.ready(level, p, wide);
+		return all;
 	}
 
 	/** Has the land around a place made while something else goes on, so that nobody has to wait for it when the story goes there. */

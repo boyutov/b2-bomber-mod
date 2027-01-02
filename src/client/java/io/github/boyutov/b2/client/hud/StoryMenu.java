@@ -1,10 +1,14 @@
 package io.github.boyutov.b2.client.hud;
 
+import io.github.boyutov.b2.client.Settings;
 import io.github.boyutov.b2.client.SettingsScreen;
 import io.github.boyutov.b2.client.story.Stage;
 import io.github.boyutov.b2.client.story.StoryWorld;
+import io.github.boyutov.b2.story.Choices;
 import io.github.boyutov.b2.story.Episodes;
 import io.github.boyutov.b2.story.Story;
+import io.github.boyutov.b2.story.episode.Free;
+import io.github.boyutov.b2.story.land.StraitGenerator;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
@@ -20,7 +24,7 @@ import org.jspecify.annotations.Nullable;
 
 /** The door to the story: go on, begin again, or see a part of it once more. A radar turns beside it, and now and then it shows one mark too many. */
 public final class StoryMenu extends Screen {
-	private enum Page { MAIN, AGAIN, EPISODES, PARTS }
+	private enum Page { MAIN, AGAIN, EPISODES, PARTS, FREE }
 
 	private final Screen before;
 	private Page page = Page.MAIN;
@@ -37,12 +41,13 @@ public final class StoryMenu extends Screen {
 		this.before = before;
 		inside = Stage.here();
 		saved = inside ? StoryWorld.running() : StoryWorld.saved();
-		if (inside) page = Page.EPISODES;
+		if (inside) page = Stage.free() ? Page.FREE : Page.EPISODES;
+		else StraitGenerator.warm();
 	}
 
 	/** The top of the lines: an episode has many parts. */
 	private int top() {
-		return page == Page.PARTS ? Math.max(84, height / 2 - 60) : Math.max(96, height / 2 - 8);
+		return page == Page.PARTS || page == Page.FREE ? Math.max(84, height / 2 - 60) : Math.max(96, height / 2 - 20);
 	}
 
 	private List<String> parts(String episode) {
@@ -65,6 +70,7 @@ public final class StoryMenu extends Screen {
 					else show(Page.AGAIN);
 				}));
 				if (saved != null && !saved.places().isEmpty()) rows.add(new Row("b2.menu.episodes", null, () -> show(Page.EPISODES)));
+				rows.add(new Row("b2.menu.free", null, () -> show(Page.FREE)));
 				rows.add(new Row("b2.menu.settings", null, () -> minecraft.setScreen(new SettingsScreen(this))));
 				rows.add(new Row(null, CommonComponents.GUI_BACK, this::onClose));
 			}
@@ -89,6 +95,15 @@ public final class StoryMenu extends Screen {
 				y += half * 21 + 6;
 				rows.add(new Row(null, CommonComponents.GUI_BACK, this::onClose));
 			}
+			case FREE -> {
+				for (Choices c : Choices.values()) {
+					addRenderableWidget(new Choice(x, y, wide, c));
+					y += 21;
+				}
+				y += 6;
+				rows.add(new Row("b2.menu.takeoff", null, this::fly));
+				rows.add(new Row(null, CommonComponents.GUI_BACK, this::onClose));
+			}
 		}
 		for (Row r : rows) {
 			addRenderableWidget(new Line(x, y, wide, r));
@@ -99,6 +114,19 @@ public final class StoryMenu extends Screen {
 	private void show(Page page) {
 		this.page = page;
 		rebuildWidgets();
+	}
+
+	/** Off without a story. */
+	private void fly() {
+		Settings.save();
+		String wish = Choices.place(Free.ID + "/" + Free.PART, Settings.get().free);
+		if (inside) {
+			Stage.go(wish);
+			minecraft.setScreen(null);
+			return;
+		}
+		Story.wish = wish;
+		StoryWorld.free(this);
 	}
 
 	private void play(@Nullable String wish) {
@@ -122,9 +150,9 @@ public final class StoryMenu extends Screen {
 	}
 
 	/** A line of the menu: thin letters, and a bright edge when it is chosen. */
-	private static final class Line extends AbstractButton {
+	private static class Line extends AbstractButton {
 		private final Row row;
-		private float warm;
+		float warm;
 
 		Line(int x, int y, int width, Row row) {
 			super(x, y, width, row.key != null && row.detail != null ? 28 : 18, row.key == null ? row.detail : Component.translatable(row.key));
@@ -155,17 +183,48 @@ public final class StoryMenu extends Screen {
 		}
 	}
 
+	/** A line with something to choose: a click or the wheel takes the next one. */
+	private static final class Choice extends Line {
+		private final Choices choice;
+
+		Choice(int x, int y, int width, Choices choice) {
+			super(x, y, width, new Row(null, choice.title(), () -> turn(choice, 1)));
+			this.choice = choice;
+		}
+
+		private static void turn(Choices choice, int by) {
+			int[] all = Settings.get().free;
+			all[choice.ordinal()] = Math.floorMod(all[choice.ordinal()] + by, choice.count);
+		}
+
+		@Override
+		public boolean mouseScrolled(double x, double y, double across, double down) {
+			if (!isMouseOver(x, y) || down == 0) return false;
+			turn(choice, down > 0 ? -1 : 1);
+			return true;
+		}
+
+		@Override
+		protected void renderContents(GuiGraphics g, int mouseX, int mouseY, float partial) {
+			super.renderContents(g, mouseX, mouseY, partial);
+			float k = Minecraft.getInstance().getWindow().getGuiScale(), right = (getX() + getWidth() - 9) * k, y = (getY() + 12.8F) * k, size = 13F * k / Draw.scale();
+			Draw.begin(g);
+			Draw.text(choice.name(Settings.get().free[choice.ordinal()]), right, y, size, 2, warm > 0.4F ? Draw.AMBER : Draw.WHITE);
+			Draw.end();
+		}
+	}
+
 	@Override
 	public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partial) {
 		g.fillGradient(0, 0, width, height, 0xFF0B141B, 0xFF05090D);
 		Draw.begin(g);
 		float s = Draw.scale(), t = (System.currentTimeMillis() - opened) / 1000F;
-		aside += ((page == Page.PARTS ? 1 : 0) - aside) * 0.12F;
+		aside += ((page == Page.PARTS || page == Page.FREE ? 1 : 0) - aside) * 0.12F;
 		radar(Draw.w * (0.72F + 0.12F * aside), Draw.h * 0.5F, Math.min(Draw.h * 0.40F, Draw.w * 0.24F) * (1 - 0.42F * aside), t);
 		float k = Minecraft.getInstance().getWindow().getGuiScale(), x = Math.max(24, width / 12) * k, y = top() * k;
 		Draw.text("STRIKE WING", x, y - 62 * k, 9.5F * k / s, 0, 7, Draw.AMBER);
-		Draw.text(title.getString(), x, y - 32 * k, 29F * k / s, 0, 1, Draw.WHITE);
-		Draw.text(page == Page.AGAIN ? Component.translatable("b2.menu.sure") : page == Page.PARTS ? Component.translatable("b2.episode." + episode) : Component.translatable(page == Page.EPISODES ? "b2.menu.episodes" : "b2.menu.part"), x, y - 14 * k, 9.5F * k / s, 0, page == Page.AGAIN ? Draw.AMBER : Draw.DIM);
+		Draw.text(page == Page.FREE ? Component.translatable("b2.menu.free").getString() : title.getString(), x, y - 32 * k, 29F * k / s, 0, 1, Draw.WHITE);
+		Draw.text(page == Page.AGAIN ? Component.translatable("b2.menu.sure") : page == Page.PARTS ? Component.translatable("b2.episode." + episode) : Component.translatable(page == Page.EPISODES ? "b2.menu.episodes" : page == Page.FREE ? "b2.menu.free.note" : "b2.menu.part"), x, y - 14 * k, 9.5F * k / s, 0, page == Page.AGAIN ? Draw.AMBER : Draw.DIM);
 		Draw.end();
 	}
 

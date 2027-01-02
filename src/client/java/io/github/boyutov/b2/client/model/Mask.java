@@ -20,6 +20,10 @@ public final class Mask {
 	final int lash, brow;
 	/** The row with brows of his own, or -1. */
 	final int browRow;
+	/** The row in which his mouth is, or -1 when something covers it. */
+	final int mouthRow;
+	/** What is seen when he opens it, and the lips around it. */
+	final int inside, lips;
 	final boolean white;
 
 	private Mask(int[][] f, int left, int right, int top, int bottom, int iris, boolean white, int all, int hair, boolean[][] grown) {
@@ -51,6 +55,12 @@ public final class Mask {
 		int b = browRow >= 0 ? dark : far(hair, tone) > 30 ? times(hair, 0.66F) : times(tone, 0.42F);
 		while (browRow < 0 && light(b) > light(tone) - 34 && light(b) > 14) b = times(b, 0.85F);
 		brow = b;
+		// a cloth covers the nose as well, and a beard does not
+		int cloth = 0;
+		for (int c = 1; c < N - 1; c++) if (far(f[Math.min(N - 1, bottom)][c], tone) > 34) cloth++;
+		mouthRow = cloth > 4 ? -1 : Math.min(N - 1, bottom + 1);
+		inside = mix(times(tone, 0.22F), 0xFF3A1210, 0.6F);
+		lips = mix(times(tone, 0.80F), 0xFF9C4A42, 0.35F);
 		lash = times(tone, light(tone) > 90 ? 0.34F : 0.22F);
 	}
 

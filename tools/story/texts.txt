@@ -61,9 +61,36 @@ b2.menu.settings | Настройки | Settings
 b2.menu.again | Начать заново | Begin again
 b2.menu.sure | Прежнее прохождение будет стёрто | Your progress so far will be erased
 b2.menu.restart | С последней точки | From the last mark
+b2.menu.free | Свободный полёт | Free flight
+b2.menu.free.note | Без сюжета: выбери и лети | No story: choose and fly
+b2.menu.takeoff | Взлететь | Take off
+b2.menu.anew | Взлететь заново | Take off again
+b2.menu.change | Изменить | Change
+b2.free.craft | Самолёт | Aircraft
+b2.free.craft.0 | БК-52 | BK-52
+b2.free.craft.1 | Су-57 | Su-57
+b2.free.craft.2 | B-2 | B-2
+b2.free.hour | Время | Time
+b2.free.hour.0 | Утро | Morning
+b2.free.hour.1 | День | Noon
+b2.free.hour.2 | Закат | Sunset
+b2.free.hour.3 | Ночь | Night
+b2.free.sky | Погода | Weather
+b2.free.sky.0 | Ясно | Clear
+b2.free.sky.1 | Дождь | Rain
+b2.free.sky.2 | Гроза | Thunderstorm
+b2.free.from | Начало | Start
+b2.free.from.0 | На полосе | On the runway
+b2.free.from.1 | В воздухе | In the air
+b2.free.from.2 | У ангара | At the hangar
+b2.free.foes | Противник | Enemy
+b2.free.foes.0 | Никого | Nobody
+b2.free.foes.1 | Один истребитель | One fighter
+b2.free.foes.2 | Три истребителя | Three fighters
 b2.episode.peace | Последний мирный день | The Last Peaceful Day
 b2.episode.eleven | Одиннадцать секунд | Eleven Seconds
 b2.episode.alarm | Подъём по тревоге | Scramble
+b2.episode.free | Свободный полёт | Free flight
 b2.part.dawn | Рассвет | Dawn
 b2.part.hangar | Ангар | The hangar
 b2.part.start | Взлёт | Take-off
@@ -94,6 +121,7 @@ b2.part.return | Возвращение | The return
 b2.part.ashes | Пепел | Ashes
 b2.part.tape | Запись | The tape
 b2.part.veil | Вуаль | The veil
+b2.part.fly | Свободный полёт | Free flight
 
 # ---- keys that have no name of their own ----
 b2.key.mouse | Мышь | Mouse
@@ -129,6 +157,7 @@ b2.caption.ash | База «Скала»\n06:40 | Rock Air Base\n06:40
 b2.caption.tape | Ангар 1\n06:55 | Hangar 1\n06:55
 b2.caption.veil | Порт-Лейн, сорок второй этаж\n19:00 | Port-Lane, forty-second floor\n19:00
 b2.caption.nine | Остров, которого нет на картах\n22:58 | An island that is on no map\n22:58
+b2.caption.free | Серый пролив\nСвободный полёт | The Grey Strait\nFree flight
 b2.tv.harbour.1 | Договор «Тихое небо»: подписание завтра ночью | Quiet Sky treaty: signing tomorrow night
 b2.tv.harbour.2 | Самолёт делегации уже в Порт-Лейне | The delegation's plane is already in Port-Lane
 b2.tv.harbour.3 | Огни в окнах обеих столиц | Lights in the windows of both capitals
@@ -140,6 +169,7 @@ b2.failed.liner | Борт один остался без сопровожден
 b2.failed.base | «Скала» уничтожена | The Rock is destroyed
 b2.failed.wish | Ещё раз, с последней точки | Once more, from the last mark
 b2.failed.again | Ещё раз, с последней точки | Once more, from the last mark
+b2.failed.anew | Сейчас взлетишь снова | You will take off again
 b2.story.skip | Пропустить сцену | Skip the scene
 
 # ---- what there is to do ----
@@ -204,6 +234,8 @@ b2.hint.run | {forward} + {sprint} бежать | {forward} + {sprint} to run
 b2.hint.bombers | Сначала бомбардировщики! {lock} захват, {rocket} ракета, {attack} пушка | The bombers first! {lock} lock, {rocket} missile, {attack} cannon
 b2.hint.fighters | Истребитель сзади? {decoys} ловушки и резкий поворот | A fighter behind you? {decoys} for decoys and turn hard
 b2.hint.narrow | Дорожка узкая: держись середины, садись медленно | The taxiway is narrow: keep to the middle, land slowly
+b2.hint.free | Esc: взлететь заново или выбрать другое | Esc: take off again or choose something else
+b2.hint.free_ground | {forward} газ, на скорости 140 нос вверх: {mouse}. Esc: меню | {forward} thrust, nose up at 140: {mouse}. Esc: menu
 b2.key.sprint | Ctrl | Ctrl
 
 # ---- marks and things to use ----
@@ -217,6 +249,8 @@ b2.mark.home | «Скала» | The Rock
 b2.mark.hangar | Ангар 1 | Hangar 1
 b2.mark.taxiway | Рулёжная дорожка | Taxiway
 b2.mark.fifth | Бомбардировщик | Bomber
+b2.mark.port | Порт-Лейн | Port-Lane
+b2.mark.range | Полигон | Practice range
 b2.spot.talk | Поговорить | Talk
 b2.spot.map | Подойти к карте | Look at the map
 

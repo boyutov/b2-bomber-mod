@@ -37,9 +37,10 @@ public final class SettingsScreen extends Screen {
 		tall = 16 + 20 + 24 + 6 + note.size() * 10 + 6 + 12 + (story ? 0 : 22) + 6 + 20 + (story ? 24 : 0);
 		y = Math.max(EDGE, height - tall - 26);
 		addRenderableWidget(new Distance(x, y + 16));
-		int half = WIDTH / 2 - 2;
-		addRenderableWidget(CycleButton.onOffBuilder(Settings.get().film).create(x, y + 40, half, 20, Component.translatable("b2.settings.film"), (button, on) -> Settings.get().film = on));
-		addRenderableWidget(CycleButton.onOffBuilder(Settings.get().blood).create(x + half + 4, y + 40, half, 20, Component.translatable("b2.settings.blood"), (button, on) -> Settings.get().blood = on));
+		int third = (WIDTH - 8) / 3;
+		addRenderableWidget(CycleButton.onOffBuilder(Settings.get().film).create(x, y + 40, third, 20, Component.translatable("b2.settings.film"), (button, on) -> Settings.get().film = on));
+		addRenderableWidget(CycleButton.onOffBuilder(Settings.get().blood).create(x + third + 4, y + 40, third, 20, Component.translatable("b2.settings.blood"), (button, on) -> Settings.get().blood = on));
+		addRenderableWidget(CycleButton.onOffBuilder(Settings.get().breath).create(x + third * 2 + 8, y + 40, third, 20, Component.translatable("b2.settings.breath"), (button, on) -> Settings.get().breath = on));
 		if (story) addRenderableWidget(Button.builder(Component.translatable("b2.menu.restart"), button -> {
 			Stage.again();
 			minecraft.setScreen(null);

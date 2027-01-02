@@ -173,6 +173,12 @@ public final class Blasts {
 		if (at.y < Land.height(level, at.x, at.z) + wide) hole(level, at, power, fire, box, 30);
 	}
 
+	/** A crater without the thunder that belongs to it, as soon as the land is there. */
+	public static void hole(ServerLevel level, Vec3 at, float power, boolean fire) {
+		double wide = power * 2;
+		hole(level, at, power, fire, AABB.ofSize(at, wide * 2, wide * 2, wide * 2), 30);
+	}
+
 	/** @param tries how often it looks again whether the land is there */
 	private static void hole(ServerLevel level, Vec3 at, float power, boolean fire, AABB box, int tries) {
 		if (Land.below(level, box)) level.explode(null, null, new SimpleExplosionDamageCalculator(true, false, Optional.empty(), Optional.empty()), at, power, fire, Level.ExplosionInteraction.BLOCK);

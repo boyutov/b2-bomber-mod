@@ -67,6 +67,7 @@ public final class Face {
 		// somebody who is angry has his lids low beside the nose, somebody who is sad at the outer ends
 		float near = base + (1 - base) * Mth.clamp(-f[BROW_IN] * 0.95F, 0, 0.5F), away = base + (1 - base) * Mth.clamp((f[BROW_IN] - 0.16F) * 0.9F, 0, 0.45F) * (1 - Math.min(1, big * 6));
 		int wide = m.right - m.left;
+		gasp(b, m, Mth.clamp(s.mouth, 0, 1));
 		for (int side = 0; side < 2; side++) {
 			// ends of the eye: the outer one, and the one beside the nose
 			int i = side == 0 ? -1 : 1;
@@ -116,6 +117,17 @@ public final class Face {
 				b.paint(x - 0.14F, x + 0.14F, ty - 0.34F, ty - 0.34F, ty + 0.12F, ty + 0.12F, z + 0.044F, TEARS, true);
 				b.paint(Math.min(out, in) + 0.15F, Math.max(out, in) - 0.15F, bottom - 0.02F, bottom - 0.02F, bottom + 0.16F * f[TEAR], bottom + 0.16F * f[TEAR], z + 0.044F, TEARS, true);
 			}
+		}
+	}
+
+	/** He has no words, but whoever gasps, sighs or sobs opens his mouth: in the middle more than at its corners. */
+	private static void gasp(Body b, Mask m, float open) {
+		if (m.mouthRow < 0 || open < 0.07F) return;
+		float y = 32 - m.mouthRow - 0.5F, z = Body.FACE, wide = 0.98F - 0.18F * open, high = 0.08F + 0.46F * open, lip = 0.13F * Math.min(1, open * 4);
+		float[] x = {-wide, -wide * 0.55F, wide * 0.55F, wide}, h = {high * 0.35F, high, high, high * 0.35F};
+		for (int i = 0; i < 3; i++) {
+			b.paint(x[i], x[i + 1], y - h[i] - lip, y - h[i + 1] - lip, y + h[i] * 0.8F + lip, y + h[i + 1] * 0.8F + lip, z + 0.030F, m.lips, false);
+			b.paint(x[i], x[i + 1], y - h[i], y - h[i + 1], y + h[i] * 0.8F, y + h[i + 1] * 0.8F, z + 0.040F, m.inside, false);
 		}
 	}
 

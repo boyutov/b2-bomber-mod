@@ -1,6 +1,7 @@
 package io.github.boyutov.b2.client.model;
 
 import io.github.boyutov.b2.client.render.PersonState;
+import io.github.boyutov.b2.client.story.Breath;
 import io.github.boyutov.b2.entity.PersonEntity.Gesture;
 import net.minecraft.util.Mth;
 import org.joml.Quaternionf;
@@ -589,7 +590,9 @@ public final class Acting {
 	}
 
 	private static void breathe(Pose p, PersonState s, float t) {
-		float b = Mth.sin(t * (0.085F + 0.05F * s.breath) + s.id) * (1 + 1.6F * s.breath);
+		// what is heard of the one whom the player plays is seen as well
+		float own = Breath.lungs(s.id, t - (float) Math.floor(t));
+		float b = own >= 0 ? (own * 2 - 1) * (1.5F + 1.6F * s.breath) : Mth.sin(t * (0.085F + 0.05F * s.breath) + s.id) * (1 + 1.6F * s.breath);
 		p.chest.rotateX(b * 0.011F);
 		p.shrug[0] += b * 0.10F;
 		p.shrug[1] += b * 0.10F;

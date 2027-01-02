@@ -15,9 +15,19 @@ def join(path, own):
 # ---- sounds: name -> how many blocks away it can be heard
 REACH = dict(engine_near=130, engine_far=420, engine_cabin=16, wind=80, fire=70, gear_move=45, bay_move=45, bomb_release=60, bomb_fall=110, explosion_near=260, explosion_huge=460,
              explosion_far=900, crash=130, tyre=90, eject=110, ping=16, locked=16, beep=16, switch=16, alarm=16, rocket_launch=220, decoys=160, siren=560, flak=230,
-             cannon=330, cannon_end=330, burner=340, boom=700, strike=150, impact=110)
+             cannon=330, cannon_end=330, burner=340, boom=700, strike=150)
 HEARD = dict(engine_near='engine', engine_far='engine', fire='fire', bomb_fall='bomb', explosion_near='explosion', explosion_huge='explosion', explosion_far='explosion', crash='crash', eject='eject', rocket_launch='rocket', decoys='decoys', siren='siren', flak='explosion', cannon='cannon', burner='engine', boom='boom')
 sounds = {n: {**({'subtitle': 'subtitles.b2.' + HEARD[n]} if n in HEARD else {}), 'sounds': [{'name': 'b2:' + n, 'attenuation_distance': d}]} for n, d in REACH.items()}
+# the same with several recordings, of which the game takes another one every time: name -> recording, how many of them, how many blocks away
+MANY = dict(shot_crack=('shot/crack', 6, 70), shot_whiz=('shot/whiz', 4, 30), shot_ricochet=('shot/ricochet', 4, 130), shot_soil=('shot/soil', 4, 190), shot_stone=('shot/stone', 4, 190), shot_metal=('shot/metal', 4, 200),
+            shot_wood=('shot/wood', 4, 180), shot_water=('shot/water', 4, 180), shot_hull=('shot/hull', 4, 60),
+            **{'breath_' + n: ('breath/' + f, k, 14) for n, f, k in (('calm_in', 'calm_in', 3), ('calm_out', 'calm_out', 3), ('run_in', 'run_in', 4), ('run_out', 'run_out', 4), ('fear_in', 'fear_in', 3), ('fear_out', 'fear_out', 3), ('mask_in', 'mask_in', 4),
+               ('mask_out', 'mask_out', 4), ('gasp', 'gasp', 3), ('sigh', 'sigh', 3), ('relief', 'relief', 3), ('pain', 'pain', 3), ('sob', 'sob', 3), ('press', 'mask_press', 3), ('puff', 'run_out', 4))})
+HEARD |= dict(shot_crack='rounds', shot_whiz='rounds', shot_hull='hull')
+for n, (f, k, d) in MANY.items():
+    sounds[n] = {**({'subtitle': 'subtitles.b2.' + HEARD[n]} if n in HEARD else {}), 'sounds': [{'name': f'b2:{f}{i + 1}', 'attenuation_distance': d, **({'pitch': .86} if n == 'breath_puff' else {})} for i in range(k)]}
+# everything that flies outside is calculated while the game runs, see AirSynth
+sounds['air'] = {'sounds': [{'name': 'fabric-sound-api-v1:empty', 'stream': True}]}
 VOICE = {
  'eject': ('Катапультируйся!', 'EJECT!'), 'fire_left': ('Пожар левого двигателя', 'Fire: left engine'), 'fire_right': ('Пожар правого двигателя', 'Fire: right engine'),
  'engine_left': ('Повреждён левый двигатель', 'Left engine damaged'), 'engine_right': ('Повреждён правый двигатель', 'Right engine damaged'), 'damage': ('Самолёт повреждён', 'Aircraft damaged'),
@@ -82,6 +92,7 @@ T = {
  'subtitles.b2.rocket': ('Взлетает ракета', 'Missile launches'), 'subtitles.b2.decoys': ('Шипят ловушки', 'Flares hiss'),
  'subtitles.b2.cannon': ('Стреляет пушка', 'Cannon fires'), 'subtitles.b2.boom': ('Самолёт обгоняет звук', 'Sonic boom'),
  'subtitles.b2.siren': ('Воет сирена', 'Siren wails'), 'subtitles.b2.explosion': ('Взрыв', 'Explosion'), 'subtitles.b2.crash': ('Скрежет металла', 'Metal grinds'), 'subtitles.b2.eject': ('Срабатывает катапульта', 'Seat ejects'),
+ 'subtitles.b2.rounds': ('Снаряды пролетают рядом', 'Rounds fly past'), 'subtitles.b2.hull': ('Попадание в самолёт', 'The aircraft is hit'),
  'b2.message.repair_first': ('Сначала почини самолёт железными слитками', 'Repair the aircraft with iron ingots first'), 'b2.message.bombs_full': ('Бомболюк полон', 'The bomb bay is full'),
  'b2.message.bombs': ('Бомб на борту: %s из %s', 'Bombs aboard: %s of %s'), 'b2.message.intact': ('Самолёт цел', 'The aircraft is intact'), 'b2.message.hull': ('Прочность корпуса: %s%%', 'Hull: %s%%'), 'b2.message.rocket_straight': ('Цели впереди нет: ракета летит прямо', 'No target ahead: the missile flies straight on'), 'b2.message.rocket_far': ('До цели далеко: ракета летит прямо', 'The target is too far: the missile flies straight on'),
 
@@ -115,7 +126,7 @@ T = {
  'b2.settings.title': ('Strike Wing', 'Strike Wing'), 'b2.settings.open': ('Strike Wing...', 'Strike Wing...'),
  'b2.settings.distance': ('Дальность самолётов и ракет: %s км', 'Aircraft and missiles: %s km'), 'b2.settings.half': ('%s,5', '%s.5'),
  'b2.settings.distance.note': ('Так далеко видны и летают самолёты и ракеты, даже если земля под ними не загружена.', 'Aircraft and missiles are seen and keep flying up to this distance, even where the land is not loaded.'),
- 'b2.settings.film': ('Кино в сценах', 'Film look'), 'b2.settings.blood': ('Кровь', 'Blood'),
+ 'b2.settings.film': ('Кино в сценах', 'Film look'), 'b2.settings.blood': ('Кровь', 'Blood'), 'b2.settings.breath': ('Дыхание', 'Breath'),
  'b2.settings.state': ('%s FPS. Видно в воздухе: %s', '%s FPS. In the air: %s'),
  'b2.settings.own': ('Твой самолёт: %s, %s м на %s', 'Your aircraft: %s, %s m to the %s'),
  'b2.side0': ('север', 'north'), 'b2.side1': ('северо-восток', 'north-east'), 'b2.side2': ('восток', 'east'), 'b2.side3': ('юго-восток', 'south-east'),
@@ -135,7 +146,7 @@ T = {
  'b2.mission.result.targets': ('Целей уничтожено: %s из %s', 'Targets destroyed: %s of %s'), 'b2.mission.result.fighters': ('Истребителей сбито: %s из %s', 'Fighters shot down: %s of %s'), 'b2.mission.result.hull': ('Самолёт цел на %s%%', 'Aircraft intact: %s%%'),
  'b2.mission.result.lost': ('Самолёт потерян', 'The aircraft is lost'), 'b2.mission.result.time': ('Время: %s', 'Time: %s'),
  'b2.mission.ready': ('База противника найдена, до неё %s м. Летите!', 'The enemy base has been found, %s m away. Go!'), 'b2.mission.no_place': ('Рядом нет ровного места для базы. Попробуй из другой точки', 'No level place for a base nearby. Try from somewhere else'),
- 'b2.mission.no_sky': ('Приказ действует только под открытым небом', 'The order only works under an open sky'), 'b2.mission.joined': ('%s присоединяется к заданию', '%s joins the mission'), 'b2.mission.not_home': ('Сначала посади дома самолёт, который был на задании', 'First land the aircraft of this mission at home'), 'b2.mission.cancelled': ('Задание отменено', 'Mission cancelled'),
+ 'b2.mission.no_sky': ('Приказ действует только под открытым небом', 'The order only works under an open sky'), 'b2.mission.joined': ('%s присоединяется к заданию', '%s joins the mission'), 'b2.mission.goes_on': ('Задание продолжается', 'The mission goes on'), 'b2.mission.not_home': ('Сначала посади дома самолёт, который был на задании', 'First land the aircraft of this mission at home'), 'b2.mission.cancelled': ('Задание отменено', 'Mission cancelled'),
  'b2.mission.target_down': ('Уничтожено: %s (%s из %s)', 'Destroyed: %s (%s of %s)'),
  'b2.target.tank': ('Топливный бак', 'Fuel tank'), 'b2.target.radar': ('Радар', 'Radar'), 'b2.target.depot': ('Склад боеприпасов', 'Ammunition depot'), 'b2.target.hangar': ('Ангар', 'Hangar'), 'b2.target.staff': ('Штаб', 'Headquarters'), 'b2.target.gun': ('Зенитка', 'Gun'),
  **{'death.attack.b2.crash' + end: ('%1$s разбился на самолёте', '%1$s died in a plane crash') for end in ('', '.player', '.item')},

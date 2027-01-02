@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.TicketType;
@@ -46,11 +47,14 @@ final class BaseSite {
 	private final Vec3 home;
 	private final double heading;
 	private final RandomSource random;
+	private final long seed;
 	private final BasePlan plan;
 	private final List<BasePlan.Piece> pieces;
 	private final List<Place> uneven = new ArrayList<>();
 	private Step step = Step.SEARCH;
 	private int tried, waited, row, piece;
+	/** The work here had begun before the world was closed. */
+	private boolean begun;
 	private Place place;
 	private CompletableFuture<Place> search;
 	private List<ChunkPos> chunks = List.of();
@@ -77,8 +81,44 @@ final class BaseSite {
 		this.heading = heading;
 		// of its own, because the search does not run on the thread of the server
 		this.random = RandomSource.create(level.getRandom().nextLong());
-		this.plan = new BasePlan(random.nextLong());
+		this.seed = random.nextLong();
+		this.plan = new BasePlan(seed);
 		this.pieces = plan.pieces();
+	}
+
+	/** Goes on with one that has been written down. */
+	BaseSite(ServerLevel level, Vec3 home, CompoundTag t) {
+		this.level = level;
+		this.home = home;
+		this.heading = t.getDoubleOr("heading", 0);
+		this.random = RandomSource.create(level.getRandom().nextLong());
+		this.seed = t.getLongOr("seed", 0);
+		this.plan = new BasePlan(seed);
+		this.pieces = plan.pieces();
+		BlockPos at = t.read("origin", BlockPos.CODEC).orElse(null);
+		if (at == null) return;
+		// the land has been torn up already, so it has to be this place
+		take(new Place(at.getX(), at.getZ(), Direction.from2DDataValue(t.getIntOr("along", 0)), 0));
+		origin = at;
+		begun = true;
+		row = t.getIntOr("row", 0);
+		piece = t.getIntOr("piece", 0);
+	}
+
+	CompoundTag write() {
+		CompoundTag t = new CompoundTag();
+		t.putDouble("heading", heading);
+		t.putLong("seed", seed);
+		if (step != Step.LEVEL && step != Step.BUILD && !begun) return t;
+		t.store("origin", BlockPos.CODEC, origin);
+		t.putInt("along", along.get2DDataValue());
+		t.putInt("row", row);
+		t.putInt("piece", piece);
+		return t;
+	}
+
+	long seed() {
+		return seed;
 	}
 
 	BasePlan plan() {
@@ -200,7 +240,11 @@ final class BaseSite {
 		hold();
 		if (waited % 5 != 0) return;
 		for (ChunkPos c : chunks) if (level.getChunkSource().getChunkNow(c.x, c.z) == null) {
-			if (waited > 20 * 90) step = Step.SEARCH;
+			if (waited > 20 * 90 && !begun) step = Step.SEARCH;
+			return;
+		}
+		if (begun) {
+			step = Step.LEVEL;
 			return;
 		}
 		String problem = problem();

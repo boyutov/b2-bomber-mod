@@ -62,6 +62,33 @@ final class FighterPilot {
 		this.me = me;
 	}
 
+	/** What it is doing, in as few words as possible: 0 on the ground, 1 in the air, 2 after somebody; -1 when it is not needed any more. */
+	int task() {
+		return switch (duty) {
+			case WAIT, ROLL -> 0;
+			case CLIMB, HUNT -> 2;
+			case PATROL -> 1;
+			case LAND -> part == 0 ? 1 : 0;
+			case LEAVE -> -1;
+		};
+	}
+
+	/** It was about to take off. */
+	boolean eager() {
+		return duty == Duty.ROLL || starting();
+	}
+
+	void exhaust(boolean spent) {
+		this.spent = spent;
+	}
+
+	/** Shoots at nobody for a while. */
+	void spare(int ticks) {
+		reload = Math.max(reload, ticks);
+		rested = Math.max(rested, me.level().getGameTime() + ticks);
+		burst = 0;
+	}
+
 	private void begin(Duty next) {
 		duty = next;
 		ticks = 0;

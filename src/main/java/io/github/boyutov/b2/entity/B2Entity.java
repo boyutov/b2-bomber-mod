@@ -1179,6 +1179,17 @@ public class B2Entity extends Entity implements Distant, Stand {
 		entityData.set(STORES, racks());
 	}
 
+	/** A little of it comes back: one rocket, one burst of decoys, and rounds when there are hardly any. @param bombs all of them as well, if the last one is gone */
+	public void refill(boolean bombs) {
+		setAmmo(rockets() + 1, decoys() + 1, rounds() < 20 ? maxRounds() : rounds());
+		if (bombs && bombs() == 0) entityData.set(STORES, racks());
+	}
+
+	/** Whether nothing is missing and nothing is broken. */
+	public boolean complete() {
+		return hull() > 99 && rockets() == maxRockets() && rounds() == maxRounds() && stores() == racks();
+	}
+
 	/** Stands on its wheels. */
 	public void setFlagsOnGround() {
 		setFlags(GEAR | GROUND);

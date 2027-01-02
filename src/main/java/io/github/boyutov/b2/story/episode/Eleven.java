@@ -32,6 +32,8 @@ public final class Eleven extends Air {
 	/** Its way: from the north-west over the base, across the strait, and along the isles as long as nothing has happened. */
 	private static final List<Vec3> ROUTE = List.of(new Vec3(-4600, 860, -2150), new Vec3(-2300, 880, -1040), new Vec3(240, 900, -70), new Vec3(2700, 900, 300), new Vec3(5200, 900, -700), new Vec3(3600, 900, -1200), new Vec3(-400, 900, -500));
 	private static final Vec3 HANGAR = new Vec3(Skala.HANGAR_X, F, Skala.HANGAR_Z[0] + 0.5), VANISHED = new Vec3(240, 900, -70);
+	/** Where the players are when they begin with a part in the air. */
+	private static final Vec3 LATE = new Vec3(-3300, 872, -1520), ALONE = VANISHED.add(-150, -10, -80), HOME = VANISHED.add(-300, -40, -120), DARK = VANISHED.add(100, -20, 0);
 	/** The north-western corner of the headquarters. */
 	private static final double SX = -4394, SZ = -2148;
 	/** How long the third mark is seen, ticks. */
@@ -51,6 +53,19 @@ public final class Eleven extends Air {
 		part("nine", this::nine);
 		part("home", this::home);
 		part("after", this::after);
+	}
+
+	@Override
+	protected Vec3 opens(String part) {
+		return switch (part) {
+			case "night" -> START;
+			case "third" -> LATE;
+			case "alone" -> ALONE;
+			case "dark" -> DARK;
+			case "nine" -> new Vec3(Nine.SHED_X + 7, Nine.F, Nine.SHED_Z + 12);
+			case "home" -> HOME;
+			default -> super.opens(part);
+		};
 	}
 
 	@Override
@@ -487,7 +502,7 @@ public final class Eleven extends Air {
 			hour(22.65);
 			storm(1);
 			music("storm", 3);
-			convoy(new Vec3(-3300, 872, -1520), ROUTE.get(1));
+			convoy(LATE, ROUTE.get(1));
 			game(() -> liner.auto().fly(4, ROUTE.subList(1, ROUTE.size()), 66));
 			settle(6);
 			light(1);
@@ -508,6 +523,7 @@ public final class Eleven extends Air {
 		// it is there for the blink of an eye
 		game(() -> nemo.seen(true));
 		sound("ping", 0.9, 0.8);
+		sigh("gasp");
 		pause(0.6);
 		game(() -> nemo.seen(false));
 		pause(0.8);
@@ -668,7 +684,7 @@ public final class Eleven extends Air {
 		if (cold) {
 			hour(22.7);
 			storm(1);
-			launch(VANISHED.add(-150, -10, -80), -70, 68);
+			launch(ALONE, -70, 68);
 			noise(1);
 			settle(6);
 			light(1);
@@ -723,7 +739,7 @@ public final class Eleven extends Air {
 		if (cold) {
 			hour(22.8);
 			storm(1);
-			launch(VANISHED.add(-300, -40, -120), 115, 68);
+			launch(HOME, 115, 68);
 			settle(6);
 			light(1);
 		}
@@ -793,7 +809,7 @@ public final class Eleven extends Air {
 		if (cold) {
 			hour(22.7);
 			storm(1);
-			launch(VANISHED.add(100, -20, 0), -90, 68);
+			launch(DARK, -90, 68);
 			settle(6);
 			light(1);
 		}
@@ -825,6 +841,7 @@ public final class Eleven extends Air {
 		mark("runway", new Vec3(Nine.STAND_X + 80, Nine.F + 2, Nine.Z), "runway");
 		noise(0.15);
 		until(() -> aboard() && !flying() && far(Nine.STAND_X + 80, Nine.Z) < 260 && speed() < 60);
+		sigh("relief");
 		noMark("runway");
 		done();
 		dark(1.6);

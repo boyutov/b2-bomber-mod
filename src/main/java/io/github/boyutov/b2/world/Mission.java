@@ -23,8 +23,13 @@ import java.util.function.Predicate;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
@@ -38,6 +43,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 
 /** A mission: fly to the enemy base, destroy its buildings, shake the fighters off and land at home. One at a time in each world, for everybody who was near when it began or joined later. */
 public final class Mission {
@@ -125,6 +131,8 @@ public final class Mission {
 	private final Set<B2Entity> wings = new HashSet<>();
 	private final Vec3 home;
 	private BaseSite site;
+	/** From this the drawing of the base can be made again. */
+	private long seed;
 	private BlockPos origin = BlockPos.ZERO;
 	private Direction along = Direction.EAST;
 	/** What shows the base to those who are far away, and what the ground there looks like. */
@@ -134,6 +142,14 @@ public final class Mission {
 	private final List<Target> targets = new ArrayList<>();
 	private final List<FighterEntity> fighters = new ArrayList<>();
 	private final Set<FighterEntity> shotDown = new HashSet<>();
+	/** Those of them that fell before the world was closed in between. */
+	private int fallen;
+	/** What has been written down about fighters that are not there again yet, and aircraft of the crew that have not been found again. */
+	private @Nullable List<CompoundTag> asleep;
+	private final Set<UUID> lost = new HashSet<>();
+	private int waking;
+	/** Tick from which the guns of the base shoot. */
+	private int spared;
 	private Stage stage = Stage.PLANNING;
 	private boolean alarm, chased, flak;
 	private int ticks, over, lonely, stars, hull, warned, awaited;
@@ -144,6 +160,134 @@ public final class Mission {
 		this.rules = RULES[difficulty];
 		this.home = home;
 		this.site = new BaseSite(level, home, heading);
+	}
+
+	// ---- when the world is closed in between --------------------------------------------------------------------------------------
+
+	/** Goes on with one that has been written down. */
+	private Mission(ServerLevel level, CompoundTag t) {
+		this.level = level;
+		difficulty = Math.clamp(t.getIntOr("difficulty", 1), 0, RULES.length - 1);
+		rules = RULES[difficulty];
+		home = t.read("home", Vec3.CODEC).orElse(Vec3.ZERO);
+		members.addAll(t.read("members", UUIDUtil.CODEC_SET).orElse(Set.of()));
+		if (t.contains("site")) {
+			site = new BaseSite(level, home, t.getCompoundOrEmpty("site"));
+			return;
+		}
+		origin = t.read("origin", BlockPos.CODEC).orElse(BlockPos.ZERO);
+		along = Direction.from2DDataValue(t.getIntOr("along", 0));
+		seed = t.getLongOr("seed", 0);
+		turf = t.read("turf", BlockState.CODEC).orElse(turf);
+		grass = t.getIntOr("grass", -1);
+		place(new BasePlan(seed));
+		int[] marks = t.getIntArray("targets").orElse(new int[0]);
+		for (int i = 0; i < targets.size() && i * 3 + 2 < marks.length; i++) {
+			Target target = targets.get(i);
+			target.standing = marks[i * 3] > 0;
+			target.hits = marks[i * 3 + 1];
+			target.holes = marks[i * 3 + 2];
+		}
+		stage = Stage.values()[Math.clamp(t.getIntOr("stage", 1), 1, 4)];
+		alarm = t.getBooleanOr("alarm", false);
+		chased = t.getBooleanOr("chased", false);
+		flak = t.getBooleanOr("flak", false);
+		ticks = t.getIntOr("ticks", 0);
+		fallen = t.getIntOr("fallen", 0);
+		lost.addAll(t.read("wings", UUIDUtil.CODEC_SET).orElse(Set.of()));
+		asleep = new ArrayList<>();
+		for (Tag fighter : t.getListOrEmpty("fighters")) if (fighter instanceof CompoundTag c) asleep.add(c);
+	}
+
+	private CompoundTag write() {
+		CompoundTag t = new CompoundTag();
+		t.putInt("difficulty", difficulty);
+		t.store("home", Vec3.CODEC, home);
+		t.store("members", UUIDUtil.CODEC_SET, members);
+		if (stage == Stage.PLANNING) {
+			t.put("site", site.write());
+			return t;
+		}
+		t.store("origin", BlockPos.CODEC, origin);
+		t.putInt("along", along.get2DDataValue());
+		t.putLong("seed", seed);
+		t.store("turf", BlockState.CODEC, turf);
+		t.putInt("grass", grass);
+		int[] marks = new int[targets.size() * 3];
+		for (int i = 0; i < targets.size(); i++) {
+			Target target = targets.get(i);
+			marks[i * 3] = target.standing ? 1 : 0;
+			marks[i * 3 + 1] = target.hits;
+			marks[i * 3 + 2] = target.holes;
+		}
+		t.putIntArray("targets", marks);
+		t.putInt("stage", stage.ordinal());
+		t.putBoolean("alarm", alarm);
+		t.putBoolean("chased", chased);
+		t.putBoolean("flak", flak);
+		t.putInt("ticks", ticks);
+		t.putInt("fallen", fallen + shotDown.size());
+		Set<UUID> ours = new HashSet<>(lost);
+		for (B2Entity a : wings) if (!a.wrecked()) ours.add(a.getUUID());
+		t.store("wings", UUIDUtil.CODEC_SET, ours);
+		ListTag list = new ListTag();
+		if (asleep != null) list.addAll(asleep);
+		for (FighterEntity f : fighters) {
+			CompoundTag fighter = f.write();
+			if (fighter != null) list.add(fighter);
+		}
+		t.put("fighters", list);
+		return t;
+	}
+
+	/** Writes down all missions before the worlds are saved. */
+	public static void save() {
+		for (Mission m : RUNNING) m.remember();
+	}
+
+	private void remember() {
+		if (over > 0) level.removeAttached(B2Registry.MISSION);
+		else level.setAttached(B2Registry.MISSION, write());
+	}
+
+	/** Somebody of a crew that had gone is there again. */
+	private static void wake(ServerLevel level) {
+		CompoundTag t = level.getAttached(B2Registry.MISSION);
+		if (t == null) return;
+		Set<UUID> members = t.read("members", UUIDUtil.CODEC_SET).orElse(Set.of());
+		if (level.players().stream().noneMatch(p -> members.contains(p.getUUID()))) return;
+		Mission m = new Mission(level, t);
+		RUNNING.add(m);
+		m.tell(Component.translatable("b2.mission.goes_on"));
+		m.send();
+	}
+
+	/** Puts the fighters back as soon as the land around the base is there. @return whether that is done */
+	private boolean awake() {
+		if (asleep == null) return true;
+		if (waking++ % 20 == 0) Land.hold(level, middle(), 5);
+		if (!loaded() && waking < 20 * 60) return false;
+		float yaw = along.toYRot();
+		int standing = 0;
+		for (CompoundTag t : asleep) {
+			FighterEntity f = new FighterEntity(B2Registry.FIGHTER, level);
+			f.instruct(difficulty, p -> members.contains(p.getUUID()));
+			f.resume(t, stand(t.getIntOr("Task", 0) == 0 ? standing++ : 0), yaw, middle());
+			level.addFreshEntity(f);
+			Land.keepGoing(level, f);
+			fighters.add(f);
+		}
+		asleep = null;
+		spared = ticks + FighterEntity.GRACE;
+		return true;
+	}
+
+	/** Finds the aircraft again in which the crew was sitting. */
+	private void find() {
+		for (UUID id : List.copyOf(lost)) if (level.getEntity(id) instanceof B2Entity a) {
+			wings.add(a);
+			lost.remove(id);
+		}
 	}
 
 	// ---- orders ------------------------------------------------------------------------------------------------------------------
@@ -203,14 +347,22 @@ public final class Mission {
 		m.tell(Component.translatable("b2.mission.cancelled"));
 		m.close();
 		RUNNING.remove(m);
+		m.level.removeAttached(B2Registry.MISSION);
 	}
 
-	public static void tick() {
+	public static void tick(MinecraftServer server) {
+		if (server.getTickCount() % 20 == 0) for (ServerLevel level : server.getAllLevels()) if (in(level) == null) wake(level);
 		if (RUNNING.isEmpty()) return;
 		for (Mission m : List.copyOf(RUNNING)) {
 			m.run();
-			if (m.over > 20 * 30 || m.lonely > 20 * 120) {
+			if (m.over > 20 * 30) {
 				m.close();
+				RUNNING.remove(m);
+			} else if (m.lonely > 20 * 120) {
+				// nobody is there any more: it goes on when somebody comes back
+				m.remember();
+				m.close();
+				m.fighters.forEach(FighterEntity::discard);
 				RUNNING.remove(m);
 			}
 		}
@@ -322,7 +474,7 @@ public final class Mission {
 			Vec3 p = t.middle(0.7);
 			if (t.wanted) list.add(new MissionPayload.Target(t.part.kind.ordinal(), (float) p.x, (float) p.y, (float) p.z, t.standing));
 		}
-		MissionPayload state = new MissionPayload(stage.ordinal(), difficulty, alarm, origin == BlockPos.ZERO ? origin : BlockPos.containing(middle()), BlockPos.containing(home), list, rules.patrol + rules.ground, hunters(), guards(), shotDown.size(), stars, hull, ticks / 20);
+		MissionPayload state = new MissionPayload(stage.ordinal(), difficulty, alarm, origin == BlockPos.ZERO ? origin : BlockPos.containing(middle()), BlockPos.containing(home), list, rules.patrol + rules.ground, hunters(), guards(), fallen + shotDown.size(), stars, hull, ticks / 20);
 		for (ServerPlayer p : crew()) ServerPlayNetworking.send(p, state);
 	}
 
@@ -355,7 +507,12 @@ public final class Mission {
 			if (over % 20 == 0) send();
 			return;
 		}
+		if (!awake()) {
+			if (waking % 20 == 0) send();
+			return;
+		}
 		ticks++;
+		if (ticks % 10 == 0 && !lost.isEmpty()) find();
 		if (ticks % 20 == 1) {
 			show();
 			// the base is there before they come, and until the last bomb has fallen
@@ -365,7 +522,7 @@ public final class Mission {
 			for (FighterEntity f : fighters) if (!f.isRemoved()) Land.keepGoing(level, f);
 		}
 		for (ServerPlayer p : crew) if (p.getVehicle() instanceof B2Entity a && a.isPilot(p) && !a.has(B2Entity.GROUND)) wings.add(a);
-		if (alarm && rules.pause > 0) shootFlak();
+		if (alarm && rules.pause > 0 && ticks > spared) shootFlak();
 		if (ticks % 10 != 0) return;
 		if (ticks % 40 == 0) for (ServerPlayer p : level.players()) if (!members.contains(p.getUUID()) && p.getVehicle() instanceof B2Entity a && wings.stream().anyMatch(w -> w != a && !w.isRemoved() && w.distanceToSqr(a) < 350 * 350)) join(p);
 		watchFighters();
@@ -382,19 +539,14 @@ public final class Mission {
 			tell(Component.translatable("b2.mission.no_place"));
 			close();
 			RUNNING.remove(this);
+			level.removeAttached(B2Registry.MISSION);
 			return;
 		}
 		if (!site.ready()) return;
 		origin = site.origin;
 		along = site.along;
-		List<BasePlan.Kind> wanted = new ArrayList<>(rules.targets);
-		int guns = 0;
-		List<BasePlan.Part> parts = site.plan().parts;
-		for (int i = 0; i < parts.size(); i++) {
-			BasePlan.Part part = parts.get(i);
-			if (part.kind != BasePlan.Kind.GUN) targets.add(new Target(part, i, wanted.remove(part.kind)));
-			else if (guns++ < rules.guns) targets.add(new Target(part, i, false));
-		}
+		seed = site.seed();
+		place(site.plan());
 		look(site.plan());
 		site = null;
 		float yaw = along.toYRot();
@@ -416,6 +568,17 @@ public final class Mission {
 		voice("target_marked");
 		B2Mod.LOG.info("Enemy base at {} {} {}", origin.getX(), origin.getY(), origin.getZ());
 		send();
+	}
+
+	/** Which of the buildings count, and which guns are manned. */
+	private void place(BasePlan plan) {
+		List<BasePlan.Kind> wanted = new ArrayList<>(rules.targets);
+		int guns = 0;
+		for (int i = 0; i < plan.parts.size(); i++) {
+			BasePlan.Part part = plan.parts.get(i);
+			if (part.kind != BasePlan.Kind.GUN) targets.add(new Target(part, i, wanted.remove(part.kind)));
+			else if (guns++ < rules.guns) targets.add(new Target(part, i, false));
+		}
 	}
 
 	/** Remembers what the levelled ground looks like. */
@@ -578,7 +741,7 @@ public final class Mission {
 		boolean left = false;
 		for (Target t : targets) left |= t.wanted && t.standing;
 		int hunters = hunters();
-		boolean near = false, flying = false, lost = !wings.isEmpty();
+		boolean near = false, flying = false, lost = !wings.isEmpty() && this.lost.isEmpty();
 		for (B2Entity a : wings) {
 			lost &= a.isRemoved() && a.wrecked();
 			if (a.isRemoved() || a.has(B2Entity.DYING)) continue;
@@ -722,7 +885,8 @@ public final class Mission {
 			if (!t.standing) down++;
 		}
 		// one for coming home, one for half of the targets and one for all, one for a whole aircraft, one for the fighters
-		stars = !won ? 0 : 1 + (down * 2 >= all ? 1 : 0) + (down == all ? 1 : 0) + (hull >= 70 ? 1 : 0) + (shotDown.size() == rules.patrol + rules.ground ? 1 : 0);
+		stars = !won ? 0 : 1 + (down * 2 >= all ? 1 : 0) + (down == all ? 1 : 0) + (hull >= 70 ? 1 : 0) + (fallen + shotDown.size() == rules.patrol + rules.ground ? 1 : 0);
+		level.removeAttached(B2Registry.MISSION);
 		for (FighterEntity f : fighters) if (f.hunting() || f.patrolling()) f.leave(middle().subtract(home));
 		voice(won ? "mission_done" : "mission_failed");
 		send();

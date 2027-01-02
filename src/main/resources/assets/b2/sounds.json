@@ -247,11 +247,466 @@
 			}
 		]
 	},
-	"impact": {
+	"shot_crack": {
+		"subtitle": "subtitles.b2.rounds",
 		"sounds": [
 			{
-				"name": "b2:impact",
-				"attenuation_distance": 110
+				"name": "b2:shot/crack1",
+				"attenuation_distance": 70
+			},
+			{
+				"name": "b2:shot/crack2",
+				"attenuation_distance": 70
+			},
+			{
+				"name": "b2:shot/crack3",
+				"attenuation_distance": 70
+			},
+			{
+				"name": "b2:shot/crack4",
+				"attenuation_distance": 70
+			},
+			{
+				"name": "b2:shot/crack5",
+				"attenuation_distance": 70
+			},
+			{
+				"name": "b2:shot/crack6",
+				"attenuation_distance": 70
+			}
+		]
+	},
+	"shot_whiz": {
+		"subtitle": "subtitles.b2.rounds",
+		"sounds": [
+			{
+				"name": "b2:shot/whiz1",
+				"attenuation_distance": 30
+			},
+			{
+				"name": "b2:shot/whiz2",
+				"attenuation_distance": 30
+			},
+			{
+				"name": "b2:shot/whiz3",
+				"attenuation_distance": 30
+			},
+			{
+				"name": "b2:shot/whiz4",
+				"attenuation_distance": 30
+			}
+		]
+	},
+	"shot_ricochet": {
+		"sounds": [
+			{
+				"name": "b2:shot/ricochet1",
+				"attenuation_distance": 130
+			},
+			{
+				"name": "b2:shot/ricochet2",
+				"attenuation_distance": 130
+			},
+			{
+				"name": "b2:shot/ricochet3",
+				"attenuation_distance": 130
+			},
+			{
+				"name": "b2:shot/ricochet4",
+				"attenuation_distance": 130
+			}
+		]
+	},
+	"shot_soil": {
+		"sounds": [
+			{
+				"name": "b2:shot/soil1",
+				"attenuation_distance": 190
+			},
+			{
+				"name": "b2:shot/soil2",
+				"attenuation_distance": 190
+			},
+			{
+				"name": "b2:shot/soil3",
+				"attenuation_distance": 190
+			},
+			{
+				"name": "b2:shot/soil4",
+				"attenuation_distance": 190
+			}
+		]
+	},
+	"shot_stone": {
+		"sounds": [
+			{
+				"name": "b2:shot/stone1",
+				"attenuation_distance": 190
+			},
+			{
+				"name": "b2:shot/stone2",
+				"attenuation_distance": 190
+			},
+			{
+				"name": "b2:shot/stone3",
+				"attenuation_distance": 190
+			},
+			{
+				"name": "b2:shot/stone4",
+				"attenuation_distance": 190
+			}
+		]
+	},
+	"shot_metal": {
+		"sounds": [
+			{
+				"name": "b2:shot/metal1",
+				"attenuation_distance": 200
+			},
+			{
+				"name": "b2:shot/metal2",
+				"attenuation_distance": 200
+			},
+			{
+				"name": "b2:shot/metal3",
+				"attenuation_distance": 200
+			},
+			{
+				"name": "b2:shot/metal4",
+				"attenuation_distance": 200
+			}
+		]
+	},
+	"shot_wood": {
+		"sounds": [
+			{
+				"name": "b2:shot/wood1",
+				"attenuation_distance": 180
+			},
+			{
+				"name": "b2:shot/wood2",
+				"attenuation_distance": 180
+			},
+			{
+				"name": "b2:shot/wood3",
+				"attenuation_distance": 180
+			},
+			{
+				"name": "b2:shot/wood4",
+				"attenuation_distance": 180
+			}
+		]
+	},
+	"shot_water": {
+		"sounds": [
+			{
+				"name": "b2:shot/water1",
+				"attenuation_distance": 180
+			},
+			{
+				"name": "b2:shot/water2",
+				"attenuation_distance": 180
+			},
+			{
+				"name": "b2:shot/water3",
+				"attenuation_distance": 180
+			},
+			{
+				"name": "b2:shot/water4",
+				"attenuation_distance": 180
+			}
+		]
+	},
+	"shot_hull": {
+		"subtitle": "subtitles.b2.hull",
+		"sounds": [
+			{
+				"name": "b2:shot/hull1",
+				"attenuation_distance": 60
+			},
+			{
+				"name": "b2:shot/hull2",
+				"attenuation_distance": 60
+			},
+			{
+				"name": "b2:shot/hull3",
+				"attenuation_distance": 60
+			},
+			{
+				"name": "b2:shot/hull4",
+				"attenuation_distance": 60
+			}
+		]
+	},
+	"breath_calm_in": {
+		"sounds": [
+			{
+				"name": "b2:breath/calm_in1",
+				"attenuation_distance": 14
+			},
+			{
+				"name": "b2:breath/calm_in2",
+				"attenuation_distance": 14
+			},
+			{
+				"name": "b2:breath/calm_in3",
+				"attenuation_distance": 14
+			}
+		]
+	},
+	"breath_calm_out": {
+		"sounds": [
+			{
+				"name": "b2:breath/calm_out1",
+				"attenuation_distance": 14
+			},
+			{
+				"name": "b2:breath/calm_out2",
+				"attenuation_distance": 14
+			},
+			{
+				"name": "b2:breath/calm_out3",
+				"attenuation_distance": 14
+			}
+		]
+	},
+	"breath_run_in": {
+		"sounds": [
+			{
+				"name": "b2:breath/run_in1",
+				"attenuation_distance": 14
+			},
+			{
+				"name": "b2:breath/run_in2",
+				"attenuation_distance": 14
+			},
+			{
+				"name": "b2:breath/run_in3",
+				"attenuation_distance": 14
+			},
+			{
+				"name": "b2:breath/run_in4",
+				"attenuation_distance": 14
+			}
+		]
+	},
+	"breath_run_out": {
+		"sounds": [
+			{
+				"name": "b2:breath/run_out1",
+				"attenuation_distance": 14
+			},
+			{
+				"name": "b2:breath/run_out2",
+				"attenuation_distance": 14
+			},
+			{
+				"name": "b2:breath/run_out3",
+				"attenuation_distance": 14
+			},
+			{
+				"name": "b2:breath/run_out4",
+				"attenuation_distance": 14
+			}
+		]
+	},
+	"breath_fear_in": {
+		"sounds": [
+			{
+				"name": "b2:breath/fear_in1",
+				"attenuation_distance": 14
+			},
+			{
+				"name": "b2:breath/fear_in2",
+				"attenuation_distance": 14
+			},
+			{
+				"name": "b2:breath/fear_in3",
+				"attenuation_distance": 14
+			}
+		]
+	},
+	"breath_fear_out": {
+		"sounds": [
+			{
+				"name": "b2:breath/fear_out1",
+				"attenuation_distance": 14
+			},
+			{
+				"name": "b2:breath/fear_out2",
+				"attenuation_distance": 14
+			},
+			{
+				"name": "b2:breath/fear_out3",
+				"attenuation_distance": 14
+			}
+		]
+	},
+	"breath_mask_in": {
+		"sounds": [
+			{
+				"name": "b2:breath/mask_in1",
+				"attenuation_distance": 14
+			},
+			{
+				"name": "b2:breath/mask_in2",
+				"attenuation_distance": 14
+			},
+			{
+				"name": "b2:breath/mask_in3",
+				"attenuation_distance": 14
+			},
+			{
+				"name": "b2:breath/mask_in4",
+				"attenuation_distance": 14
+			}
+		]
+	},
+	"breath_mask_out": {
+		"sounds": [
+			{
+				"name": "b2:breath/mask_out1",
+				"attenuation_distance": 14
+			},
+			{
+				"name": "b2:breath/mask_out2",
+				"attenuation_distance": 14
+			},
+			{
+				"name": "b2:breath/mask_out3",
+				"attenuation_distance": 14
+			},
+			{
+				"name": "b2:breath/mask_out4",
+				"attenuation_distance": 14
+			}
+		]
+	},
+	"breath_gasp": {
+		"sounds": [
+			{
+				"name": "b2:breath/gasp1",
+				"attenuation_distance": 14
+			},
+			{
+				"name": "b2:breath/gasp2",
+				"attenuation_distance": 14
+			},
+			{
+				"name": "b2:breath/gasp3",
+				"attenuation_distance": 14
+			}
+		]
+	},
+	"breath_sigh": {
+		"sounds": [
+			{
+				"name": "b2:breath/sigh1",
+				"attenuation_distance": 14
+			},
+			{
+				"name": "b2:breath/sigh2",
+				"attenuation_distance": 14
+			},
+			{
+				"name": "b2:breath/sigh3",
+				"attenuation_distance": 14
+			}
+		]
+	},
+	"breath_relief": {
+		"sounds": [
+			{
+				"name": "b2:breath/relief1",
+				"attenuation_distance": 14
+			},
+			{
+				"name": "b2:breath/relief2",
+				"attenuation_distance": 14
+			},
+			{
+				"name": "b2:breath/relief3",
+				"attenuation_distance": 14
+			}
+		]
+	},
+	"breath_pain": {
+		"sounds": [
+			{
+				"name": "b2:breath/pain1",
+				"attenuation_distance": 14
+			},
+			{
+				"name": "b2:breath/pain2",
+				"attenuation_distance": 14
+			},
+			{
+				"name": "b2:breath/pain3",
+				"attenuation_distance": 14
+			}
+		]
+	},
+	"breath_sob": {
+		"sounds": [
+			{
+				"name": "b2:breath/sob1",
+				"attenuation_distance": 14
+			},
+			{
+				"name": "b2:breath/sob2",
+				"attenuation_distance": 14
+			},
+			{
+				"name": "b2:breath/sob3",
+				"attenuation_distance": 14
+			}
+		]
+	},
+	"breath_press": {
+		"sounds": [
+			{
+				"name": "b2:breath/mask_press1",
+				"attenuation_distance": 14
+			},
+			{
+				"name": "b2:breath/mask_press2",
+				"attenuation_distance": 14
+			},
+			{
+				"name": "b2:breath/mask_press3",
+				"attenuation_distance": 14
+			}
+		]
+	},
+	"breath_puff": {
+		"sounds": [
+			{
+				"name": "b2:breath/run_out1",
+				"attenuation_distance": 14,
+				"pitch": 0.86
+			},
+			{
+				"name": "b2:breath/run_out2",
+				"attenuation_distance": 14,
+				"pitch": 0.86
+			},
+			{
+				"name": "b2:breath/run_out3",
+				"attenuation_distance": 14,
+				"pitch": 0.86
+			},
+			{
+				"name": "b2:breath/run_out4",
+				"attenuation_distance": 14,
+				"pitch": 0.86
+			}
+		]
+	},
+	"air": {
+		"sounds": [
+			{
+				"name": "fabric-sound-api-v1:empty",
+				"stream": true
 			}
 		]
 	},

@@ -93,6 +93,11 @@ public final class FarLand {
 		return horizon != null;
 	}
 
+	/** Whether the land in the view is there, drawn by the mod itself: from high above nobody sees the difference. */
+	public static boolean there() {
+		return horizon != null && horizon.there();
+	}
+
 	/** How far one can see, blocks. */
 	public static float reach() {
 		return Horizon.REACH;

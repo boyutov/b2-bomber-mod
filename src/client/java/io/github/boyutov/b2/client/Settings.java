@@ -4,6 +4,7 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonParseException;
 import io.github.boyutov.b2.B2Mod;
+import io.github.boyutov.b2.story.Choices;
 import io.github.boyutov.b2.world.Watch;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -23,6 +24,10 @@ public final class Settings {
 	public boolean film = true;
 	/** What the war does to people can be seen. */
 	public boolean blood = true;
+	/** One hears how the one breathes whom the player plays. */
+	public boolean breath = true;
+	/** What has been chosen for the last free flight, see {@link Choices}. */
+	public int[] free = {0, 1, 0, 0, 0};
 
 	public static Settings get() {
 		return now;
@@ -37,9 +42,11 @@ public final class Settings {
 			B2Mod.LOG.warn("The settings cannot be read, the usual ones are taken", e);
 		}
 		now.distance = Mth.clamp(now.distance, Watch.LEAST, Watch.MOST);
+		if (now.free == null || now.free.length != Choices.values().length) now.free = new Settings().free;
+		for (Choices c : Choices.values()) now.free[c.ordinal()] = Mth.clamp(now.free[c.ordinal()], 0, c.count - 1);
 	}
 
-	static void save() {
+	public static void save() {
 		try {
 			Files.createDirectories(FILE.getParent());
 			Files.writeString(FILE, GSON.toJson(now));

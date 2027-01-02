@@ -2,6 +2,7 @@ package io.github.boyutov.b2.client;
 
 import io.github.boyutov.b2.B2Mod;
 import io.github.boyutov.b2.B2Registry;
+import io.github.boyutov.b2.client.audio.Air;
 import io.github.boyutov.b2.client.audio.Audio;
 import io.github.boyutov.b2.client.audio.Voice;
 import io.github.boyutov.b2.client.fx.Effects;
@@ -44,6 +45,7 @@ import io.github.boyutov.b2.client.story.Lamps;
 import io.github.boyutov.b2.client.story.RingsView;
 import io.github.boyutov.b2.client.story.Television;
 import io.github.boyutov.b2.client.story.Thunder;
+import io.github.boyutov.b2.client.story.Breath;
 import io.github.boyutov.b2.client.story.Stage;
 import io.github.boyutov.b2.entity.HeavyEntity;
 import io.github.boyutov.b2.net.CuePayload;
@@ -107,6 +109,7 @@ public final class B2Client implements ClientModInitializer {
 		WorldRenderEvents.BEFORE_ENTITIES.register(Lamps::render);
 		WorldRenderEvents.BEFORE_ENTITIES.register(Television::render);
 		WorldRenderEvents.BEFORE_ENTITIES.register(context -> Stage.drawn());
+		WorldRenderEvents.BEFORE_ENTITIES.register(context -> Air.look(Minecraft.getInstance().gameRenderer.getMainCamera(), Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true)));
 
 		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, B2Mod.id("cockpit"), Hud::render);
 		for (Identifier id : List.of(VanillaHudElements.HOTBAR, VanillaHudElements.CROSSHAIR, VanillaHudElements.HEALTH_BAR, VanillaHudElements.ARMOR_BAR, VanillaHudElements.FOOD_BAR, VanillaHudElements.AIR_BAR,
@@ -138,7 +141,7 @@ public final class B2Client implements ClientModInitializer {
 			if (payload.line().equals(VoicePayload.STRIKE)) Gun.struck(payload.count() > 0);
 			else Voice.say(payload.line(), 24, payload.count());
 		});
-		ClientPlayNetworking.registerGlobalReceiver(ShotPayload.TYPE, (payload, context) -> Shots.add(new Vec3(payload.x(), payload.y(), payload.z()), new Vec3(payload.dx(), payload.dy(), payload.dz())));
+		ClientPlayNetworking.registerGlobalReceiver(ShotPayload.TYPE, (payload, context) -> Shots.add(new Vec3(payload.x(), payload.y(), payload.z()), new Vec3(payload.dx(), payload.dy(), payload.dz()), false));
 
 		ClientTickEvents.START_CLIENT_TICK.register(B2Client::climbAboard);
 		// the same button looks back in an aircraft, so it must not pick blocks there
@@ -158,6 +161,7 @@ public final class B2Client implements ClientModInitializer {
 			Audio.tick(game.level);
 			Voice.tick();
 			Stage.tick(game);
+			Breath.tick(game);
 			Hud.tick();
 			CameraRig.tick(Hud.aircraft());
 			Head.tick(Hud.aircraft());
@@ -200,11 +204,11 @@ public final class B2Client implements ClientModInitializer {
 			if (screen instanceof PauseScreen pause && pause.showsPauseMenu() && Stage.here()) {
 				// only who runs the world can choose what is played in it
 				boolean own = game.hasSingleplayerServer();
-				Screens.getButtons(screen).add(Button.builder(Component.translatable("b2.menu.restart"), button -> {
+				Screens.getButtons(screen).add(Button.builder(Component.translatable(Stage.free() ? "b2.menu.anew" : "b2.menu.restart"), button -> {
 					Stage.again();
 					game.setScreen(null);
 				}).bounds(width / 2 - 102, height / 4 + 128, own ? 133 : 204, 20).build());
-				if (own) Screens.getButtons(screen).add(Button.builder(Component.translatable("b2.menu.episodes"), button -> game.setScreen(new StoryMenu(screen))).bounds(width / 2 + 35, height / 4 + 128, 67, 20).build());
+				if (own) Screens.getButtons(screen).add(Button.builder(Component.translatable(Stage.free() ? "b2.menu.change" : "b2.menu.episodes"), button -> game.setScreen(new StoryMenu(screen))).bounds(width / 2 + 35, height / 4 + 128, 67, 20).build());
 			}
 			if (screen instanceof OptionsScreen) Screens.getButtons(screen).add(Button.builder(Component.translatable("b2.settings.open"), button -> game.setScreen(new SettingsScreen(screen))).bounds(6, 6, 100, 20).build());
 		});

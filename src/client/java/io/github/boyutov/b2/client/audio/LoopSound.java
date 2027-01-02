@@ -2,7 +2,6 @@ package io.github.boyutov.b2.client.audio;
 
 import io.github.boyutov.b2.B2Registry;
 import io.github.boyutov.b2.client.Far;
-import io.github.boyutov.b2.client.Sight;
 import io.github.boyutov.b2.entity.B2Entity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
@@ -11,7 +10,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
-/** A continuous sound of an aircraft that follows it, its thrust and its speed. */
+/** A continuous sound of an aircraft that follows it, its thrust and its speed: what the one in the cockpit hears. For everybody else see {@link Air}. */
 public final class LoopSound extends AbstractTickableSoundInstance {
 	public enum Kind {
 		NEAR("engine_near"), FAR("engine_far"), CABIN("engine_cabin"), WIND("wind"), FIRE("fire"), BURNER("burner"), CANNON("cannon");
@@ -46,14 +45,10 @@ public final class LoopSound extends AbstractTickableSoundInstance {
 		return true;
 	}
 
-	/** Sitting in the cockpit with the camera inside. */
-	private static boolean inside(B2Entity a) {
-		Minecraft game = Minecraft.getInstance();
-		return game.player != null && game.player.getVehicle() == a && (game.options.getCameraType().isFirstPerson() || Sight.active());
-	}
-
 	static float volume(Kind kind, B2Entity a) {
-		boolean dying = a.has(B2Entity.DYING), inside = inside(a);
+		boolean dying = a.has(B2Entity.DYING), inside = Air.inside(a);
+		// from outside all of them together have one voice
+		if (!inside && kind != Kind.FIRE && Air.works() && (kind != Kind.WIND || Minecraft.getInstance().player == null || Minecraft.getInstance().player.getVehicle() != a)) return 0;
 		float p = a.power() * (0.5F * a.engine(true) + 0.5F * a.engine(false));
 		float speed = (float) a.velocity().length();
 		return switch (kind) {
@@ -95,7 +90,7 @@ public final class LoopSound extends AbstractTickableSoundInstance {
 		if (kind != Kind.CABIN) {
 			// passing by changes the pitch
 			Vec3 to = Minecraft.getInstance().gameRenderer.getMainCamera().position().subtract(aircraft.position());
-			double closing = to.lengthSqr() < 100 || inside(aircraft) ? 0 : aircraft.velocity().dot(to.normalize());
+			double closing = to.lengthSqr() < 100 || Air.inside(aircraft) ? 0 : aircraft.velocity().dot(to.normalize());
 			base *= (float) (340 / (340 - Mth.clamp(closing, -120, 120)));
 		}
 		pitch += (Mth.clamp(base, 0.5F, 2) - pitch) * 0.25F;

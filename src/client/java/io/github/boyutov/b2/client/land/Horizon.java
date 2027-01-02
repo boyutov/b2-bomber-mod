@@ -52,6 +52,9 @@ final class Horizon {
 	private final AtomicInteger busy = new AtomicInteger();
 	private long turn;
 	private int waiting;
+	/** Pieces in the view that are still missing, and those near ones that are too coarse; and so far this is looked at, blocks. */
+	private int lacking = 1;
+	private static final int CLOSE = 900;
 	/** So far the game draws its chunks, in blocks. */
 	private int border;
 	private double px, py, pz, lastX = Double.NaN, lastZ;
@@ -79,6 +82,7 @@ final class Horizon {
 		near.clear();
 		drawn.clear();
 		clear = known = waiting = 0;
+		lacking = 1;
 		numbers = new int[4];
 	}
 
@@ -101,7 +105,7 @@ final class Horizon {
 		lookZ = ahead.z;
 		upload();
 		planes(view, projection);
-		if (turn++ % 4 == 0 || Math.abs(px - lastX) > 16 || Math.abs(pz - lastZ) > 16) {
+		if (turn++ % 4 == 0 || lacking > 0 || Math.abs(px - lastX) > 16 || Math.abs(pz - lastZ) > 16) {
 			border = (chunks + 3) * 16;
 			place = new Place(px, pz, border);
 			plan();
@@ -117,6 +121,13 @@ final class Horizon {
 
 	/** 0 while there is nothing to see behind the chunks of the game, 1 when there is. */
 	float clear() { return clear; }
+
+	/** Asked while the picture is black: whether everything in the view can be seen, near things as fine as they are going to be. Then there is no haze any more either. */
+	boolean there() {
+		if (lacking > 0 || known < 0.55F) return false;
+		clear = 1;
+		return true;
+	}
 
 	/** How much of the land around the chunks of the game is known. */
 	private float known(int radius) {
@@ -159,6 +170,7 @@ final class Horizon {
 		lastZ = pz;
 		near.clear();
 		asked.clear();
+		lacking = 0;
 		int width = Patch.width(COARSEST), reach = REACH;
 		for (int x = (int) Math.floor((px - reach) / width); x <= (int) Math.floor((px + reach) / width); x++) {
 			for (int z = (int) Math.floor((pz - reach) / width); z <= (int) Math.floor((pz + reach) / width); z++) {
@@ -226,6 +238,7 @@ final class Horizon {
 	}
 
 	private void ask(Node node, double distance, boolean covered) {
+		if (node.mesh == null && (!covered || distance < CLOSE) && inside(node, 0, 400)) lacking++;
 		if (node.working || node.ready != null || node.stale == 0 || node.stale > System.currentTimeMillis()) return;
 		double toX = node.minX() + node.width() / 2.0 - px, toZ = node.minZ() + node.width() / 2.0 - pz;
 		boolean behind = toX * lookX + toZ * lookZ < 0 && distance > 0;

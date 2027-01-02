@@ -100,7 +100,6 @@ def fighter():
     ogg('boom', hall(at(3.4, (0, clap()), (.13, clap() * .9), (.1, lp(noise(3.2), 120) * np.clip(T(3.2) / .1, 0, 1) * np.exp(-T(3.2) * 1.6) * 7)), 2.6, .4, 700))
     # a round on metal, and one that goes into the ground
     ogg('strike', at(.32, (0, bp(noise(.3), 900, 7000) * np.exp(-T(.3) * 60) * 2.2), (0, modes(.3, (610, 1190, 1930, 3120, 4400), (16, 21, 26, 36, 50), (.9, .8, .6, .4, .3)))), peak=.75)
-    ogg('impact', at(.5, (0, lp(noise(.4), 700) * np.exp(-T(.4) * 24) * 7), (.01, bp(noise(.45), 900, 4200) * np.exp(-T(.45) * 13) * .8)), peak=.75)
 
 def mission():
     # siren of the enemy base: a horn that climbs, holds and dies away, heard across a valley

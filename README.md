@@ -19,22 +19,24 @@ A mod for Minecraft 1.21.11 (Fabric) with aircraft you can fly: the B-2 bomber a
 ## What the mod can do
 
 - **Story.** Two invented countries on both shores of a strait, a peace treaty and a mark on the radar that nobody wants to have seen. With cutscenes, people who speak, decisions and a lesson that teaches you to fly. See [The story](#the-story).
+- **Free flight.** The strait of the story without the story: choose the aircraft, the time of day, the weather and the enemies, and take off. See [Free flight](#free-flight).
 - **Flight.** Thrust, lift, stalls, banking in turns, landing gear with shock absorbers. The aircraft flies where the player looks.
 - **Fighters.** The BK-52 and the Su-57 have a cannon, missiles and bombs, cockpits of their own and a brake parachute. The Su-57 hides its weapons in bays and can do the cobra.
 - **Stunts.** Barrel roll, loop, vertical climb, knife-edge and inverted flight. There are no special keys, just throttle, nose up and bank. The wings leave a white trail.
 - **Runway.** A building kit checks the place, levels the ground and builds a runway of 240 by 25 blocks with markings and lights.
 - **Bombs and sight.** 16 bombs, a camera with zoom, target lock and a mark that shows where a bomb will fall.
 - **Air combat.** Missiles you can fire at any moment and at targets up to two kilometres away, a cannon with an aiming mark, flares, a missile warning and a training opponent.
-- **Missions.** An enemy base with a hangar, fuel tanks, a radar and anti-aircraft guns, seen from kilometres away. Bomb it, shake off the fighters and come home. When you return for a second pass, the fighters are in the air again too.
+- **Missions.** An enemy base with a hangar, fuel tanks, a radar and anti-aircraft guns, seen from kilometres away. Bomb it, shake off the fighters and come home. When you return for a second pass, the fighters are in the air again too. You can close the world in the middle of a mission and go on later.
 - **Damage.** The hull, the engines and the wings each take damage. A wrecked aircraft smokes, burns, loses control and explodes.
 - **Cockpit.** A wide view, a look over the shoulder and a view that follows the target. Thin instruments on the screen, a radar that shows the terrain, sees aircraft two kilometres away or further and leads you back to your runway and your own aircraft, help with landing, and a voice that warns of danger. In English and Russian.
 - **Distance.** Aircraft and missiles are seen and keep flying up to 8 kilometres away, far beyond the loaded land. You choose how far, in the menu of the mod.
-- **Effects.** Smoke, fire, trails behind the aircraft, dust from the ground, and explosions whose sound arrives with a delay.
+- **Effects.** Smoke, fire, trails behind the aircraft and dust from the ground.
+- **Sound.** An aircraft that flies past is heard as in real life: first the whine of its engines, then the roar that comes after it and drops in pitch, and far away only a low rumble. Rounds crack when they pass close to your head and thud into the ground. Everything that is far away is heard later than it is seen.
 - **Crew.** The bomber has two seats, the fighters have one. All of them have ejection seats and parachutes. Whoever does not get out in time dies with the aircraft.
 
 ## Installation
 
-1. Download `strike-wing-2.2.1.jar` from the [Releases](../../releases) page and put it into the `mods` folder of your game version.
+1. Download `strike-wing-2.3.0.jar` from the [Releases](../../releases) page and put it into the `mods` folder of your game version.
 2. Put [Fabric API](https://modrinth.com/mod/fabric-api) for 1.21.11 into the same folder.
 3. Fabric Loader has to be version 0.17.3 or newer.
 
@@ -67,13 +69,29 @@ The war is shown as in a war film: people are wounded, people die, and there is 
 
 **The photo** of the last evening is a real one: the game takes it in the scene itself, with your own skin in it, and keeps it in `config/b2_photo.png`.
 
-**Your own face** plays as well. The mod looks for the eyes in your skin, and in a scene they blink, look around, widen with fear and fill with tears, and the brows move. Where it cannot find any eyes, for example behind a helmet, your face stays as you have painted it.
+**Your own face** plays as well. The mod looks for the eyes in your skin, and in a scene they blink, look around, widen with fear and fill with tears, and the brows move. Where it cannot find any eyes, for example behind a helmet, your face stays as you have painted it. You never say a word, but your breath is heard: it gets faster when you run, trembles with fear, and under the mask of a fighter it follows tight turns and missiles. It can be switched off in the settings of the mod.
 
 **Together.** Open the world to the network in the `Esc` menu, and a friend can join and fly beside you. Whoever opened the world makes the decisions, and the others see their own choice beside the answers.
 
 **Voices.** Everybody speaks Russian, with subtitles in Russian or English. The voices were designed and recorded with ElevenLabs and belong to no real person. Their volume is the slider "Narrator/Voice" in the sound options. The sounds of the places, such as the canteen, the hangar or the sea, are on the slider "Ambient/Environment".
 
 The map of the strait is about 14 by 7 kilometres and always the same: two shores, eight islands, three towns, the airbase and the port. Without other mods you see all of it, from the first ring to the mountains on the horizon.
+
+## Free flight
+
+Press **Strike Wing: story** on the title screen and then **Free flight**. It has a world of its own with the whole strait, so nothing happens to the story.
+
+| Line | What you can choose |
+| --- | --- |
+| Aircraft | BK-52, Su-57 or B-2 |
+| Time | morning, noon, sunset or night |
+| Weather | clear, rain or thunderstorm |
+| Start | on the runway, in the air or at the hangar |
+| Enemy | nobody, one fighter or three fighters |
+
+A click or the mouse wheel changes a line, and "Take off" starts the flight. Later `Esc` has the buttons "Take off again" and "Change".
+
+In the air a missile and a few flares come back every twenty seconds, and bombs when there are none left. At the base the ground crew repairs and loads everything while the aircraft stands still. Shoot down all enemies, and others come about half a minute later. Two friends fly their rounds low over the base: stand on the apron and listen to them. A friend of yours can join over the network here as well.
 
 ## First flight
 
@@ -270,6 +288,8 @@ To finish early, open the order next to the aircraft that stands at home and pre
 
 The base and the craters stay in the world, and every new mission builds a base in a different place. In survival mode, success brings experience and bombs.
 
+**Later.** You can close the world in the middle of a mission. When you open it again, the mission goes on: what was destroyed stays destroyed, and the fighters are where they were. For the first ten seconds nobody shoots at you. On a server it waits as soon as nobody of the crew has been there for two minutes.
+
 ## Landing
 
 Lower the landing gear (`G`) and come in at 120–130 km/h, in a fighter at 150–160. There are two lines at the bottom of the screen: bring them together in the middle. The lights below them show the height: two white and two red means right, all white is too high, all red is too low. With the gear down, the aircraft slows to the right speed by itself and keeps it. If you are in a hurry, brake with `S`. Just above the ground hold `Space`: it cuts the thrust, and after touching down it brakes. Keep the nose slightly above the horizon.
@@ -343,9 +363,11 @@ java -cp out FighterTest
 java -cp out FighterTest su57
 ```
 
+What is heard of an aircraft that flies past does not depend on Minecraft either: `tools/soundtest/Fly.java` writes such flights into sound files, and the commands for it are at its top.
+
 Texts and recipes are changed in `tools/make_data.py`: after editing, run `python3 tools/make_data.py` and build the mod again. The texts of the story are in `tools/story/texts.txt`, run `python3 tools/story/make_texts.py` for them.
 
-The lines are in `tools/story/book.txt`, and the directions for the actors in `tools/story/acting.txt`. `python3 tools/story/studio.py` opens a small studio in the browser that designs the voices and records the lines with ElevenLabs, and `studio.py --phone studio.html` writes the same studio as a page for a phone. `make_voices.py --raw folder` puts the recordings into the mod and works out how the lips move. Lines without a recording are spoken by a free speech synthesis, [Supertonic 3](https://github.com/supertone-inc/supertonic). `make_places.py` makes the sounds of the places. `staged.json` holds the lengths for which the scenes were timed: when a line takes longer, the scene around it waits.
+The lines are in `tools/story/book.txt`, and the directions for the actors in `tools/story/acting.txt`. `python3 tools/story/studio.py` opens a small studio in the browser that designs the voices and records the lines with ElevenLabs, and `studio.py --phone studio.html` writes the same studio as a page for a phone. `make_voices.py --raw folder` puts the recordings into the mod and works out how the lips move. Lines without a recording are spoken by a free speech synthesis, [Supertonic 3](https://github.com/supertone-inc/supertonic). `make_places.py` makes the sounds of the places, and in `tools` itself `make_air.py` those of engines and rounds and `make_breath.py` the breath. `staged.json` holds the lengths for which the scenes were timed: when a line takes longer, the scene around it waits.
 
 ## License
 

@@ -4,11 +4,16 @@ import io.github.boyutov.b2.B2Mod;
 import io.github.boyutov.b2.B2Registry;
 import io.github.boyutov.b2.net.CuePayload;
 import io.github.boyutov.b2.net.ReplyPayload;
+import io.github.boyutov.b2.story.land.Mender;
 import io.github.boyutov.b2.story.land.Skala;
 import io.github.boyutov.b2.story.land.StraitGenerator;
+import io.github.boyutov.b2.world.Land;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -18,13 +23,14 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Util;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /** The story of a world: which episode runs, who takes part, and what has been decided so far. */
 public final class Story {
-	/** What the title screen wants from the world that it opens: null to go on, {@link #NEW} to begin again, or an episode and a place in it, "peace/school". */
+	/** What the title screen wants from the world that it opens: null to go on, {@link #NEW} to begin again, or an episode and a place in it, "peace/school", perhaps with {@link Choices}. */
 	public static volatile @Nullable String wish;
 	public static final String NEW = "new";
 	private static @Nullable Story now;
@@ -36,10 +42,18 @@ public final class Story {
 	private final Map<String, CompoundTag> standing = new LinkedHashMap<>();
 	/** Ticks until the next try after a failure. */
 	private int again;
+	/** Chunks with craters of the last time, which are filled up as soon as the land is there. */
+	private final Set<Long> torn = new HashSet<>();
+	/** Some of them are there and still have to wait. */
+	private boolean mending;
+	/** What is going to be seen first. */
+	private Vec3 opening;
 	/** How often it has gone wrong since the last mark. */
 	private int tries;
 	/** The curtain is closed. */
 	private boolean dark = true;
+	/** Since when, milliseconds. */
+	private long shut = Util.getMillis();
 
 	private Story(ServerLevel level) {
 		this.level = level;
@@ -48,11 +62,43 @@ public final class Story {
 		wish = null;
 		state = saved == null || NEW.equals(w) ? new StoryState() : saved.copy();
 		if (w != null && !w.equals(NEW)) {
-			String[] parts = w.split("/");
+			String[] parts = Choices.bare(w).split("/");
 			state.episode = parts[0];
 			state.mark = parts.length > 1 ? parts[1] : "";
+			choose(w);
 		}
 		level.setAttached(B2Registry.RUNWAYS, List.of(Skala.RUNWAY));
+		tear();
+		look();
+	}
+
+	/** What has been chosen for a free flight counts from now on, also after a failure. */
+	private void choose(String place) {
+		Map<String, Integer> chosen = Choices.read(place);
+		if (chosen.isEmpty()) return;
+		state.facts.putAll(chosen);
+		state.marks.put(state.place(), Map.copyOf(state.facts));
+	}
+
+	/** Everything that has been torn up is to be put right. */
+	void tear() {
+		torn.addAll(state.scars);
+		state.scars.clear();
+	}
+
+	/** Whether craters of the last time may still be seen. */
+	boolean torn() {
+		return mending;
+	}
+
+	/** Where the next part begins. */
+	private void look() {
+		opening = Episodes.make(this, state.episode.isEmpty() ? Episodes.first() : state.episode).opens(state.mark);
+	}
+
+	/** Has the land made that is going to be seen first, while nobody can see anything yet. */
+	private void ahead() {
+		if (level.getGameTime() % 20 == 0) Land.prepare(level, opening.x, opening.z, 5);
 	}
 
 	public static void init() {
@@ -91,6 +137,18 @@ public final class Story {
 		return now != null && now.level == level ? now : null;
 	}
 
+	/** Where somebody comes into this world: to the others, or to the place where the story goes on; null in an ordinary world. */
+	public static @Nullable Vec3 entrance(ServerLevel level) {
+		if (now == null || now.level != level) return null;
+		return level.players().isEmpty() ? now.opening : level.players().getFirst().position();
+	}
+
+	/** Whether that is high in the air. */
+	public static boolean aloft(ServerLevel level) {
+		Vec3 at = entrance(level);
+		return at != null && at.y > 160;
+	}
+
 	/** Nobody can see anything yet, and nothing in the air may move. */
 	public static boolean held(Level level) {
 		return now != null && now.level == level && now.play != null && now.play.held();
@@ -108,7 +166,10 @@ public final class Story {
 
 	/** The land has changed here, and has to be put right before the next episode. */
 	public static void scarred(ServerLevel level, long chunk) {
-		if (now != null && now.level == level) now.state.scars.add(chunk);
+		if (now == null || now.level != level) return;
+		now.state.scars.add(chunk);
+		// old and new ones in one place are filled up together
+		now.torn.remove(chunk);
 	}
 
 	/** Something has gone up in the air. */
@@ -123,8 +184,13 @@ public final class Story {
 	// ---- what the players are told ---------------------------------------------------------------------------------------------
 
 	void cue(String kind, CompoundTag data) {
-		if (kind.equals("black") || kind.equals("dark") || kind.equals("failed")) dark = true;
-		else if (kind.equals("light")) dark = false;
+		if (kind.equals("black") || kind.equals("dark") || kind.equals("failed")) {
+			if (!dark) shut = Util.getMillis();
+			dark = true;
+		} else if (kind.equals("light")) {
+			if (dark) B2Mod.LOG.info("The curtain over {} opens after {} s", state.place(), String.format(Locale.ROOT, "%.1f", (Util.getMillis() - shut) / 1000.0));
+			dark = false;
+		}
 		CuePayload payload = new CuePayload(kind, data);
 		for (ServerPlayer p : level.players()) ServerPlayNetworking.send(p, payload);
 	}
@@ -148,13 +214,19 @@ public final class Story {
 	}
 
 	private void tick() {
-		if (level.players().isEmpty()) return;
+		mending = !torn.isEmpty() && Mender.mend(level, torn, dark ? 8 : 1);
+		if (level.players().isEmpty()) {
+			ahead();
+			return;
+		}
 		state.played++;
 		if (again > 0) {
+			ahead();
 			if (--again == 0) begin(state.episode, state.mark);
 			return;
 		}
 		if (play == null) {
+			if (!state.mark.isEmpty()) sign("part", state.mark);
 			begin(state.episode.isEmpty() ? Episodes.first() : state.episode, state.mark);
 			return;
 		}
@@ -202,7 +274,9 @@ public final class Story {
 	}
 
 	void save() {
-		level.setAttached(B2Registry.STORY, state.copy());
+		StoryState copy = state.copy();
+		copy.scars.addAll(torn);
+		level.setAttached(B2Registry.STORY, copy);
 	}
 
 	/** Back to the last mark. @param why shown on the black screen */
@@ -210,25 +284,34 @@ public final class Story {
 		if (again > 0 || play == null) return;
 		if (!why.equals("wish")) tries++;
 		curtain("failed", why);
+		look();
 	}
 
 	private void curtain(String kind, String why) {
 		play.halt();
+		sign(kind, why);
+		again = 84;
+	}
+
+	/** The picture goes dark, and says what comes next. */
+	private void sign(String kind, String why) {
 		CompoundTag t = new CompoundTag();
 		t.putString("kind", kind);
 		t.putString("why", why);
 		cue("failed", t);
-		again = 84;
 	}
 
 	/** On with another part of the story, if the players have been there before. */
 	void go(String place) {
-		String[] p = place.split("/");
-		if (again > 0 || play == null || p.length != 2 || !state.marks.containsKey(place)) return;
+		String bare = Choices.bare(place);
+		String[] p = bare.split("/");
+		if (again > 0 || play == null || p.length != 2 || !state.marks.containsKey(bare)) return;
 		curtain("part", p[1]);
 		state.episode = p[0];
 		state.mark = p[1];
+		choose(place);
 		tries = 0;
+		look();
 	}
 
 	boolean failing() {

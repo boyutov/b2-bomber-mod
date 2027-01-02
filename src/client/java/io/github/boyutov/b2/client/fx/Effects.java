@@ -23,9 +23,11 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -376,14 +378,27 @@ public final class Effects {
 		}
 	}
 
-	/** A round of a cannon goes into the ground, a wall or the water. */
-	static void dirt(ClientLevel level, BlockHitResult hit) {
+	/** What a round makes of a block when it hits it. */
+	private static String blow(BlockState state) {
+		SoundType type = state.getSoundType();
+		if (type == SoundType.METAL || type == SoundType.IRON || type == SoundType.COPPER || type == SoundType.ANVIL || type == SoundType.NETHERITE_BLOCK || type == SoundType.LANTERN || type == SoundType.CHAIN || type == SoundType.COPPER_GRATE) return "shot_metal";
+		if (state.is(BlockTags.MINEABLE_WITH_SHOVEL) || state.is(BlockTags.MINEABLE_WITH_HOE) || type == SoundType.GRASS || type == SoundType.WOOL || type == SoundType.SNOW) return "shot_soil";
+		return state.is(BlockTags.MINEABLE_WITH_AXE) ? "shot_wood" : "shot_stone";
+	}
+
+	/** A round of a cannon goes into the ground, a wall or the water. @param way in which it came */
+	static void dirt(ClientLevel level, BlockHitResult hit, Vec3 way) {
 		RandomSource r = level.random;
 		Vec3 at = hit.getLocation(), out = Vec3.atLowerCornerOf(hit.getDirection().getUnitVec3i());
 		double distance = Minecraft.getInstance().gameRenderer.getMainCamera().position().distanceTo(at);
 		if (distance > 420) return;
 		BlockState state = level.getBlockState(hit.getBlockPos());
-		if (!state.getFluidState().isEmpty()) {
+		boolean water = !state.getFluidState().isEmpty();
+		// far away only the low part of it arrives, and late
+		if (distance < 170 && r.nextInt(distance < 60 ? 2 : 3) == 0) Audio.play(water ? "shot_water" : blow(state), at, distance < 60 ? 0.9F : 0.7F, (distance < 60 ? 0.9F : 0.68F) + r.nextFloat() * 0.25F, (int) (distance / 340 * 20));
+		// one that only scratches something hard jumps off it and howls
+		if (!water && distance < 110 && Math.abs(way.dot(out)) < 0.45 && blow(state).matches("shot_(metal|stone)") && r.nextInt(6) == 0) Audio.play("shot_ricochet", at, 0.8F, 0.85F + r.nextFloat() * 0.35F, (int) (distance / 340 * 20));
+		if (water) {
 			for (int i = 0; i < 4; i++) add(level, new Puff.Builder(vapor).size(0.3, 1.2 + i * 0.3).life(22).alpha(0.7).rise(-6).velocity(new Vec3(0, 5 + i * 2.4, 0).add(scatter(r, 0.6))), at);
 			return;
 		}
@@ -391,7 +406,6 @@ public final class Effects {
 		Trails.flash(at.add(out.scale(0.2)), 1.6F, 2, 0xFFD9A0);
 		for (int i = 0; i < 3; i++) add(level, new Puff.Builder(smoke).size(0.3, 1.5 + r.nextDouble()).life(34).alpha(0.7).colour(colour).drag(0.86).rise(0.4).velocity(out.scale(5 + r.nextDouble() * 5).add(scatter(r, 2.4))), at.add(out.scale(0.2)));
 		for (int i = 0; i < 2; i++) add(level, new Puff.Builder(spark).glow().still().size(0.08, 0.02).life(12).colour(0xFFC880).rise(-12).velocity(out.scale(7).add(scatter(r, 6))), at.add(out.scale(0.2)));
-		if (distance < 130 && r.nextInt(3) == 0) Audio.play("impact", at, 0.7F, 0.85F + r.nextFloat() * 0.35F, (int) (distance / 340 * 20));
 	}
 
 	/** A bright flame and a long white trail. */
@@ -483,7 +497,7 @@ public final class Effects {
 				Trails.flash(at, 3.4F, 2, 0xFFE2A8);
 				sparks(level, at, 7, 11, v.scale(0.9));
 				add(level, new Puff.Builder(smoke).size(0.4, 1.7).life(26).alpha(0.7).colour(0x3A3633).velocity(v.scale(0.75).add(scatter(r, 1.5))), at);
-				if (distance < 160) Audio.play("strike", at, 0.8F, 0.9F + r.nextFloat() * 0.2F, (int) (distance / 340 * 20));
+				Audio.struck(at, distance);
 				return;
 			}
 			case BlastPayload.EJECT -> {

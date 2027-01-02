@@ -45,9 +45,10 @@ public final class B2Mod implements ModInitializer {
 			Blasts.tick();
 			Cannon.tick();
 			RunwayBuilder.tick();
-			Mission.tick();
+			Mission.tick(server);
 			Parked.tick(server);
 		});
+		ServerLifecycleEvents.BEFORE_SAVE.register((server, flush, force) -> Mission.save());
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
 			Blasts.clear();
 			Cannon.clear();

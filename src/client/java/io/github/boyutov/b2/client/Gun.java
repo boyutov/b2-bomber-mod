@@ -151,7 +151,7 @@ public final class Gun {
 			return gun;
 		}
 		silent = 20;
-		Shots.add(muzzle, Cannon.step(barrel, speed, player.getRandom()));
+		Shots.add(muzzle, Cannon.step(barrel, speed, player.getRandom()), true);
 		Effects.addShake(0.035F);
 		return gun;
 	}

@@ -63,12 +63,22 @@ public final class Audio {
 		if (distance > 70 && kind != BlastPayload.BURST) play("explosion_far", at, volume, pitch, delay);
 	}
 
+	/** Where a round of a cannon has gone: what it sounds like there, and a dull blow when it is the aircraft in which the player sits. */
+	public static void struck(Vec3 at, double distance) {
+		Minecraft game = Minecraft.getInstance();
+		float any = 0.9F + (float) Math.random() * 0.2F;
+		if (game.player != null && game.player.getVehicle() instanceof B2Entity a && a.position().distanceToSqr(at) < 20 * 20) play("shot_hull", at, 1, any, 0);
+		else if (distance < 300) play("strike", at, 0.8F, distance > 120 ? any * 0.8F : any, (int) (distance / SPEED_OF_SOUND * 20));
+	}
+
 	public static void clear() {
+		Air.clear();
 		SETS.clear();
 		wind = null;
 	}
 
 	public static void tick(ClientLevel level) {
+		Air.tick(level);
 		if (Minecraft.getInstance().player != null && Minecraft.getInstance().player.getVehicle() instanceof ParachuteEntity seat && (wind == null || wind.isStopped())) {
 			wind = new SeatWind(seat);
 			Minecraft.getInstance().getSoundManager().play(wind);
@@ -91,7 +101,7 @@ public final class Audio {
 				if (gear != set.gear) play("gear_move", a.toWorld(0, 2, -3), a.hasBay() ? 1 : 0.7F, a.hasBay() ? 1 : 1.7F, 0);
 				if (a.internal() && (bay != set.bay || a.has(B2Entity.AFT) && a.aft == 0 || a.has(B2Entity.FLANK) && a.flank == 0)) play("bay_move", a.toWorld(0, 2, -1), 0.7F, 1.8F, 0);
 				if (bay != set.bay) play(a.hasBay() ? "bay_move" : "switch", a.toWorld(0, 2, a.hasBay() ? -1 : -5), 1, 1, 0);
-				if (!cannon && set.cannon) play("cannon_end", a.muzzle(1), 1, 1, 0);
+				if (!cannon && set.cannon && (Air.inside(a) || !Air.works())) play("cannon_end", a.muzzle(1), 1, 1, 0);
 			}
 			set.gear = gear;
 			set.bay = bay;

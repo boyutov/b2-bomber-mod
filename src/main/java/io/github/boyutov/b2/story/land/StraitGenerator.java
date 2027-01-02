@@ -57,6 +57,13 @@ public final class StraitGenerator extends ChunkGenerator {
 		Registry.register(BuiltInRegistries.BIOME_SOURCE, B2Mod.id("strait"), Climates.CODEC);
 	}
 
+	/** Draws the largest places beside the game, so that nobody has to wait for them when the world is opened. */
+	public static void warm() {
+		Util.backgroundExecutor().execute(() -> {
+			for (Site s : Sites.ALL) if ((s.x1 - s.x0) * (s.z1 - s.z0) > 30000) s.top(s.x0, s.z0);
+		});
+	}
+
 	/** Whether this is the world of the story. */
 	public static boolean of(Level level) {
 		return level instanceof ServerLevel server ? server.getChunkSource().getGenerator() instanceof StraitGenerator : level != null && level.dimensionTypeRegistration().is(DIMENSION);

@@ -32,6 +32,8 @@ public final class Peace extends Evening {
 	private static final List<Vec3> COURSE = List.of(new Vec3(-4590, 225, -1240), new Vec3(-4400, 268, -680), new Vec3(-3880, 305, -390), new Vec3(-3270, 338, -400), new Vec3(-2720, 368, -700), new Vec3(-2400, 395, -1130));
 	/** The way down to the runway from the sea. */
 	static final List<Vec3> GLIDE = List.of(new Vec3(-4600, 268, 180), new Vec3(-4600, 220, -370), new Vec3(-4600, 172, -910), new Vec3(-4600, 131, -1370), new Vec3(-4600, 101, -1710));
+	/** Where the players are when they begin with a part in the air. */
+	private static final Vec3 START = new Vec3(-4600, 170, -1780), FAR = new Vec3(-2300, 370, -600), BARGE = new Vec3(-2900, 300, -700), SEA = new Vec3(-4600, 300, 1050);
 	private static final Vec3 HANGAR = new Vec3(Skala.HANGAR_X, F, Skala.HANGAR_Z[0] + 0.5);
 
 	private WingmanEntity marek;
@@ -55,6 +57,18 @@ public final class Peace extends Evening {
 	@Override
 	protected String surroundings(String part) {
 		return part.equals("evening") || part.equals("ida") ? "crowd" : "";
+	}
+
+	@Override
+	protected Vec3 opens(String part) {
+		return switch (part) {
+			case "steer" -> START;
+			case "tricks" -> COURSE.getLast();
+			case "signs", "range", "decoys" -> FAR;
+			case "barge" -> BARGE;
+			case "landing" -> SEA;
+			default -> super.opens(part);
+		};
 	}
 
 	@Override
@@ -557,7 +571,7 @@ public final class Peace extends Evening {
 	}
 
 	private void steer() {
-		if (cold) airborne(new Vec3(-4600, 170, -1780), 0, 62);
+		if (cold) airborne(START, 0, 62);
 		friendly();
 		fence(-3600, -800, 3600);
 		tell("steer.marek1");
@@ -624,7 +638,7 @@ public final class Peace extends Evening {
 	}
 
 	private void signs() {
-		if (cold) airborne(new Vec3(-2300, 380, -700), 60, 74);
+		if (cold) airborne(FAR, 60, 74);
 		friendly();
 		fence(-2600, -300, 4600);
 		escort(-34, 4, -50);
@@ -740,7 +754,7 @@ public final class Peace extends Evening {
 	}
 
 	private void range() {
-		if (cold) airborne(new Vec3(-2300, 360, -500), 80, 74);
+		if (cold) airborne(FAR, 80, 74);
 		armed();
 		tell("range.marek1", "range.marek2");
 		WingmanEntity first = drone(520, 60, 10, 54);
@@ -773,7 +787,7 @@ public final class Peace extends Evening {
 	}
 
 	private void barge() {
-		if (cold) airborne(new Vec3(-2900, 300, -700), 78, 70);
+		if (cold) airborne(BARGE, 78, 70);
 		armed();
 		tell("range.marek6");
 		mark("barge", Range.BARGE.add(0, 4, 0), "barge");
@@ -801,7 +815,7 @@ public final class Peace extends Evening {
 	}
 
 	private void decoys() {
-		if (cold) airborne(new Vec3(-2300, 360, -500), 80, 74);
+		if (cold) airborne(FAR, 80, 74);
 		armed();
 		say("range.vera1");
 		goal("decoys");
@@ -825,7 +839,7 @@ public final class Peace extends Evening {
 	// ---- down again -----------------------------------------------------------------------------------------------------------------------------------
 
 	private void landing() {
-		if (cold) airborne(new Vec3(-4600, 300, 1050), 180, 66);
+		if (cold) airborne(SEA, 180, 66);
 		friendly();
 		tell("land.vera1");
 		goal("land");
@@ -860,6 +874,7 @@ public final class Peace extends Evening {
 		tell(soft ? "land.vera2" : "land.yuna1");
 		if (soft) tell("land.marek6");
 		until(() -> speed() < 9);
+		sigh("relief");
 		noMark("runway");
 		noHint();
 		done();

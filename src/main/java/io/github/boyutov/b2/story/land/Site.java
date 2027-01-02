@@ -1,6 +1,7 @@
 package io.github.boyutov.b2.story.land;
 
 import java.lang.ref.SoftReference;
+import java.util.Arrays;
 import java.util.function.Consumer;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -57,23 +58,17 @@ final class Site {
 
 	private synchronized short[] look() {
 		if (tops != null) return tops;
-		Draft d = draft();
 		int w = x1 - x0 + 1, h = z1 - z0 + 1;
 		short[] t = new short[w * h];
 		BlockState[] r = new BlockState[w * h];
-		for (int z = z0; z <= z1; z++) {
-			for (int x = x0; x <= x1; x++) {
-				int at = (z - z0) * w + x - x0;
-				t[at] = -1;
-				for (int y = Plot.HIGH - 1; y > 40; y--) {
-					BlockState s = d.get(x, y, z);
-					if (s == null || s.isAir() || !s.isSolidRender() && s.getFluidState().isEmpty()) continue;
-					t[at] = (short) (y + 1);
-					r[at] = s;
-					break;
-				}
-			}
-		}
+		Arrays.fill(t, (short) -1);
+		draft().each((x, y, z, s) -> {
+			if (y <= 40 || !contains(x, z, 0) || s.isAir() || !s.isSolidRender() && s.getFluidState().isEmpty()) return;
+			int at = (z - z0) * w + x - x0;
+			if (y < t[at]) return;
+			t[at] = (short) (y + 1);
+			r[at] = s;
+		});
 		roofs = r;
 		return tops = t;
 	}

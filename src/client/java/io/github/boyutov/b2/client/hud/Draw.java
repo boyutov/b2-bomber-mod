@@ -47,6 +47,8 @@ final class Draw {
 	private static Sheet.Spot solid;
 	private static final Long2ObjectOpenHashMap<Stamp> STAMPS = new Long2ObjectOpenHashMap<>();
 	private static int quads = 512;
+	/** Circles with a larger radius are not painted once and kept, pixels. */
+	private static final float LARGE = 60;
 	/** Everything is turned around this point by an angle of which the sine and the cosine are known. */
 	private static float aroundX, aroundY, turnSin, turnCos = 1;
 	/** How bright everything is that follows, 0 to 1, and how far it has slipped to the side: instruments that are disturbed. */
@@ -252,10 +254,11 @@ final class Draw {
 		for (int i = 0; i < n; i++) {
 			float a = i / (float) n, b = (i + 1) / (float) n, p = (from + (to - from) * a) * Mth.DEG_TO_RAD, q = (from + (to - from) * b) * Mth.DEG_TO_RAD;
 			int c = between(first, last, a), d = between(first, last, b);
-			batch.corner(cx, cy, u, v, c);
-			batch.corner(cx + Mth.sin(p) * r, cy - Mth.cos(p) * r, u, v, c);
-			batch.corner(cx + Mth.sin(q) * r, cy - Mth.cos(q) * r, u, v, d);
+			// against the clock: the back of a face is not drawn
 			batch.corner(cx, cy, u, v, d);
+			batch.corner(cx + Mth.sin(q) * r, cy - Mth.cos(q) * r, u, v, d);
+			batch.corner(cx + Mth.sin(p) * r, cy - Mth.cos(p) * r, u, v, c);
+			batch.corner(cx, cy, u, v, c);
 		}
 	}
 
@@ -386,9 +389,36 @@ final class Draw {
 
 	/** A thin circle. @param r pixels, @param line as in a window with 1080 lines */
 	static void ring(float x, float y, float r, float line, int colour) {
+		if (r > LARGE * Math.max(1, s)) {
+			hoop(x, y, r, Math.max(1, line * s), colour);
+			return;
+		}
 		int radius = Math.round(r);
 		float t = Math.max(1, line * s);
 		draw(stamp(4L << 40 | (long) Math.round(t * 8) << 16 | radius, radius * 2 + 4, 1, p -> p.circle(0, 0, radius), t), Math.round(x), Math.round(y), 0, 1, colour);
+	}
+
+	/** A large circle would not fit on the sheet: it is put together from narrow pieces, first its shadow and then the line with soft edges. */
+	private static void hoop(float x, float y, float r, float t, int colour) {
+		if (colour >>> 24 < 4) return;
+		float u = solid.x() + 2, v = solid.y() + 2, blur = 2.6F * Math.max(1, s);
+		int n = Mth.clamp(Math.round(r * 0.4F), 48, 180), dark = dark(colour) >>> 25 << 24;
+		float[] from = {-t / 2 - blur, 0, -t / 2 - 0.5F, 0.5F - t / 2, t / 2 - 0.5F}, to = {0, t / 2 + blur, 0.5F - t / 2, t / 2 - 0.5F, t / 2 + 0.5F};
+		int[] in = {0, dark, colour & 0xFFFFFF, colour, colour}, out = {dark, 0, colour, colour, colour & 0xFFFFFF};
+		for (int band = 0; band < 5; band++) {
+			float a = r + from[band], b = r + to[band];
+			if (b - a < 0.01F) continue;
+			float sin = 0, cos = 1;
+			for (int i = 1; i <= n; i++) {
+				float q = Mth.TWO_PI * i / n, nextSin = Mth.sin(q), nextCos = Mth.cos(q);
+				batch.corner(x + sin * b, y - cos * b, u, v, out[band]);
+				batch.corner(x + sin * a, y - cos * a, u, v, in[band]);
+				batch.corner(x + nextSin * a, y - nextCos * a, u, v, in[band]);
+				batch.corner(x + nextSin * b, y - nextCos * b, u, v, out[band]);
+				sin = nextSin;
+				cos = nextCos;
+			}
+		}
 	}
 
 	private static void draw(Stamp p, float x, float y, float degrees, float zoom, int colour) {
