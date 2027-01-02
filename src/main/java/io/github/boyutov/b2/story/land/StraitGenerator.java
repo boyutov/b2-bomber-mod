@@ -55,6 +55,7 @@ public final class StraitGenerator extends ChunkGenerator {
 	public static void init() {
 		Registry.register(BuiltInRegistries.CHUNK_GENERATOR, B2Mod.id("strait"), CODEC);
 		Registry.register(BuiltInRegistries.BIOME_SOURCE, B2Mod.id("strait"), Climates.CODEC);
+		Untouched.init();
 	}
 
 	/** Draws the largest places beside the game, so that nobody has to wait for them when the world is opened. */
@@ -198,6 +199,14 @@ public final class StraitGenerator extends ChunkGenerator {
 		static final MapCodec<Climates> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(RegistryOps.retrieveElement(SEA), RegistryOps.retrieveElement(NORTH), RegistryOps.retrieveElement(HEIGHTS), RegistryOps.retrieveElement(ISLES),
 				RegistryOps.retrieveElement(SOUTH), RegistryOps.retrieveElement(CANYONS)).apply(instance, instance.stable(Climates::new)));
 		private final Holder<Biome> sea, north, heights, isles, south, canyons;
+		private final ThreadLocal<Seen> seen = ThreadLocal.withInitial(Seen::new);
+
+		/** What has been found out last. Here all heights of a place have the same biome, but the game asks for each of them. */
+		private static final class Seen {
+			final int[] x = new int[64], z = new int[64];
+			@SuppressWarnings("unchecked")
+			final Holder<Biome>[] biome = new Holder[64];
+		}
 
 		Climates(Holder<Biome> sea, Holder<Biome> north, Holder<Biome> heights, Holder<Biome> isles, Holder<Biome> south, Holder<Biome> canyons) {
 			this.sea = sea;
@@ -224,6 +233,17 @@ public final class StraitGenerator extends ChunkGenerator {
 
 		@Override
 		public Holder<Biome> getNoiseBiome(int x, int y, int z, Climate.Sampler sampler) {
+			Seen s = seen.get();
+			int i = (x & 7) << 3 | z & 7;
+			if (s.biome[i] == null || s.x[i] != x || s.z[i] != z) {
+				s.biome[i] = find(x, z);
+				s.x[i] = x;
+				s.z[i] = z;
+			}
+			return s.biome[i];
+		}
+
+		private Holder<Biome> find(int x, int z) {
 			return switch (Strait.look(x * 4 + 2, z * 4 + 2, new Strait.Spot()).kind) {
 				case SEA -> sea;
 				case NORTH -> north;

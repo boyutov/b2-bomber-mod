@@ -386,6 +386,10 @@ public final class StoryBoard {
 
 	// ---- what is said ------------------------------------------------------------------------------------------------------------------------
 
+	/** Whoever has his voices turned down reads under the first words how to turn them up: when this was written last, and how often. */
+	private static long noted = -1;
+	private static int notes;
+
 	/** @return the upper edge of the words, pixels */
 	private static float subtitles(float partial) {
 		boolean seated = Hud.aircraft() != null && !Stage.scene();
@@ -413,6 +417,13 @@ public final class StoryBoard {
 				Draw.line(x, at - Hud.u(6) - h / 2, x, at - Hud.u(6) + h / 2, 1.6F, Draw.alpha(who.colour, k * (0.85F - i * 0.22F)));
 			}
 		} else if (!Stage.scene()) aside(s, half, at, Draw.alpha(who.colour, k), partial);
+		if (Stage.mute()) {
+			if (noted != s.since()) {
+				noted = s.since();
+				notes++;
+			}
+			if (notes <= 8) Draw.text(Component.translatable("b2.mute.note").getString(), Draw.w / 2F, low + Hud.u(28), 17, 1, Draw.alpha(Draw.AMBER, 0.9F * k));
+		}
 		return top - Hud.u(66);
 	}
 

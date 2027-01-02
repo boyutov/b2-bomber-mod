@@ -71,7 +71,7 @@ The war is shown as in a war film: people are wounded, people die, and there is 
 
 **Your own face** plays as well. The mod looks for the eyes in your skin, and in a scene they blink, look around, widen with fear and fill with tears, and the brows move. Where it cannot find any eyes, for example behind a helmet, your face stays as you have painted it. You never say a word, but your breath is heard: it gets faster when you run, trembles with fear, and under the mask of a fighter it follows tight turns and missiles. It can be switched off in the settings of the mod.
 
-**Together.** Open the world to the network in the `Esc` menu, and a friend can join and fly beside you. Whoever opened the world makes the decisions, and the others see their own choice beside the answers.
+**Together.** Open the world to the network in the `Esc` menu, and a friend can join and fly beside you. Whoever opened the world makes the decisions, and the others see their own choice beside the answers. A friend who has fallen behind comes back with "Back to your friend" in the `Esc` menu.
 
 **Voices.** Everybody speaks Russian, with subtitles in Russian or English. The voices were designed and recorded with ElevenLabs and belong to no real person. Their volume is the slider "Narrator/Voice" in the sound options. The sounds of the places, such as the canteen, the hangar or the sea, are on the slider "Ambient/Environment".
 

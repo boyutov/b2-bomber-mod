@@ -204,7 +204,7 @@ public final class B2Client implements ClientModInitializer {
 			if (screen instanceof PauseScreen pause && pause.showsPauseMenu() && Stage.here()) {
 				// only who runs the world can choose what is played in it
 				boolean own = game.hasSingleplayerServer();
-				Screens.getButtons(screen).add(Button.builder(Component.translatable(Stage.free() ? "b2.menu.anew" : "b2.menu.restart"), button -> {
+				Screens.getButtons(screen).add(Button.builder(Component.translatable(Stage.free() ? "b2.menu.anew" : own ? "b2.menu.restart" : "b2.menu.back"), button -> {
 					Stage.again();
 					game.setScreen(null);
 				}).bounds(width / 2 - 102, height / 4 + 128, own ? 133 : 204, 20).build());

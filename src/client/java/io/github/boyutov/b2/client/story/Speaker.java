@@ -4,6 +4,7 @@ import io.github.boyutov.b2.B2Registry;
 import io.github.boyutov.b2.entity.PersonEntity;
 import io.github.boyutov.b2.story.Lines;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.Options;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
@@ -117,6 +118,18 @@ final class Speaker {
 		hush();
 		others = 1;
 		tellOthers();
+	}
+
+	/** Whether nobody can be heard, because this kind of sound has been turned down. */
+	static boolean mute() {
+		return Minecraft.getInstance().options.getFinalSoundSourceVolume(SoundSource.VOICE) < 0.03F;
+	}
+
+	static void unmute() {
+		Options options = Minecraft.getInstance().options;
+		if (options.getSoundSourceVolume(SoundSource.VOICE) < 0.03F) options.getSoundSourceOptionInstance(SoundSource.VOICE).set(1.0);
+		if (options.getSoundSourceVolume(SoundSource.MASTER) < 0.03F) options.getSoundSourceOptionInstance(SoundSource.MASTER).set(0.5);
+		options.save();
 	}
 
 	static void hush() {

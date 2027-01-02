@@ -61,6 +61,10 @@ b2.menu.settings | Настройки | Settings
 b2.menu.again | Начать заново | Begin again
 b2.menu.sure | Прежнее прохождение будет стёрто | Your progress so far will be erased
 b2.menu.restart | С последней точки | From the last mark
+b2.menu.back | Вернуться к другу | Back to your friend
+b2.menu.mute | Включить голоса | Turn on the voices
+b2.menu.mute.note | громкость «Диктор/Голос» стоит на нуле | the volume of “Narrator/Voice” is at zero
+b2.mute.note | Голоса выключены: Esc, Настройки, Музыка и звуки, «Диктор/Голос» | The voices are off: Esc, Options, Music & Sounds, “Narrator/Voice”
 b2.menu.free | Свободный полёт | Free flight
 b2.menu.free.note | Без сюжета: выбери и лети | No story: choose and fly
 b2.menu.takeoff | Взлететь | Take off

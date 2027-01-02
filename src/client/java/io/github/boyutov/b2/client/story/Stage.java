@@ -739,6 +739,15 @@ public final class Stage {
 	}
 
 	/** Back to the last mark, because the player wants it. */
+	/** Whether the voices of the story are turned down. */
+	public static boolean mute() {
+		return Speaker.mute();
+	}
+
+	public static void unmute() {
+		Speaker.unmute();
+	}
+
 	public static void again() {
 		if (here()) ClientPlayNetworking.send(new ReplyPayload(ReplyPayload.AGAIN, "", 0));
 	}

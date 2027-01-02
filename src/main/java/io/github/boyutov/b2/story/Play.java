@@ -535,7 +535,11 @@ public abstract class Play {
 				if (player == lead()) ready = reply.number();
 			}
 			case ReplyPayload.AGAIN -> {
-				if (player != lead()) return;
+				if (player != lead()) {
+					// only the first player decides about the story. Everybody else comes back to him
+					if (reply.what().isEmpty() && !halted) again(player);
+					return;
+				}
 				if (reply.what().isEmpty()) story.fail("wish");
 				else story.go(reply.what());
 			}

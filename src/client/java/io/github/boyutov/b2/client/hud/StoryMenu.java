@@ -64,6 +64,10 @@ public final class StoryMenu extends Screen {
 		List<Row> rows = new ArrayList<>();
 		switch (page) {
 			case MAIN -> {
+				if (Stage.mute()) rows.add(new Row("b2.menu.mute", Component.translatable("b2.menu.mute.note"), () -> {
+					Stage.unmute();
+					rebuildWidgets();
+				}));
 				if (saved != null) rows.add(new Row("b2.menu.continue", Component.translatable("b2.episode." + saved.episode()).append(saved.places().contains(saved.place()) ? Component.literal(" · ").append(named(saved.place())) : Component.empty()), () -> play(null)));
 				rows.add(new Row("b2.menu.new", null, () -> {
 					if (saved == null) play(Story.NEW);

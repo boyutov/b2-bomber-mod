@@ -3,6 +3,7 @@
 	"package": "io.github.boyutov.b2.mixin",
 	"compatibilityLevel": "JAVA_21",
 	"mixins": [
+		"ChunkAccessMixin",
 		"LevelMixin",
 		"MinecraftServerMixin",
 		"PlayerChunkSenderMixin",

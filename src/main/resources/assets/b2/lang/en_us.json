@@ -822,5 +822,9 @@
 	"b2.hint.free_ground": "{forward} thrust, nose up at 140: {mouse}. Esc: menu",
 	"b2.mark.port": "Port-Lane",
 	"b2.mark.range": "Practice range",
-	"b2.failed.anew": "You will take off again"
+	"b2.failed.anew": "You will take off again",
+	"b2.menu.back": "Back to your friend",
+	"b2.menu.mute": "Turn on the voices",
+	"b2.menu.mute.note": "the volume of “Narrator/Voice” is at zero",
+	"b2.mute.note": "The voices are off: Esc, Options, Music & Sounds, “Narrator/Voice”"
 }
